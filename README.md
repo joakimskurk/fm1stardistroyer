@@ -18,6 +18,7 @@
 
 <p align="center">
   <a href="https://joakimskurk.github.io/fm1stardistroyer/#install"><img src="https://img.shields.io/badge/install-from_the_browser-EB1C1C?style=for-the-badge&labelColor=06080C" alt="Install from the browser"></a>
+  <a href="https://thefirmwarehub.com/firmware/stardistroyer/"><img src="https://img.shields.io/badge/install-The_Firmware_Hub-EB1C1C?style=for-the-badge&labelColor=06080C" alt="Install on The Firmware Hub"></a>
   <a href="https://joakimskurk.github.io/fm1stardistroyer/#try"><img src="https://img.shields.io/badge/play-without_an_FM--1-CDE6F0?style=for-the-badge&labelColor=06080C" alt="Play it in the browser"></a>
   <a href="https://joakimskurk.github.io/fm1stardistroyer/#hear"><img src="https://img.shields.io/badge/hear-the_demos-546874?style=for-the-badge&labelColor=06080C" alt="Hear the demos"></a>
   <a href="https://joakimskurk.github.io/fm1stardistroyer/cheat.html"><img src="https://img.shields.io/badge/cheat-sheet-546874?style=for-the-badge&labelColor=06080C" alt="The cheat sheet"></a>
