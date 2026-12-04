@@ -160,11 +160,12 @@
  *              (draw_dlist). The picture:
  *              the eight slots in the knobs' columns, each its source over its destination and its amount's bar
  *   ARP        ARP: MODE (UP DOWN UP-DN RND ORDER) RATE (1/64 .. 1/2, triplets, dotted) OCTAVES GATE; TOOLS: HOLD (as
- *              GLO + SEL: ARP off, the keys' own notes hold). The
- *              player's, not the patch's. REC there: KEEP, what it just played (the last bar at its RATE) as a SEQ
- *              track's pattern, SEQ A's (B's while A plays), UNDO on SEQ (arp_keep). While the patterns play its
- *              steps fall on their grid from START (a hand under a quarter step late plays at once); stopped, from
- *              the key
+ *              GLO + SEL: ARP off, the keys' own notes hold). The player's, not the patch's. REC there: KEEP, what
+ *              it just played (the last bar at its RATE) as a SEQ track's pattern: into SEQ A if it is empty, else
+ *              SEQ B if it is; both with notes, asked as SAVE's place (ALGO or SELECT picks, OCT+ or REC yes, OCT-
+ *              no); the hint says which, KEEP IN A / B, or KEEP A/B? (asked); UNDO on SEQ (arp_keep). While the
+ *              patterns play its steps fall on their grid from START (a hand under a quarter step late plays at
+ *              once); stopped, from the key
  *   SEQ A, B   two tracks on the one sound, each its pattern and LENGTH (a melody and a bass line). ALGORITHM picks
  *              what the knobs do, a row of buttons on the hint line (2026-11-22, the user: no key has a job on SEQ):
  *              STEP the step SELECT picks, NOTE VEL GATE TYPE (NOTE HOLD SLIDE TIE REST SKIP); MORE its RATCHET PROB, and
@@ -1336,6 +1337,7 @@ static uint32_t fx_last = 1u, env_last = 0u, arp_last = PAGE_ARP, seq_last;   /*
 #else
 #define H_PIC_TUR 122u
 #endif
+#define TUR_FOOT (UI_V2 && H_PIC_TUR > CV_MAX / 240u)   /* RADAR's picture a second strip, over the hint's row */
 #define H_PIC_TUR_X 0                          /* RADAR's: down to the status (the hint's row under it, drawn over its
                                                    foot only while it has something to say: draw_frame) */
 #define Y_HINT 204u
@@ -1755,6 +1757,11 @@ static uint8_t lp_arm;                          /* armed (EDIT on LOOPER): it re
 static uint8_t lp_hold;                         /* switched off, its loop kept (eng.lp_hold): EDIT (or HOME's LOOP)
                                                    brings it back; TOOLS' CLEAR clears it, asked (2026-11-21) */
 static uint32_t lp_clr_at;                      /* TOOLS' CLEAR on LOOPER asked: CLEAR THE LOOP? OCT+ yes */
+static uint32_t keep_ask_at;                    /* REC on ARP, SEQ A and B both with notes: which one asked, as SAVE's
+                                                   place (draw_keep), keep_to the one picked (2026-12-04, the user: KEEP
+                                                   wrote over a sequence long in the making; "auto into an empty SEQ,
+                                                   else a choice") */
+static uint8_t keep_to;
 static void msg(const char *t);
 static void lp_switch(void)                     /* EDIT on LOOPER, HOME's LOOP: on, or off with its loop kept */
 {
@@ -1807,7 +1814,10 @@ static uint16_t lp_start;                       /* SLICE's START: where in its r
 static uint8_t lp_grid = 1;                     /* SLICE's GRID: START in whole 16ths (the default), or free */
 static const char *msg_txt;                     /* a message in the hint's place, 2 s */
 static uint32_t msg_at;
-static void msg(const char *t) { msg_txt = t; msg_at = fm1_ms ? fm1_ms : 1u; }
+static uint8_t msg_long;                        /* (msg_hold: 3 s, not 1.2) */
+static void msg(const char *t) { msg_txt = t; msg_at = fm1_ms ? fm1_ms : 1u; msg_long = 0; }
+static void msg_hold(const char *t) { msg(t); msg_long = 1; }   /* a message that says where something went: 3 s
+                                                   (2026-12-04, the user: KEEP's "KEPT IN SEQ A" gone before it was read) */
 
 /* ---- DRUM, SEQ's fourth page (2026-11-19): the drums on the master's grid (sd_drums.h). The page edits set.dkit (the
  * sounds) and set.dpat (the beat), both kept; the engine has its own copies (dr_kit_push, dr_push). EDIT on / off (off
@@ -2899,17 +2909,23 @@ static void rec_live(uint32_t note, uint32_t vel, uint32_t others)   /* REC: a k
 
 
 /* KEEP (REC on ARP): what ARP just played, the last bars at its RATE (sd_arp_keep_len: 1/16 a bar of 16), as a SEQ
- * track's pattern at that DIV, the bar that ended if REC comes on the one. Into SEQ A, or SEQ B while A plays (DUO,
- * POLY: MONO has no ARP over A); the track on, the steps as heard (sd_seq_rec_note), its gates ARP's GATE. UNDO on SEQ
- * takes it back; SAVE there keeps it */
-static void arp_keep(void)
+ * track's pattern at that DIV, the bar that ended if REC comes on the one. Into SEQ A if it has no notes, else SEQ B
+ * if it has none; both with notes, the player picks which it replaces, as SAVE's place (arp_keep_ask, draw_keep),
+ * ARP's ring held meanwhile (arp_hfrz: what REC heard is what is kept). 2026-12-04, the user: "auto into an empty
+ * SEQ, else a choice" (before: B while A played, never asked). The track on, the steps as heard (sd_seq_rec_note),
+ * its gates ARP's GATE. UNDO on SEQ takes it back; SAVE there keeps it */
+static uint32_t arp_keep_auto(void)             /* where REC's KEEP goes: 0 SEQ A, 1 SEQ B (the first empty), 2 asked */
+{
+    return !trk_has_notes(0) ? 0u : !trk_has_notes(1) ? 1u : 2u;
+}
+static void keep_end(void) { keep_ask_at = 0; eng.arp_hfrz = 0; }   /* the question over: ARP's ring goes on */
+static void arp_keep(uint32_t t)
 {
     static char m[28];
     uint8_t nt[SD_PSTEPS], vl[SD_PSTEPS];
-    uint32_t d = set.adiv % SD_SDIVS, n = sd_arp_keep_len(d), t, i;
+    uint32_t d = set.adiv % SD_SDIVS, n = sd_arp_keep_len(d), i;
     char *p;
     if (!sd_arp_keep(&eng, n, nt, vl)) { msg("ARP: NOTHING TO KEEP YET"); return; }
-    t = eng.seq_run && !eng.t[0].mute && trk_has_notes(0) && set.mode != SD_MODE_MONO ? 1u : 0u;
     seq_track(t);
     seq_last = t;                               /* (SEQ shows it next) */
     seq_keep_undo();
@@ -2930,7 +2946,27 @@ static void arp_keep(void)
     seq_push();
     eng.t[t].mute = 0;
     p = put(m, "KEPT IN SEQ "); *p++ = (char)('A' + t); p = put(p, ": "); p = put_u(p, n); p = put(p, " STEPS"); *p = 0;
-    msg(m);
+    msg_hold(m);
+}
+
+static void arp_keep_ask(void)                  /* REC on ARP: KEEP into the empty track, or both with notes the
+                                                   question: ALGO or SELECT picks, OCT+ or REC yes, OCT- no (10 s) */
+{
+    uint8_t nt[SD_PSTEPS], vl[SD_PSTEPS];
+    uint32_t t = arp_keep_auto();
+    if (!sd_arp_keep(&eng, sd_arp_keep_len(set.adiv % SD_SDIVS), nt, vl)) { msg("ARP: NOTHING TO KEEP YET"); return; }
+    if (t < 2u) { arp_keep(t); return; }
+    keep_to = 0;
+    keep_ask_at = fm1_ms ? fm1_ms : 1u;
+    msg_at = 0;                                 /* (an earlier KEPT IN gone: the picture asks) */
+    eng.arp_hfrz = 1;                           /* (the bar REC heard, kept as it was while asked) */
+}
+static void draw_keep(void)                     /* the question, in the picture's place as SAVE's */
+{
+    cv_frame(2, 0, 236, H_PIC, C_RED);
+    cv_text(10, 22, &FONT_S, "KEEP ARP", C_RED);
+    cv_text(10, 42, &FONT_S, keep_to ? "TO SEQ B  (REPLACE)" : "TO SEQ A  (REPLACE)", C_ICE);
+    cv_text(10, 66, &FONT_S, "ALGO PICKS OCT+ YES OCT- NO", C_ICE_D);
 }
 
 static uint32_t seq_page(void) { return page == PAGE_SEQ; }   /* SEQ A, B */
@@ -3054,6 +3090,11 @@ static uint32_t select_turn(int32_t e)
     if (save_mode) {
         save_to = step_mod(save_to, e, save_places(save_mode));
         save_at = fm1_ms;
+        return 0;
+    }
+    if (keep_ask_at) {                          /* KEEP asked: which track (as ALGO) */
+        keep_to = (uint8_t)step_mod(keep_to, e, 2u);
+        keep_ask_at = fm1_ms ? fm1_ms : 1u;
         return 0;
     }
     switch (page) {
@@ -6452,6 +6493,7 @@ static void pic_arp_v2(void)                    /* ARP as a pulse train (the UI 
 #endif
 static void pic_arp(void)                       /* the run: three notes over OCT octaves in the mode's order */
 {
+    if (keep_ask_at) { draw_keep(); return; }   /* (KEEP asked: which track) */
 #if UI_V2
     pic_arp_v2();
     return;
@@ -6933,12 +6975,11 @@ static int32_t draw_layers(const char *const *ln, uint32_t n, uint32_t cur)   /*
     }
     return x;
 }
-static void draw_hint(void)
+static void hint_body(void)                     /* the hint into the canvas, its row at y 0 (cv_oy) */
 {
     char a[16], b[16], *p;
-    cv_begin(240, 16, C_BG);
     hint_x = 6;
-    if (msg_txt && fm1_ms - msg_at < 1200u) { cv_text(6, 0, &FONT_S, msg_txt, C_RED); return; }   /* (then the hint
+    if (msg_txt && fm1_ms - msg_at < (msg_long ? 3000u : 1200u)) { cv_text(6, 0, &FONT_S, msg_txt, C_RED); return; }   /* (then the hint
                                                    again) */
     msg_txt = 0;
     if (pat_waiting && eng.seq_run && (eng.t[0].pat_wait || eng.t[1].pat_wait || eng.orb_wait || eng.dr.pat_wait)) {   /* a
@@ -6951,6 +6992,9 @@ static void draw_hint(void)
     }
     pat_waiting = 0;
     if (page == PAGE_LOOP && lp_clr_at) { cv_text(6, 0, &FONT_S, "CLEAR THE LOOP? OCT+ YES", C_RED); return; }
+    if (page == PAGE_ARP && keep_ask_at) {      /* (the picture asks: draw_keep) */
+        return;
+    }
     if (page == PAGE_DRUM && dr_clr_at) { cv_text(6, 0, &FONT_S, "CLEAR THE ROW? OCT+ YES", C_RED); return; }
     if (page == PAGE_SETUP && clr_all_at) {     /* (the whole line: the question TOOLS asks) */
         if (setup_ask >= 2u) {                  /* DEMO 1 SINGULARITY? OCT+ YES (29 characters at most: the line) */
@@ -7011,7 +7055,11 @@ static void draw_hint(void)
                 else if (off) hint_two("OFF:", "EDIT ON");
                 break;
             }
-            case PAGE_ARP: if (off) hint_two("OFF:", "EDIT ON"); else hint_two("REC", "KEEP"); break;
+            case PAGE_ARP:                      /* REC: KEEP, and where it goes (2026-12-04, the user: "I have no
+                                                   idea where the arp ends up") */
+                if (off) hint_two("OFF:", "EDIT ON");
+                else { uint32_t t = arp_keep_auto(); hint_two("REC", t > 1u ? "KEEP A/B?" : t ? "KEEP IN B" : "KEEP IN A"); }
+                break;
             case 5:                             /* MACROS: the switches on the keys, with GLO (the picture draws them) */
                 if (shift()) { hint_x = HINT_R; hint_c("KEYS", "ON/OFF", C_RED); }
                 else hint_two("GLO+KEY", "ON/OFF");
@@ -7033,6 +7081,8 @@ static void draw_hint(void)
         }
     }
 }
+
+static void draw_hint(void) { cv_begin(240, 16, C_BG); hint_body(); }
 
 static void draw_status(void)
 {
@@ -7229,16 +7279,21 @@ static void draw_frame(void)
             cv_show(Y_PIC, 4);
             if (tall && shown[4] != was) shown[5] = ~0u;   /* (the picture blitted over the hint's row: again) */
         }
-        if (UI_V2 && tall && H_PIC_TUR > CV_MAX / 240u) {   /* (the UI round: RADAR down to the status; the canvas
+        if (TUR_FOOT && tall) {   /* (the UI round: RADAR down to the status; the canvas
                                                    holds 120 rows, its foot a second strip, the hint over it when it
                                                    has something to say) */
             cv_begin(240, H_PIC_TUR - CV_MAX / 240u, C_BG);
             cv_oy = -(int32_t)(CV_MAX / 240u);
             if (save_mode || saved_at) draw_save(); else pic();
+            if (hint_on) {                      /* the hint in the foot's canvas, sent once with it (2026-12-04,
+                                                   the user on 0.5-beta: "OFF: EDIT TURNS IT ON" flickered: the foot
+                                                   and then the hint were sent every frame, the row showed both) */
+                cv_oy = (int32_t)(Y_HINT - Y_PIC - CV_MAX / 240u);
+                cv_rect(0, 0, 240, 16, C_BG);
+                hint_body();
+            }
             cv_oy = 0;
-            shown[5] = ~0u;
-            cv_show(Y_PIC + CV_MAX / 240u, 5);
-            shown[5] = ~0u;
+            cv_show(Y_PIC + CV_MAX / 240u, 5);  /* (the hint's place, 5: on RADAR the foot holds the hint's row) */
         }
     }
     if (hb.was_tall && !tall) {                 /* left RADAR: its picture lies in the hint's row, and in the two
@@ -7248,7 +7303,7 @@ static void draw_frame(void)
     }
     hb.was_tall = (uint8_t)tall;
     hb.over = (uint8_t)(tall && hint_on);
-    if (!tall || hint_on) { draw_hint(); cv_show(Y_HINT, 5); }
+    if (!tall || (hint_on && !TUR_FOOT)) { draw_hint(); cv_show(Y_HINT, 5); }   /* (RADAR's foot drew it) */
     draw_status(); cv_show(Y_STAT, 7);
 }
 
@@ -8290,6 +8345,13 @@ static void app_main(void)
             if (b & (1u << BTN_OCT_UP)) lp_clear(); else lp_clr_at = 0;
             b &= ~(1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN);
         }
+        if (keep_ask_at && (page != PAGE_ARP || fm1_ms - keep_ask_at > 10000u)) keep_end();   /* (as SAVE: 10 s) */
+        if (keep_ask_at && (b & (1u << BTN_OCT_UP | 1u << BTN_REC | 1u << BTN_OCT_DOWN))) {   /* KEEP asked: OCT+ or
+                                                   REC yes (as SAVE again), OCT- no */
+            if (b & (1u << BTN_OCT_UP | 1u << BTN_REC)) arp_keep(keep_to);
+            keep_end();
+            b &= ~(1u << BTN_OCT_UP | 1u << BTN_REC | 1u << BTN_OCT_DOWN);
+        }
         if (dr_clr_at && fm1_ms - dr_clr_at >= 3000u) dr_clr_at = 0;   /* (asked: 3 s to answer) */
         if (dr_clr_at && page == PAGE_DRUM && (b & (1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN))) {   /* DRUM's CLR asked:
                                                    OCT+ yes, OCT- no */
@@ -8306,7 +8368,7 @@ static void app_main(void)
         if (b & (1u << BTN_REC)) {
             if (seq_rec) { rec_toggle(); msg("REC OFF"); }   /* SEQ recording: REC ends it on any page (2026-11-22,
                                                    the user: REC left on SEQ was stuck elsewhere, DRUM's REC its own) */
-            else if (page == PAGE_ARP) arp_keep();   /* on ARP: KEEP what it played */
+            else if (page == PAGE_ARP) arp_keep_ask();   /* on ARP: KEEP what it played (over notes: asked) */
             else if (page == PAGE_DRUM) {       /* on DRUM: the pads into the steps (UNDO: the beat before) */
                 dr_rec = !dr_rec;
                 if (dr_rec) { dr_keep(); if (!eng.dr.on) msg("DRUMS OFF: EDIT TURNS THEM ON"); }
@@ -8403,6 +8465,10 @@ static void app_main(void)
             if (save_mode && (e = enc_take(ENC_ALGORITHM)) != 0) {   /* SAVE: where to */
                 save_to = step_mod(save_to, e, save_places(save_mode));
                 save_at = fm1_ms;
+            }
+            if (keep_ask_at && (e = enc_take(ENC_ALGORITHM)) != 0) {   /* KEEP asked: which track (SELECT too) */
+                keep_to = (uint8_t)step_mod(keep_to, e, 2u);
+                keep_ask_at = fm1_ms ? fm1_ms : 1u;
             }
             if (seq_page()) seq_knobs();        /* (it takes every encoder but PRESETS: the rest below sees 0) */
             if (page == PAGE_ORB) orb_knobs();  /* (so does ORBIT's) */

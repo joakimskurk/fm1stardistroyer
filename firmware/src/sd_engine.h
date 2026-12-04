@@ -956,6 +956,10 @@ typedef struct {                                /* a sequencer track: its patter
     volatile uint8_t seq_seg_shown;             /* its segment */
     volatile uint8_t in;                        /* let in: ON (B: not MONO), and the master's one came since, if the
                                                    master played (the master itself: at once) */
+    uint8_t resync;                             /* its LENGTH changed while it played (2026-12-04, the user: "the
+                                                   sequences do not resync"): the master back on its new LENGTH's grid
+                                                   from START, the other to the master's next one after that, step 1
+                                                   (in the padding after in: no offset moved) */
 } SdSeqT;
 
 typedef struct {
@@ -1203,8 +1207,10 @@ typedef struct {
     uint32_t arp_rng;
     /* what ARP played, for KEEP (REC on ARP): its last SD_PSTEPS steps, a ring (a note, 0 a rest; its velocity),
        from when it came on; the
-       time since the last step began (clock time: a MIDI clock's too) */
+       time since the last step began (clock time: a MIDI clock's too); arp_hfrz, set by the app while KEEP asks
+       which track: the ring and its time held as they were (ARP still plays) */
     uint8_t arp_hn[SD_PSTEPS], arp_hv[SD_PSTEPS], arp_hw, arp_hc;
+    volatile uint8_t arp_hfrz;
     uint32_t arp_since_q8;
     /* the envelopes' times and the LFOs' rates as the matrix left them (sd_mod_snap): they tick before it, so they
        take its last tick's (0.73 ms on); the patch's own when nothing moves them */
@@ -3346,6 +3352,11 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
     else if (lead) t->in = 1;                   /* the master: at once */
     else if (!t->in && (!e->a_wait || e->a_one)) { t->in = 1; back = e->a_one; }   /* the other: at the master's one,
                                                    from its step 1, when switched on while the master plays */
+    if (!lead && t->resync && t->seq_on) {      /* LENGTH changed (its own or the master's): at the master's next
+                                                   one, once the master is back on its grid, from step 1 */
+        if (!e->a_wait) t->resync = 0;          /* (the master plays no steps: nothing to be in step with) */
+        else if (e->a_one && !e->t[e->lead].resync && t->in) { t->resync = 0; back = 1; }
+    }
     t->quiet = (uint8_t)!t->in;
     if (t->quiet && t->seq_note_on) sd_seq_off(e, t);
     if (t->song_due && !lead && (e->a_one || !t->seq_on)) {   /* the song's pattern for the other track: at the
@@ -3361,6 +3372,7 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
         if (!lead && e->a_wait && e->a_one) { t->pat_wait = 0; sd_seq_take(e, t, sq); back = 1; }
     } else if (!(sq & 1u) && sq != t->pat_taken) {   /* an edit: from the next step on (the traversal keeps its
                                                    place; a pass past the new end restarts at A) */
+        uint32_t ol = t->pat.len;
         t->pat_wait = 0;
         sd_seq_take(e, t, sq);
         if (t->seq_on) {
@@ -3369,6 +3381,10 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
             t->sq_n[t->sq_cur] = (uint8_t)sd_seq_build(t, t->sq_seg, t->sq_ord[t->sq_cur]);
             if (t->sq_pos >= t->sq_n[t->sq_cur]) t->sq_pos = t->sq_n[t->sq_cur] ? t->sq_n[t->sq_cur] - 1u : 0u;
             sd_seq_next_pass(t);
+            if (t->pat.len != ol) {             /* a new LENGTH: back in step (resync) */
+                t->resync = 1;
+                if (lead) e->t[k ^ 1u].resync = 1;   /* (the master's ones move: the other follows them again) */
+            }
         }
     }
     if (run != t->seq_on) {
@@ -3381,6 +3397,7 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
             }
             if (t->song_due) sd_song_load(e, t);
             sd_seq_start(t);
+            t->resync = 0;                      /* (START: in step already) */
             t->xpose = t->xpose_next;           /* (a transpose waiting: now) */
             t->sq_pos = 0xFF;                   /* (the first advance lands on 0) */
             t->seq_count = 0xFFFFFFFFu;
@@ -3410,6 +3427,15 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
         if (t->sq_pos == 0xFFu) { t->sq_pos = 0; t->sq_steps = 1; one = 0; }
         else if (t->sq_pos == 0xFEu) { t->sq_pos = 0; t->sq_steps = 1; one = 1; }   /* (in at the master's one: step 1) */
         else one = sd_seq_advance(t);
+        if (lead && t->resync && t->seq_count != 0xFFFFFFFFu) {   /* a new LENGTH on the master: its step 1 again
+                                                   where that LENGTH's grid from START has one (this step's number:
+                                                   seq_count + 1) */
+            uint32_t n = t->pat.len ? t->pat.len : 1u;
+            if ((t->seq_count + 1u) % n == 0u) {
+                t->resync = 0;
+                if (!one) { sd_seq_start(t); t->sq_pos = 0; t->sq_steps = 1; one = 1; }
+            }
+        }
         if (one && lead) {                      /* ORBIT: its step at the master's one (the other's notes take it
                                                    from its next step); the song's patterns, the master's now */
             if (sd_orb_one(e)) {                /* END STOP: the song's last step played out, PLAY stops here */
@@ -4556,7 +4582,7 @@ SD_HOT SD_NOINLINE static void sd_arp_tick(SdEngine *e)            /* once a sub
     }
     if (!e->arp_was) { e->arp_hc = 0; e->arp_since_q8 = 0; }   /* on: KEEP's ring from now */
     e->arp_was = 1;
-    if (e->arp_since_q8 < 0x40000000u) e->arp_since_q8 += e->clk_adv;
+    if (e->arp_since_q8 < 0x40000000u && !e->arp_hfrz) e->arp_since_q8 += e->clk_adv;
     if (!n) {
         if (e->arp_playing) { sd_voice_off(e, e->arp_cur, SD_SRC_ARP); e->arp_playing = 0; }
         return;
@@ -4640,10 +4666,12 @@ SD_HOT SD_NOINLINE static void sd_arp_tick(SdEngine *e)            /* once a sub
         e->arp_cur = (uint8_t)(note > 127u ? 127u : note);
         sd_voice_on(e, e->arp_cur, v[k % n], SD_SRC_ARP);
         e->arp_playing = 1;
-        if (r > SD_PSTEPS) r = SD_PSTEPS;
-        for (; r > 1u; r--) sd_arp_hpush(e, 0, 0);   /* KEEP's ring: the steps of a gap as rests, then this one */
-        sd_arp_hpush(e, e->arp_cur, v[k % n]);
-        e->arp_since_q8 = 0;
+        if (!e->arp_hfrz) {                     /* (held while KEEP asks) */
+            if (r > SD_PSTEPS) r = SD_PSTEPS;
+            for (; r > 1u; r--) sd_arp_hpush(e, 0, 0);   /* KEEP's ring: the steps of a gap as rests, then this one */
+            sd_arp_hpush(e, e->arp_cur, v[k % n]);
+            e->arp_since_q8 = 0;
+        }
     }
     if (!e->seq_run) e->arp_pos_q8 += e->clk_adv;   /* (on the grid the place is the grid's) */
 }

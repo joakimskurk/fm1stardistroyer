@@ -90,6 +90,9 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
         for (i = x; i < x + w && i < 240u; i++)
             fb[j * 240u + i] = c;
 }
+#ifdef HOST_BLIT_HOOK
+static void HOST_BLIT_HOOK(uint32_t y, uint32_t h);   /* (a test's look at each blit: tests/app_flick_test.c) */
+#endif
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
 {
     uint32_t i, j;
@@ -99,6 +102,9 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
                 uint16_t c = px[j * w + i];
                 fb[(y + j) * 240u + x + i] = (uint16_t)(c >> 8 | c << 8);
             }
+#ifdef HOST_BLIT_HOOK
+    HOST_BLIT_HOOK(y, h);
+#endif
 }
 #ifndef CV_MAX
 #define CV_MAX (240u * 64u)

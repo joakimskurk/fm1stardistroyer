@@ -4952,6 +4952,59 @@ static void test_pat_one(void)
     printf("pattern at the one: A 72 72 | 81 79 (the new and its ORBIT from the one), B from its step 1 there\n");
 }
 
+/* A LENGTH changed while it plays (2026-12-04, the user: "the sequences do not resync when I change their length"):
+ * the master's loop goes back on its LENGTH's grid from START, the other track to the master's next one, from its
+ * step 1. A and B at 4: B to 3 for a while and back, then A to 3 and back: after each, the two in step again, and A's
+ * step 1 on a multiple of 4 steps from START */
+static uint32_t len_apart(SdEngine *e, uint32_t steps, uint32_t *a_off)   /* steps played, B's step not A's */
+{
+    static int32_t o[2u * SD_SUB];
+    uint32_t f, n = 0, apart = 0, was = e->t[0].seq_count;
+    for (f = 0; f < 8u * SD_FS && n < steps; f += SD_SUB) {
+        memset(o, 0, sizeof o);
+        sd_engine_render(e, o, SD_SUB);
+        if (e->t[0].seq_count != was) {
+            was = e->t[0].seq_count;
+            n++;
+            apart += e->t[1].seq_shown != e->t[0].seq_shown;
+            if (a_off && e->t[0].seq_shown == 0u && e->t[0].seq_count % 4u) (*a_off)++;
+        }
+    }
+    return apart;
+}
+static void test_len_resync(void)
+{
+    static SdEngine e9;
+    SdPattern pa, pb;
+    uint32_t i, before, after_b, after_a, a_off = 0;
+    sd_pattern_default(&pa); sd_pattern_default(&pb);
+    for (i = 0; i < SD_PSTEPS; i++) {
+        pa.step[i].type = pb.step[i].type = SD_ST_NOTE;
+        pa.step[i].note = 72; pb.step[i].note = 36; pa.step[i].gate = pb.step[i].gate = 50;
+    }
+    pa.len = pb.len = 4; pa.seg_count = pb.seg_count = 1;
+    sd_engine_init(&e9); sd_engine_patch(&e9, &T_GLASS);
+    e9.mode = SD_MODE_DUO;
+    run_ms(&e9, 5);
+    sd_engine_pattern_to(&e9, 0, &pa); sd_engine_pattern_to(&e9, 1, &pb);
+    e9.seqb = 1; e9.bpm = 120; e9.seq_run = 1;
+    before = len_apart(&e9, 8, 0);
+    pb.len = 3; sd_engine_pattern_to(&e9, 1, &pb);     /* B to 3: 5 steps, then back to 4 */
+    len_apart(&e9, 5, 0);
+    pb.len = 4; sd_engine_pattern_to(&e9, 1, &pb);
+    len_apart(&e9, 4, 0);                               /* (its master's next one) */
+    after_b = len_apart(&e9, 8, 0);
+    pa.len = 3; sd_engine_pattern_to(&e9, 0, &pa);     /* the master to 3: 5 steps, then back to 4 */
+    len_apart(&e9, 5, 0);
+    pa.len = 4; sd_engine_pattern_to(&e9, 0, &pa);
+    len_apart(&e9, 8, 0);                               /* (its grid's next one, then the other's) */
+    after_a = len_apart(&e9, 8, &a_off);
+    CHECK(!before && !after_b && !after_a && !a_off,
+          "LENGTH while it plays: in step again (B apart: %u before, %u after B's change, %u after A's; A's step 1 off "
+          "the grid %u times)", before, after_b, after_a, a_off);
+    printf("LENGTH while it plays: B back on the master's one, the master back on its grid from START\n");
+}
+
 /* ORBIT as the song: each step's patterns (the saved ones, e->pats) at the master's one from their step 1, a step's
  * LOOPS, 0 leaving a track as it plays; END STOP stops PLAY at the end; an edit stays till the song moves on */
 static void test_song(void)
@@ -6315,6 +6368,7 @@ int main(void)
     test_more();
     test_cue();
     test_pat_one();
+    test_len_resync();
     test_song();
     test_tq();
     test_plate();

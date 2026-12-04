@@ -54,6 +54,10 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "2026-11-23's asks: TIME turns from what plays, SEQ A/B to a pitch exactly, SLIDE's TIME, RADAR's DIV on the beat, CLICK" "$OUT/app_iter_test" "$OUT/app_iter_test"
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_radar1_test" tests/app_radar1_test.c
 run "RADAR 1 on MOD: after RADAR, its six DESTs at the list's end, K4 ON 1 or 0" "$OUT/app_radar1_test" "$OUT/app_radar1_test" tests/scripts/rd1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_flick_test" tests/app_flick_test.c
+run "RADAR off: the hint over its picture holds still (no flicker)" "$OUT/app_flick_test" "$OUT/app_flick_test" tests/scripts/flick1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_keepask_test" tests/app_keepask_test.c
+run "REC on ARP: KEEP into an empty track, else asked which" "$OUT/app_keepask_test" "$OUT/app_keepask_test" tests/scripts/keep1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_tail_test" tests/app_tail_test.c
 run "ORBIT's LOOP and FREEZE pitch: packed, old songs, the engine" "$OUT/app_tail_test" "$OUT/app_tail_test" tests/scripts/ot1.txt
 $CC -DDINGHY_HOST -DSD_DRUMS=1 -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_drum_test" tests/app_drum_test.c   # (the drums' code kept: SD_DRUMS=1)

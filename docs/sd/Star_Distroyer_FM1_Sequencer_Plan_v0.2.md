@@ -110,7 +110,10 @@ how it behaves; how it got there is in the git history.
   segments. EDIT switches a track ON / OFF (silent, in time). B is silent in MONO (its switch shows MONO).
 - *The master* (SETUP's K3, HOME's third page; `set.master`, kept; GLO + SEQ until 2026-11-15): the track whose one leads, A by default. The
   other track and ORBIT switched on while it plays come in at its next one, from their step 1 (ON blinks till then);
-  off is at once; stopped, START starts them together. The key (IN KEY, REC's note) is the master's; RADAR's NOTES stay A's.
+  off is at once; stopped, START starts them together. A LENGTH changed while it plays (2026-12-04, the user: the
+  tracks did not get back in step): the master's step 1 again where the new LENGTH's grid from START has one, the other
+  track from its step 1 at the master's next one after that (`resync`, `test_len_resync`); once, so a LENGTH unlike
+  the master's still drifts against it. The key (IN KEY, REC's note) is the master's; RADAR's NOTES stay A's.
 - *The voices:* each voice knows its source (the hand, A, B, ARP) and only that source turns it off; `sd_plan` gives
   each a quota each tick (a playing track its widest chord, A first, then B, ARP one, the hand the rest); no source
   takes another's held voice. The app keeps what is on inside it: ARP and B refused with a message where they do not

@@ -495,8 +495,11 @@ or as soon as a key is put down. While the patterns play, ARP sits on the same g
 master's steps, so a new TEMPO or a MIDI clock's drift never moves it off them: a hand put down just
 after a step plays at once and the next note lands on the grid; one put down later waits for the next step. Stopped,
 ARP runs from the key. **REC on ARP keeps what it just played**: the last bar at its RATE becomes a SEQ track's pattern, at
-that DIV, so you can save a run you liked after the fact. It goes to SEQ A, or to SEQ B while A plays. Press REC on
-the one and you keep the bar that just ended. UNDO on SEQ takes it back, and SAVE there keeps it.
+that DIV, so you can save a run you liked after the fact. It goes into SEQ A if A is empty, else into SEQ B if B is
+(2026-12-04); when both have notes it asks which one to replace, as SAVE asks for a place: ALGO or SELECT picks SEQ A
+or SEQ B, OCT+ (or REC again) keeps, OCT− not, and the bar you pressed REC on is the one kept. The bottom line says
+where REC goes: KEEP IN A, KEEP IN B, or KEEP A/B? when it will ask. Press REC on the one and you keep the bar that just ended. UNDO on SEQ
+takes it back, and SAVE there keeps it.
 
 **The voices are shared by rules.** MONO has 1, DUO 2, POLY 4, and a sound is the same in each: DUO and POLY play
 the banks MONO weighs most where X / Y is (at each note), and a note is as loud as in MONO (the voices sharing the
