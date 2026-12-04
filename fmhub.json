@@ -1,6 +1,5 @@
 {
   "what": "A starship FM synth: sixteen oscillators morphed on an X/Y field, a morphing resonator, multiband destruction, a delay, a tape looper and a plate reverb. 30 patches in MONO, DUO or POLY, a two-track step sequencer with chords and song mode, a random looping modulator and an arpeggiator.",
-  "displayname": "Star Distroyer",
   "author": "joakimskurk",
   "kinds": [
     "synth"
