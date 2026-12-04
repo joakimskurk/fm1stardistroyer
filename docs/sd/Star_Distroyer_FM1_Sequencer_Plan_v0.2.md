@@ -126,7 +126,12 @@ how it behaves; how it got there is in the git history.
   each step it is held over
   past its middle (2026-11-18, the user: TIEs everywhere; a key let go a little late no longer writes one, nor a key
   held round the loop over its own note)
-  (2026-11-16: a note as long as it was held; playing over a wrong one replaces it). REC POLY (TOOLS' K4; MONO, the
+  (2026-11-16: a note as long as it was held; playing over a wrong one replaces it). 2026-11-28 (the user: "seldom what I
+  meant, the places and the lengths"): each key's down and up stamped by the 10 kHz scan (key_ms, key_held; the main
+  loop got to them 4 to 58 ms late with every engine on), REC places and measures by those (rec_now); a key let go
+  before the next went down in one pass is done first (its GATE), legato gives the note before 100, and a tap the main
+  loop never saw held (fm1_input_note_edges) is played and written. In strict with the user's patch, 23 notes: lost 5,
+  misplaced 3, wrong length 10 before; none after. REC POLY (TOOLS' K4; MONO, the
   default, writes one note a step and nothing of what follows here): a key pressed while another is
   held joins its chord in the same step (stopped: always), or within 70 ms of the chord's first key wherever the
   step's middle falls (2026-11-25, `REC_CHORD_MS`: a chord played across the middle was split over two steps); in a
@@ -240,7 +245,7 @@ how it behaves; how it got there is in the git history.
 
 ## 9. The clock
 
-- *MIDI clock* (USB or the jack; SYNC AUTO, SETUP's GLO + K1: INT; the tempo SETUP's K1, SELECT's until 2026-11-16): the main loop counts the pulses (24 a quarter) and the
+- *MIDI clock* (USB or the jack; SETUP's MIDI CLK IN: AUTO or OFF since 2026-11-28 (SYNC on MORE, GLO + K1 before); the tempo SETUP's K1, SELECT's until 2026-11-16): the main loop counts the pulses (24 a quarter) and the
   engine moves everything on the tempo by them (`sd_clk_tick`: the tracks, ORBIT, ARP, RADAR, the synced LFOs, MOVE),
   carried between pulses at their tempo and never past the next, so nothing drifts. While the tracks play a step stays
   6 pulses; the tempo shown is the mean of the last 8 beats. START and CONTINUE play from step 1 at the next pulse,

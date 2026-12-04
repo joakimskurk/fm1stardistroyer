@@ -4336,6 +4336,61 @@ static void test_hand(void)
     printf("hand: MONO back to the key still held (legato), out of order, three keys; DUO's taken voice back\n");
 }
 
+/* HOLD with ARP off (GLO + SEL, 2026-11-27): the keys' notes go on after they lift; the next key once all are up lets
+   them go and starts a new hand; a key added while one is down joins it; HOLD off, or ARP on, lets go of what it held
+   (a key still down keeps its own; MONO goes back to it); PANIC lets go */
+static void test_hand_hold(void)
+{
+    uint8_t nt[8];
+    uint32_t n;
+    hand_keys(&e1, SD_MODE_POLY);
+    e1.arp_hold = 1;
+    sd_engine_note(&e1, 60, 100); sd_engine_note(&e1, 64, 100); sd_engine_note(&e1, 67, 100); run_ms(&e1, 20);
+    sd_engine_note(&e1, 60, 0); sd_engine_note(&e1, 64, 0); sd_engine_note(&e1, 67, 0); run_ms(&e1, 300);
+    n = gates_on(&e1, nt);
+    CHECK(n == 3u && nt[0] == 60u && nt[1] == 64u && nt[2] == 67u, "HOLD: the chord did not go on (%u notes)", n);
+    sd_engine_note(&e1, 62, 100); run_ms(&e1, 20);   /* a new hand: the chord let go, the new key alone */
+    n = gates_on(&e1, nt);
+    CHECK(n == 1u && nt[0] == 62u, "HOLD: a new hand kept the old chord (%u notes, %u)", n, nt[0]);
+    sd_engine_note(&e1, 65, 100); run_ms(&e1, 20);   /* (62 still down: 65 joins it) */
+    sd_engine_note(&e1, 62, 0); sd_engine_note(&e1, 65, 0); run_ms(&e1, 50);
+    n = gates_on(&e1, nt);
+    CHECK(n == 2u && nt[0] == 62u && nt[1] == 65u, "HOLD: a key added to the hand was not held with it (%u notes)", n);
+    sd_engine_note(&e1, 69, 100); run_ms(&e1, 20);   /* down while HOLD goes off: it stays, the held ones go */
+    e1.arp_hold = 0; sd_engine_let(&e1); run_ms(&e1, 20);   /* (the main loop's, as HOLD goes off) */
+    n = gates_on(&e1, nt);
+    CHECK(n == 1u && nt[0] == 69u, "HOLD off: not only the key still down (%u notes, %u)", n, nt[0]);
+    sd_engine_note(&e1, 69, 0); run_ms(&e1, 20);
+    CHECK(gates_on(&e1, nt) == 0u, "HOLD off: a key lifted went on");
+    /* MONO: the newest note held; HOLD off with the first key still down goes back to it, legato */
+    hand_keys(&e1, SD_MODE_MONO);
+    e1.arp_hold = 1;
+    sd_engine_note(&e1, 60, 100); run_ms(&e1, 20); sd_engine_note(&e1, 64, 100); run_ms(&e1, 20);
+    sd_engine_note(&e1, 64, 0); run_ms(&e1, 50);
+    n = gates_on(&e1, nt);
+    CHECK(n == 1u && nt[0] == 64u, "HOLD in MONO: not the newest note (%u notes, %u)", n, nt[0]);
+    e1.arp_hold = 0; sd_engine_let(&e1); run_ms(&e1, 20);
+    n = gates_on(&e1, nt);
+    CHECK(n == 1u && nt[0] == 60u, "HOLD off in MONO: not back to the key still down (%u notes, %u)", n, nt[0]);
+    sd_engine_note(&e1, 60, 0); run_ms(&e1, 20);
+    CHECK(gates_on(&e1, nt) == 0u && !e1.hand_n, "MONO: the last key lifted went on");
+    /* ARP on lets the held notes go (its own list from then); PANIC too */
+    hand_keys(&e1, SD_MODE_POLY);
+    e1.arp_hold = 1;
+    sd_engine_note(&e1, 60, 100); sd_engine_note(&e1, 60, 0); run_ms(&e1, 20);
+    CHECK(gates_on(&e1, nt) == 1u, "HOLD: the note did not go on");
+    e1.arp_on = 1; sd_engine_let(&e1); run_ms(&e1, 5);
+    n = gates_on(&e1, nt);
+    CHECK(n == 0u && !e1.hand_latch, "ARP on: the hand's held note went on (%u notes)", n);
+    e1.arp_on = 0; run_ms(&e1, 5);
+    sd_engine_note(&e1, 62, 100); sd_engine_note(&e1, 62, 0); run_ms(&e1, 20);
+    e1.panic_req = 1; run_ms(&e1, 20);
+    CHECK(gates_on(&e1, nt) == 0u, "PANIC: the held note went on");
+    sd_engine_note(&e1, 64, 100); run_ms(&e1, 20);   /* (and the next hand plays as it should) */
+    CHECK(gates_on(&e1, nt) == 1u && nt[0] == 64u, "after PANIC: the next key (%u)", nt[0]);
+    printf("HOLD (ARP off): a chord goes on, a new hand anew, a key added held; off: the key still down (MONO back to it); ARP on, PANIC let go\n");
+}
+
 /* The edge (a plain FM patch sounds as it should, with an edge that makes it Star Distroyer's).
  * GROWL and AURORA, an A3 in MONO and a C major chord in POLY, each with the engine the edge gave it, DISTROY, on and
  * off (fx_off): the body (30 Hz .. 1.2 kHz) within 2 dB, the top (over 5 kHz) up by less than 12 dB, no sample at the
@@ -6310,6 +6365,7 @@ int main(void)
     test_names();
     test_switches();
     test_hand();
+    test_hand_hold();
     test_edge();
     test_env();
     test_silence();

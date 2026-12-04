@@ -1,8 +1,10 @@
-# Dinghy: build the packages on GitHub, run the host tests, and on a tag vX.Y publish the release with a build
-# attestation (actions/attest-build-provenance): the Firmware Hub shows "Built from source" for exactly these files.
-# Star Distroyer's: on every push to main also the page (the site job below).
-# The JieLi toolchain comes from pkgman.jieliapp.com (tools/get_toolchain.sh), the AC79 SDK from gitee.com, as in
-# sloopDX's and OberVave's workflows. Run by hand (workflow_dispatch) for a test build without a release.
+# The packages, built and signed by the Firmware Hub's shared workflow (zvenson/fm1-build@v1: the JieLi toolchain, the
+# AC79 SDK, the build, the tests, the attestation, and on a tag vX.Y the release): the hub shows "Built from source on
+# GitHub" only for packages it signed (2026-12-04; before, our own copy of Dinghy's steps, which the hub does not
+# trust). The SMK-37's three models are built as a check and not released (2026-11-25, the user: one file); a tag
+# builds the release package (build/stardistroyer-X.Y.fwsc), then the everyday build the tests and the page use, the
+# FM-1 last, as the tests expect. Star Distroyer's: on every push to main also the page (the site job below). Run by
+# hand (workflow_dispatch) for a test build without a release.
 name: release
 
 on:
@@ -13,78 +15,20 @@ on:
 
 jobs:
   firmware:
-    runs-on: ubuntu-latest
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
     permissions:
       contents: write          # the release on a tag
       id-token: write          # the attestation's signing identity
       attestations: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
-      - name: Python packages
-        run: python3 -m pip install Pillow
-
-      - name: JieLi toolchain (pkgman.jieliapp.com)
-        run: sh tools/get_toolchain.sh
-
-      - name: JieLi AC79 SDK (three files of it are placed in the package)
-        run: |
-          for i in 1 2 3; do                     # (gitee.com drops a clone now and then: try again)
-            git clone --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 \
-                https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git ~/fw-AC79_AIoT_SDK && break
-            rm -rf ~/fw-AC79_AIoT_SDK
-            sleep 20
-          done
-          test -d ~/fw-AC79_AIoT_SDK
-
-      - name: Build (the SMK-37 first, the FM-1 last, as the tests expect)
-        run: |
-          BOARD=smk37 sh build.sh
-          BOARD=smk37 MODEL=elite sh build.sh
-          BOARD=smk37 MODEL=mke sh build.sh
-          sh build.sh
-
-      - name: Host tests
-        run: sh tests/run_tests.sh
-
-      # A release carries the FM-1's package only (2026-11-25, the user: one file; the SMK-37's are built above, as a
-      # check, but not tried on one): stardistroyer-X.Y.fwsc, and its SHA256SUMS
-      - name: Release package (tags only)
-        if: github.ref_type == 'tag'
-        run: |
-          V="${GITHUB_REF_NAME#v}"
-          sh build.sh --release "$V"
-          ls -l build/stardistroyer-"$V".fwsc
-          (cd build && sha256sum stardistroyer-"$V".fwsc > SHA256SUMS)
-          echo "PKG=build/stardistroyer-$V.fwsc" >> "$GITHUB_ENV"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: stardistroyer-fwsc
-          path: build/stardistroyer*.fwsc
-          if-no-files-found: error
-
-      - name: Attest the packages (tags only)
-        if: github.ref_type == 'tag'
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: ${{ env.PKG }}
-
-      # (the FM-1's release build only. No comment inside the files block below: it would be read as part of the
-      # pattern, and the release would get only SHA256SUMS, as Dinghy's v0.5 did)
-      - name: Release (tags only)
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            ${{ env.PKG }}
-            build/SHA256SUMS
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+    with:
+      build: |
+        BOARD=smk37 sh build.sh
+        BOARD=smk37 MODEL=elite sh build.sh
+        BOARD=smk37 MODEL=mke sh build.sh
+        if [ "$GITHUB_REF_TYPE" = tag ]; then sh build.sh --release "${GITHUB_REF_NAME#v}"; fi
+        sh build.sh
+      test: sh tests/run_tests.sh
+      packages: ${{ github.ref_type == 'tag' && 'build/stardistroyer-[0-9]*.fwsc' || 'build/stardistroyer.fwsc' }}
 
   # The page (GitHub Pages, https://joakimskurk.github.io/fm1stardistroyer/): Star Distroyer's page and its installer
   # in the browser (Web MIDI), with the package this run built and tested, the demos as the engine renders them
@@ -103,8 +47,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: stardistroyer-fwsc
-          path: build
+          name: packages
 
       - uses: actions/setup-python@v5
         with:
@@ -134,8 +77,24 @@ jobs:
           sh tests/run_host.sh tests/scripts/lab.txt
           node tests/lab_test.mjs build/web/stardistroyer.wasm build/host/stardistroyer.wav
 
+      # The page installs the newest release, the one tried on an FM-1 (2026-12-04, for the Firmware Hub); until there
+      # is one with a package, the package this run built and tested
+      - name: The package the page installs
+        id: pkg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName' 2>/dev/null || true)
+          if [ -n "$tag" ] && gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "stardistroyer-${tag#v}.fwsc" -D rel; then
+            echo "file=rel/stardistroyer-${tag#v}.fwsc" >> "$GITHUB_OUTPUT"; echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+            echo "::notice title=The page installs::the release $tag"
+          else
+            echo "file=build/stardistroyer.fwsc" >> "$GITHUB_OUTPUT"; echo "version=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "::notice title=The page installs::this run's build (no release with a package)"
+          fi
+
       - name: The site
-        run: python3 web/make_site.py build/stardistroyer.fwsc "dev-${GITHUB_SHA::7}" _site
+        run: python3 web/make_site.py "${{ steps.pkg.outputs.file }}" "${{ steps.pkg.outputs.version }}" _site
 
       - uses: actions/upload-pages-artifact@v3
         with:

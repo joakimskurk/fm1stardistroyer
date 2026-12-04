@@ -16,8 +16,8 @@
   step needs both gates: hear it (build/audio/*.wav) and fit it (`./build.sh`, `tools/emu_strict.sh`: fm1-live's
   realistic mode, each instruction its cycles and the flash cache its misses, read as the app's own CPU meter; it
   matched the user's FM-1 on 2026-11-16, where `tools/emu_cpu.sh`'s instruction count read half of it). The audio's
-  hot code runs from RAM (`SD_RAM` in sd_engine.h, app.ld's `.ram_audio`): the RAM code region is full (32 B left
-  on 2026-11-21, after SUB: its frames are made at the tick, the render only adds them), so a function there that
+  hot code runs from RAM (`SD_RAM` in sd_engine.h, app.ld's `.ram_audio`): the RAM code region is nearly full (~1 KB
+  left on 2026-11-28, after the control tick's parameter functions moved in), so a function there that
   grows fails the link; a call between it and the flash goes through `SD_FAR`. The audio's
   code that stays in the flash is `SD_HOT` (sd_engine.h): one section, first in the image after memcpy/memset, then
   the tables, then the rest (app.ld), so the flash cache sees it at one place; a new function the control tick or the
@@ -85,4 +85,6 @@
   `tools/sd_armada.c`, `tools/sd_play.h`, the structs or `sd_demo_fmt.h`'s scalars): run `tools/make_demo.sh`.
   `tests/demo_test.c` plays each back against its render, sample for sample (`-DDEMO2`: the second). A demo's CPU on
   the strict emulator: `DINGHY_DEFS=-DSD_CPU_LOG=1 ./build.sh`, then `cpu_log` (the worst of each half second, %).
+  A player's own patch (read over USB: F0 7D 53 44 0B F7) on the strict emulator: its bytes as a C list in
+  build/boot_pat.h, `DINGHY_DEFS="-DSD_BOOT_PAT=2 -Ibuild" ./build.sh` (2: POLY), STRICT_KEYS holding keys.
 - Never install on an FM-1, push, or tag a release without asking.

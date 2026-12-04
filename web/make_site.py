@@ -25,8 +25,8 @@ in the browser, the firmware, the demos.
   python3 web/make_site.py --lab-html OUT.html   (the lab, web/lab/: one file to open from the disk, not on the site;
                                                    tools/lab.sh)
 
-The package must be an FM-1 one of Star Distroyer's (its identity FM-1_962XY) with its update loader in it (which the
-installer talks to). The audio is encoded by ffmpeg, or afconvert on a Mac. After SLOOP's web/make_site.py (Copyright
+The package must be an FM-1 one of Star Distroyer's (its identity FM-1_984; up to 0.4-beta FM-1_962XY) with its update
+loader in it (which the installer talks to). The audio is encoded by ffmpeg, or afconvert on a Mac. After SLOOP's web/make_site.py (Copyright
 (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments; isod89).
 """
 import hashlib
@@ -51,6 +51,8 @@ PLAYER = {ROOT / "build" / "web" / "stardistroyer.wasm": "stardistroyer.wasm", H
           HERE / "app" / "player.js": "player.js", HERE / "app" / "player.css": "player.css",
           ROOT / "assets" / "fonts" / "Orbitron-VariableFont_wght.ttf": "orbitron.ttf",
           ROOT / "assets" / "fonts" / "Orbitron-OFL.txt": "orbitron-OFL.txt"}
+VIDEO = {ROOT / "docs" / "video" / "stardistroyer.mp4": "stardistroyer.mp4",   # a minute of it (tools/video/), also
+         ROOT / "docs" / "video" / "poster.jpg": "poster.jpg"}                    # fmhub.json's "video"
 CONSOLE = ("index.html", "console.js", "console.css", "frame.js")   # (web/console/, as they are; stamped below)
 SCREENS = ("splash", "nav", "macros", "reactor", "distroy", "space", "env", "filter", "lfo", "mod", "seq", "radar", "orbit",
            "arp", "setup", "time", "sub", "lfo2", "looper", "seqb")   # (every page: CONTROLS' "The pages", 2026-11-21)
@@ -200,8 +202,8 @@ def main(pkg, version, out):
     pkg, out = Path(pkg), Path(out)
     raw = pkg.read_bytes()
     product = product_of(raw)
-    if not re.fullmatch(r"FM-1_962\d\d", product):
-        raise SystemExit(f"{pkg}: identity {product!r} is not Star Distroyer's FM-1 one (FM-1_962XY)")
+    if not re.fullmatch(r"FM-1_984|FM-1_962\d\d", product):
+        raise SystemExit(f"{pkg}: identity {product!r} is not Star Distroyer's FM-1 one (FM-1_984, FM-1_962XY before)")
     if b"FELUCCA-LOADER-1" not in raw:
         raise SystemExit(f"{pkg}: no update loader in it: the installer could not write it")
     for d in DEMOS:
@@ -213,13 +215,15 @@ def main(pkg, version, out):
     name = f"stardistroyer-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
     if out.exists():
         shutil.rmtree(out)
-    for sub in ("firmware", "screens", "audio", "app", "console"):
+    for sub in ("firmware", "screens", "audio", "app", "console", "video"):
         (out / sub).mkdir(parents=True)
     for f in CONSOLE:
         shutil.copy(HERE / "console" / f, out / "console" / f)
     shutil.copy(pkg, out / "firmware" / name)
     for src, dst in PICTURES.items():
         shutil.copy(src, out / "screens" / dst)
+    for src, dst in VIDEO.items():
+        shutil.copy(src, out / "video" / dst)
     for src, dst in PLAYER.items():
         shutil.copy(src, out / "app" / dst)
     for s in SCREENS:
@@ -248,7 +252,7 @@ def main(pkg, version, out):
         if html.count(mark) != 1:
             raise SystemExit(f"web/index.html must hold {mark} once")
     html = html.replace("/*LIB*/", lib).replace("/*META*/", meta).replace("/*DEMOS*/", json.dumps(demos))
-    html, n = re.subn(r'((?:src|href)="(?:screens|app)/[^"?]+)"', lambda m: m.group(1) + stamp + '"', html)
+    html, n = re.subn(r'((?:src|href|poster)="(?:screens|app|video)/[^"?]+)"', lambda m: m.group(1) + stamp + '"', html)
     if not re.search(r'src="app/player\.js\?v=', html):
         raise SystemExit("web/index.html: the player's script not stamped")
     og = "?v=" + hashlib.sha256((HERE / "og.png").read_bytes()).hexdigest()[:10]   # the link preview by its own hash:
@@ -258,6 +262,11 @@ def main(pkg, version, out):
     if no != 1:
         raise SystemExit("web/index.html: og:image not found once")
     (out / "index.html").write_text(html, encoding="utf-8")
+    cheat = (HERE / "cheat.html").read_text(encoding="utf-8")   # the cheat sheet (fmhub.json's "cheat"), stamped as the page
+    cheat, nch = re.subn(r'((?:src|href)="(?:screens|app)/[^"?]+)"', lambda m: m.group(1) + stamp + '"', cheat)
+    if nch < 3:
+        raise SystemExit(f"web/cheat.html: {nch} references stamped, not the three or more expected")
+    (out / "cheat.html").write_text(cheat, encoding="utf-8")
     con = (out / "console" / "index.html").read_text(encoding="utf-8")   # the console: its references stamped too
     con, nc = re.subn(r'((?:src|href)="(?:\.\./(?:screens|app)/|console\.|frame\.)[^"?]+)"', lambda m: m.group(1) + stamp + '"', con)
     if nc < 5:

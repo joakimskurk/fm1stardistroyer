@@ -11,15 +11,15 @@ const VER = new URL(import.meta.url).search;    // (the page's stamp on this fil
 if (ship) {
   const BTN = { OCT_DOWN: 0, OCT_UP: 1, FX: 2, SEL: 3, ENV: 4, LFO: 5, EDIT: 6, GLO: 7, HOME: 8, SAVE: 9, ARP: 10, SEQ: 11, PLAY: 12, REC: 13 };
   // the buttons: the FM-1's name, its id, what it does here (the note under it)
-  const ROW1 = [['FX', 2, 'FX CHAIN'], ['SEL', 3, 'VOICES'], ['ENV', 4, 'FILTER · ENV'], ['LFO', 5, 'LFO · RADAR'],
+  const ROW1 = [['FX', 2, 'FX CHAIN'], ['SEL', 3, 'VOICES'], ['ENV', 4, 'NAV · ENV'], ['LFO', 5, 'LFO · MOD'],
                 ['EDIT', 6, 'ON · OFF'], ['GLO', 7, '2ND LAYER']];
-  const ROW2 = [['HOME', 8, 'NAV · MACROS'], ['SAVE', 9, 'STORE'], ['ARP', 10, 'ARP · LOOPER'], ['SEQ', 11, 'SEQ · ORBIT'],
+  const ROW2 = [['HOME', 8, 'MACROS · SETUP'], ['SAVE', 9, 'STORE'], ['ARP', 10, 'ARP · LOOPER'], ['SEQ', 11, 'SEQ · ORBIT'],
                 ['PLAY', 12, 'RUN', 'red'], ['REC', 13, 'RECORD', 'red']];
-  const ABOUT = { 0: 'OCT−: an octave down; NO to a question (on SEQ, GLO + OCT−: the step bank)', 1: 'OCT+: an octave up; YES to a question (on SEQ, GLO + OCT+: the step bank)',
-    2: 'FX: REACTOR, DISTROY, TIME, SPACE (back to the one it showed last)', 3: 'SEL: MONO, DUO, POLY',
+  const ABOUT = { 0: 'OCT−: an octave down; NO to a question (on SEQ, GLO + OCT−: the transpose an octave down)', 1: 'OCT+: an octave up; YES to a question (on SEQ, GLO + OCT+: the transpose an octave up)',
+    2: 'FX: REACTOR, DISTROY, TIME, SPACE (back to the one it showed last)', 3: 'SEL: MONO, DUO, POLY (GLO + SEL: HOLD)',
     4: 'ENV: NAV, FILTER, ENV, SUB (back to the one it showed last)', 5: 'LFO: LFO 1, LFO 2, RADAR, the matrix (back to the one it showed last)', 6: 'EDIT: what the page shows, on or off',
-    7: 'GLO held: the second layer. A tap latches it (lit), another lets it go (or Shift)', 8: 'HOME: the macros, NAV, SETUP (the tempo, sync, transposes, the master, CLEAR ALL)', 9: 'SAVE: the patch (on SEQ: the pattern) to a place of your own',
-    10: 'ARP: the arpeggiator, the looper (back to the one it showed last)', 11: 'SEQ: SEQ A, SEQ B, ORBIT (back to the one it showed last)', 12: 'PLAY: the sequencer (Space)', 13: 'REC: record steps (on ARP: keep what it played)' };
+    7: 'GLO held: the second layer. A tap latches it (lit), another lets it go (or Shift)', 8: 'HOME: MACROS, SETUP (the tempo, MIDI, the demos, CLEAR)', 9: 'SAVE: the patch (on SEQ: the pattern) to a place of your own (GLO + SAVE: COMPARE)',
+    10: 'ARP: the arpeggiator, the looper (back to the one it showed last)', 11: 'SEQ: SEQ A, SEQ B, ORBIT (back to the one it showed last)', 12: 'PLAY: the sequencer (Space; GLO + PLAY: PANIC)', 13: 'REC: record steps (on ARP: keep what it played)' };
   // the encoders: name, id, note
   const ENCS = { SELECT: [0, 'PICK'], ALGORITHM: [1, 'CHOICE'], PRESETS: [6, 'PATCH'],
                  'KNOB 1': [2, 'K1'], 'KNOB 2': [3, 'K2'], 'KNOB 3': [4, 'K3'], 'KNOB 4': [5, 'K4'] };
@@ -43,7 +43,7 @@ if (ship) {
   ship.innerHTML = `
     <div class="head">
       <img class="logo" src="${BASE}../screens/logo.png${VER}" width="1263" height="64" alt="">
-      <span class="unit">FM-1 · UNIT 962</span>
+      <span class="unit">FM-1 · UNIT 984</span>
       <span class="lights">
         <span class="lamp red" id="l-pwr"><i></i>PWR</span>
         <span class="lamp meter" aria-hidden="true"><span class="vu" id="vu"><b></b><b></b></span>OUT</span>

@@ -35,7 +35,9 @@
  *              now
  *   SELECT     which one, where a page has them in a row (select_turn): SEQ's step (PARTS: the part), ORBIT's
  *              step, DRUM's step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's bank, MOD's slot, SETUP's
- *              freeze log, SAVE's place; elsewhere nothing      SEL the voices: MONO -> DUO -> POLY (lit: DUO or POLY)
+ *              freeze log, SAVE's place; elsewhere nothing      SEL the voices: MONO -> DUO -> POLY (lit: DUO or POLY);
+ *              GLO + SEL HOLD (2026-11-27): the notes go on after the keys lift, the next hand once all are up starts
+ *              anew; with ARP on its list (ARP's TOOLS' HOLD, the same switch); the status line says HOLD
  *   OCT- OCT+  the keys' octave, -3 .. +3, on every page, REC or not; a question (PRESETS' list, SAVE, CLEAR): OCT+ yes, OCT-
  *              no; on SEQ, GLO + OCT the track's transpose an octave (as GLO + a key); on LOOPER the loop's SPEED
  *              to the next octave (as till 2026-11-22, TOOLS' K3 between)
@@ -50,7 +52,7 @@
  *              then ARP one, the keys the rest; no source turns off or takes another's note. ARP and SEQ B are refused
  *              where they do not fit (MONO with SEQ A playing: no ARP, no keys but REC's), and switched off when PLAY,
  *              SEL or a chord takes their room; a message says why. The status line shows the mode and who holds
- *              them (MONO A: A B the tracks, R ARP, - the keys), always (the CPU is on SETUP)
+ *              them (MONO A: A B the tracks, R ARP, - the keys), always (the CPU is on SETUP), and HOLD while on
  *   the screen  from the top: the patch (its name, the master's key, the battery's three bars, its place), the button's pages (EDIT's switch a
  *              lamp), K1..K4 (each on a printed scale, its pointer; grey while the engine is off), the picture (104
  *              rows: SEQ's steps in it), the hint (ALGORITHM's row of layers; where it is short, the page's other
@@ -76,8 +78,9 @@
  *              RADAR (what is done to the sound) (2026-11-21, the user: "what is on top of the screen on black, what
  *              is at the bottom on white"; B6..B11 and G5 before; 2026-11-27 FREEZE and SUB in, the order the user
  *              asked to make sense, eight buttons, the drums not on HOME)
- *   SETUP      the FM-1's, kept: K1 TEMPO, 40..240 BPM (a MIDI clock's while one leads; MORE's K1 SYNC, AUTO: a
- *              MIDI clock leads when it comes; INT: not heard; its K2 CORES), K2 XPOSE (IN KEY or
+ *   SETUP      the FM-1's, kept: K1 TEMPO, 40..240 BPM (a MIDI clock's while one leads; MORE's K2 CORES, K3 CLICK;
+ *              MIDI (2026-11-28): K1 CLK IN, AUTO a MIDI clock leads when it comes, OFF not heard (MORE's SYNC till
+ *              then), K2 CLK OUT ON / OFF, K3 CH IN ALL 1..16 OFF, K4 CH OUT 1..16 OFF, a lamp each), K2 XPOSE (IN KEY or
  *              CHROM), K3 MASTER (SEQ A or B: whose one leads); a turn right the second; K4 COLOUR, the screen's accent
  *              (RED, the default, ORANGE PINK MAGENTA VIOLET BLUE CYAN GREEN: a list as it turns, its band the
  *              colour; the whole screen at once, the splash too); the picture draws each under its knob (the MIDI
@@ -156,7 +159,8 @@
  *              the LFOs' RATE, the drums', the synth's VOLUME; while it turns a list in the knobs' place, as PRESETS'
  *              (draw_dlist). The picture:
  *              the eight slots in the knobs' columns, each its source over its destination and its amount's bar
- *   ARP        ARP: MODE (UP DOWN UP-DN RND ORDER) RATE (1/64 .. 1/2, triplets, dotted) OCTAVES GATE; TOOLS: HOLD. The
+ *   ARP        ARP: MODE (UP DOWN UP-DN RND ORDER) RATE (1/64 .. 1/2, triplets, dotted) OCTAVES GATE; TOOLS: HOLD (as
+ *              GLO + SEL: ARP off, the keys' own notes hold). The
  *              player's, not the patch's. REC there: KEEP, what it just played (the last bar at its RATE) as a SEQ
  *              track's pattern, SEQ A's (B's while A plays), UNDO on SEQ (arp_keep). While the patterns play its
  *              steps fall on their grid from START (a hand under a quarter step late plays at once); stopped, from
@@ -200,10 +204,10 @@
  *              its own: KICK to VOLUME, AMOUNT -), each macro, their level and the fourth's TUNE (P TUNE) as
  *              destinations; RADAR's DEST ACCENTS and ROLLS act on the drums' hits; an LFO's ONE CYCLE ON KICK
  *              (SNARE, RADAR 1, EACH BAR)
- *   MIDI in    notes from USB or the TRS jack, any channel: they play as the keys do, on every page (ARP takes them
+ *   MIDI in    notes from USB or the TRS jack, any channel (SETUP's MIDI CH IN: or one, or none)): they play as the keys do, on every page (ARP takes them
  *              while on), and REC writes them as the keys', at their velocity (midi_note); CC 1 the matrix's WHEEL,
- *              channel pressure its AFTER. A clock (24 a quarter) leads the tempo while it comes (SYNC AUTO; SETUP's
- *              MORE: INT, not heard): the tracks, ARP, RADAR, the synced LFOs and MOVE move by its pulses
+ *              channel pressure its AFTER. A clock (24 a quarter) leads the tempo while it comes (SETUP's MIDI CLK IN:
+ *              AUTO; OFF, not heard): the tracks, ARP, RADAR, the synced LFOs and MOVE move by its pulses
  *              (sd_clk_tick); START / CONTINUE play from step 1 at the next pulse, STOP stops; the status line shows
  *              its tempo, CLK
  *   MASTER     the volume (platform.c)
@@ -218,6 +222,13 @@ static void sd_diag_service(void);
 #define APP_SYSEX_HOOK sd_diag_service          /* a read-only status over USB (below; tools/fm1_diag.c) */
 #endif
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in (platform.c) */
+#if !defined(DINGHY_HOST) && !defined(DINGHY_WEB)
+static inline int midi_tick_due(void);
+static void midi_tick(void);
+#define APP_USB_TICK() do { if (midi_tick_due()) midi_tick(); } while (0)   /* (platform.c: the timer's USB poll) */
+static inline void key_stamp(void);
+#define APP_KEY_TICK() key_stamp()              /* (platform.c: after each key scan, 10 kHz: REC's times) */
+#endif
 #define CV_MAX (240u * 120u)                    /* the splash in two halves; the nav panel (57.6 KB of the pool) */
 #if !defined(DINGHY_HOST) && (defined(SD_TWO_CORES) ? SD_TWO_CORES : !BOARD_SMK37)
 #define FM1_CPU1 1                              /* the second core (hal/fm1_cpu1.h): SPACE's plate runs there. The
@@ -1026,8 +1037,10 @@ static uint16_t knob_q(uint16_t v, int32_t e)
 
 /* ---- MIDI in: from the main loop, and from app_idle while the screen draws (idle_ok) */
 static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate, ahold, xchrom, sync_int, master, accent,
-                one_core, song, drum, dpad; SdDrumKit dkit; SdDrumPat dpat; SdDrumMore dmore; uint8_t dperc, click, rec_poly, nfac; } set =
-    {0, 120, SD_PATCH_WORST, SD_MODE_MONO, 0, SD_AM_UP, 2, 1, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, {{{{0}}}}, {{{0}}}, {{{0}}}, 0, 0, 0, SD_PATCHES};   /* (xchrom: the transposes
+                one_core, song, drum, dpad; SdDrumKit dkit; SdDrumPat dpat; SdDrumMore dmore; uint8_t dperc, click, rec_poly, nfac,
+                midi_co, midi_ci, midi_cho; } set =
+    {0, 120, SD_PATCH_WORST, SD_MODE_MONO, 0, SD_AM_UP, 2, 1, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, {{{{0}}}}, {{{0}}}, {{{0}}}, 0, 0, 0, SD_PATCHES,
+     0, 0, 0};   /* (xchrom: the transposes
                                                    in semitones; 0, the default, IN KEY: in SEQ A's scale. sync_int: a
                                                    MIDI clock not heard; 0, the default, AUTO: one leads when it
                                                    comes. master: the track whose one leads, 0 A, 1 B. one_core:
@@ -1043,7 +1056,10 @@ static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate
                                                    step, a line as before HOLD), 1 POLY (chords, HOLD, the window).
                                                    nfac: the factory's patches when it was saved (2026-11-27, SKURK
                                                    the 30th: 0 in a record from before, 29), so patch, the place it
-                                                   loads, stays the same place of the player's */
+                                                   loads, stays the same place of the player's. midi_co, midi_ci,
+                                                   midi_cho: SETUP's MIDI (2026-11-28): the clock out ON (0) or OFF;
+                                                   the channel notes come in on, 0 ALL, 1..16, 17 OFF; the channel the
+                                                   keys go out on, 0..15 (1..16), 16 OFF (0 each: as before) */
                                                 /* kept in flash; DISTROY first: the costliest patch, so fm1-emu
                                                    measures it. patch: the factory's SD_PATCHES, then the user's */
 _Static_assert(sizeof set + STORE_FOOT <= SECTOR_MAX, "a sector holds the settings (and its copy's number)");
@@ -1130,7 +1146,7 @@ enum { LF_FILT, LF_ENV, LF_MORE };              /* FILTER */
 enum { LL_LOOPER, LL_SLICE, LL_SEND, LL_TOOLS };   /* LOOPER (SLICE: START and GRID, 2026-11-26) */
 enum { LO_SONG, LO_PITCH, LO_LANE, LO_MACRO, LO_SETUP };   /* ORBIT */
 enum { LK_SOUND, LK_TONE, LK_MORE, LK_MIX, LK_KIT, LK_TOOLS };   /* DRUM */
-enum { LU_SETUP, LU_MORE, LU_TOOLS };           /* SETUP */
+enum { LU_SETUP, LU_MORE, LU_MIDI, LU_TOOLS };   /* SETUP */
 #define lay_is(pg, l) (pg_lay[pg] == (l))
 static SdOrbit orbp;                            /* ORBIT, the song, as the knobs left it */
 static uint32_t orb_cur;                        /* the step SELECT (or GLO + its key) picked */
@@ -1559,7 +1575,9 @@ static const char *const LY_NAV[5] = {"X/Y", "BANK", "TONE", "COURSE", "TOOLS"},
                          *const LY_ARP[2] = {"ARP", "TOOLS"}, *const LY_LOOP[4] = {"LOOPER", "SLICE", "SEND", "TOOLS"},
                          *const LY_ORB[5] = {"SONG", "PITCH", "LANE", "MACRO", "SETUP"},
                          *const LY_DRUM[6] = {"DRUM", "TONE", "MORE", "MIX", "KIT", "TOOLS"},
-                         *const LY_MAC[2] = {"MACROS", "MORE"}, *const LY_SET[3] = {"SETUP", "MORE", "TOOLS"};
+                         *const LY_MAC[2] = {"MACROS", "MORE"}, *const LY_SET[4] = {"SETUP", "MORE", "MIDI", "TOOLS"};
+static const char *const CH_NAME[18] = {"ALL", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
+                                        "15", "16", "OFF"};   /* SETUP's MIDI: CH IN 0 ALL .. 17 OFF; CH OUT n + 1 */
 static uint32_t lay_names(const char *const **nm)   /* the page's layers: how many (1: no row), their names */
 {
     switch (page) {
@@ -1577,7 +1595,7 @@ static uint32_t lay_names(const char *const **nm)   /* the page's layers: how ma
     case 10: *nm = LY_ORB; return 5;
     case 11: *nm = LY_TIME; return 2;
     case 12: *nm = LY_LOOP; return 4;
-    case 13: *nm = LY_SET; return 3;
+    case 13: *nm = LY_SET; return 4;
     case 14: *nm = LY_DRUM; return 6;
     default: break;                             /* (SUB) */
     }
@@ -1677,6 +1695,9 @@ static uint32_t sdiv_step(uint32_t d, int32_t e)   /* a division, e detents slow
 }
 
 static uint32_t idle_ok;
+static uint32_t mi_clk_at, mi_note_at, mo_note_at, co_beat_at;   /* SETUP's MIDI lamps (2026-11-28): a clock in, a note
+                                                   in, a note out, a beat of the clock out, when last (ms; 0 never) */
+static uint8_t mi_note_ch, mi_note_took;        /* the last note in: its channel (1..16), played (CH IN let it) */
 static uint32_t led_at;                         /* the key and button lights: when last set */
 
 /* GLO: what the keys do instead of playing, held, or latched by a tap (down and up within GL_TAP_MS, nothing else
@@ -2587,6 +2608,47 @@ static const SdStep *seq_heard(const SdPattern *p, uint32_t i)   /* the step who
     for (k = 0; k < n && p->step[i].type == SD_ST_TIE; k++) i = (i + n - 1u) % n;
     return &p->step[i];
 }
+/* REC's times (2026-11-28, the user: "what I play is seldom recorded as I meant, the places and the lengths"): each
+ * key's last change, stamped where the scan flips it (the timer, 10 kHz), not where a pass of the main loop gets to
+ * it (4 to 32 ms later in strict with every engine on, a release 11 to 49: a key a little late went to the next step,
+ * a length grew). REC places and measures by these (rec_now). 16 bits of fm1_ms each; in the pool (RAM had 36 B) */
+#if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
+static volatile uint16_t key_ms[27];
+static volatile uint8_t key_held[27];
+#else
+static volatile uint16_t key_ms[27] __attribute__((section(".pool"), aligned(4)));
+static volatile uint8_t key_held[27] __attribute__((section(".pool")));   /* how long it was held, as it went up
+                                                   (ms, 255 at most): a tap the main loop never saw held */
+#endif
+static uint32_t key_seen;                       /* the keys as the stamps last saw them */
+static inline void key_stamp(void)              /* the timer's (on a computer the main loop's, a pass's start) */
+{
+    uint32_t n = fm1_in.notes & 0x07FFFFFFu, c = n ^ key_seen, k;
+    if (!c) return;
+    key_seen = n;
+    for (k = 0; c; k++, c >>= 1)
+        if (c & 1u) {
+            uint32_t now = fm1_ms;
+            if (!(n >> k & 1u)) { uint32_t h = (uint16_t)((uint16_t)now - key_ms[k]); key_held[k] = (uint8_t)(h > 255u ? 255u : h); }
+            key_ms[k] = (uint16_t)now;
+        }
+}
+#if BOARD_SMK37 || defined(DINGHY_HOST)          /* (the SMK-37's keys, a computer's: no such debounce) */
+#define REC_DEB_UP_MS 0u
+#else
+#define REC_DEB_UP_MS 7u                        /* a release counts ~7 ms later than a press (fm1_input.h: 8 frames open,
+                                                   2 closed): a length less that */
+#endif
+static uint32_t rec_now, rec_last_up;           /* REC: the key's own time (fm1_ms, from its stamp; MIDI's: when it
+                                                   came), and the last key up's */
+static uint32_t rec_key_time(uint32_t k, uint32_t up)   /* key k's change, as fm1_ms (up 2: the press of a tap, let
+                                                   go before the main loop saw it: its release less how long it was held) */
+{
+    uint32_t back = (uint16_t)((uint16_t)fm1_ms - key_ms[k < 27u ? k : 0u]);
+    if (back > 1000u) back = 0;                 /* (a stamp from before: now) */
+    if (up == 2u) back += key_held[k < 27u ? k : 0u];
+    return fm1_ms - back - (up == 1u ? REC_DEB_UP_MS : 0u);
+}
 static uint32_t rec_at = 0xFFu, rec_n;         /* REC: the step the held keys write, its notes so far */
 static uint32_t rec_tie_at = 0xFFu;             /* REC, playing: the last step a held key wrote (its NOTE or a TIE) */
 #define REC_CHORD_MS 70u                        /* REC: keys within this of the chord's first are its chord, whatever
@@ -2600,7 +2662,7 @@ static uint32_t rec_hr_ms[4];                   /* ... and when each went down *
                                                    as you change") */
 static uint8_t rec_trim_at = 0xFFu, rec_trim_new; /* REC: the step a key while others were held went to, that key */
 static uint32_t rec_trim_ms;                    /* ... when it went down */
-static uint8_t rec_pend[4], rec_pend_n, rec_pend_v, rec_pend_from, rec_pend_trk, rec_pend_hold;   /* REC, playing: the
+static uint8_t rec_pend[4], rec_pend_n, rec_pend_v, rec_pend_from, rec_pend_trk, rec_pend_hold, rec_pend_leg;   /* REC, playing: the
                                                    next step's notes, waiting for it (rec_pend_take) */
 static uint32_t rec_pend_ms;                    /* (when its key went down: the trim's) */
 static uint32_t seq_notes_of(const SdStep *st, uint8_t *ns);
@@ -2666,7 +2728,7 @@ static void rec_held_add(uint32_t n)
 {
     uint32_t i;
     for (i = 0; i < rec_hn; i++) if (rec_hr[i] == n) return;
-    if (rec_hn < 4u) { rec_hr_ms[rec_hn] = fm1_ms; rec_hr[rec_hn++] = (uint8_t)n; }
+    if (rec_hn < 4u) { rec_hr_ms[rec_hn] = rec_now; rec_hr[rec_hn++] = (uint8_t)n; }
 }
 static void rec_trim_mark(uint32_t at, uint32_t n, uint32_t ms)   /* REC POLY: key n, others held, went into step at */
 {
@@ -2694,7 +2756,7 @@ static void rec_up(uint32_t n)                  /* REC: a key up (as written) */
     for (i = 0; i < rec_hn && rec_hr[i] != n; i++) {}
     if (i == rec_hn) {                          /* (not written yet: waiting for its step) */
         for (i = 0; i < rec_pend_n && rec_pend[i] != n; i++) {}
-        if (i < rec_pend_n && rec_pend_n > 1u && set.rec_poly && fm1_ms - rec_pend_ms < REC_TRIM_MS) {
+        if (i < rec_pend_n && rec_pend_n > 1u && set.rec_poly && rec_now - rec_pend_ms < REC_TRIM_MS) {
             for (; i + 1u < rec_pend_n; i++) rec_pend[i] = rec_pend[i + 1u];   /* (let go as the next came: not its chord) */
             rec_pend_n--;
         }
@@ -2702,7 +2764,7 @@ static void rec_up(uint32_t n)                  /* REC: a key up (as written) */
     }
     down = rec_hr_ms[i];
     rec_hn--; rec_hr[i] = rec_hr[rec_hn]; rec_hr_ms[i] = rec_hr_ms[rec_hn];
-    if (set.rec_poly && !seq_dub && rec_trim_at < SD_PSTEPS && n != rec_trim_new && fm1_ms - rec_trim_ms < REC_TRIM_MS &&
+    if (set.rec_poly && !seq_dub && rec_trim_at < SD_PSTEPS && n != rec_trim_new && rec_now - rec_trim_ms < REC_TRIM_MS &&
         rec_trim_ms - down >= REC_CHORD_MS && rec_trim_drop(n)) return;   /* (the trim: a change) */
     if (rec_hn && eng.seq_run && rec_at != 0xFFu && !seq_dub) rec_shrunk = 1;   /* (others held: they hold on alone) */
 }
@@ -2736,24 +2798,35 @@ static void rec_hold_write(uint32_t vel, uint32_t tie, uint32_t newn, uint32_t m
     if (s->ratchet > SD_RATCHET_MAX) s->ratchet = 1;
     rec_at = at; rec_tie_at = at;
     rec_n = 1u + (s->chord[0] != 0) + (s->chord[1] != 0) + (s->chord[2] != 0);
-    rec_chord_ms = fm1_ms; rec_shrunk = 0;
+    rec_chord_ms = tie ? fm1_ms : ms; rec_shrunk = 0;   /* (a key's: when it went down) */
     if (tie) rec_ties++;
-    else { rec_down_ms = fm1_ms; rec_ties = 0; rec_trim_mark(at, newn, ms); }   /* (newn, its key at ms: the trim) */
+    else { rec_down_ms = ms; rec_ties = 0; rec_trim_mark(at, newn, ms); }   /* (newn, its key at ms: the trim) */
+    seq_push();
+}
+static void rec_close(uint32_t legato)          /* REC, playing: the note the keys wrote, done: its last step's GATE
+                                                   as long as the key was held, from its own times (2026-11-22, the
+                                                   user: "record the gate's length in REC"); held past it: 100, on to
+                                                   the next note; legato (held as the next went down): 100, up to it
+                                                   (2026-11-28: it kept the step's old GATE) */
+{
+    uint32_t last, len, ms, d, done, g;
+    int32_t held;
+    if (!eng.seq_run || rec_at >= SD_PSTEPS || rec_tie_at == 0xFEu) return;
+    last = rec_tie_at < SD_PSTEPS ? rec_tie_at : rec_at;
+    len = eng.t[seq_trk].seq_step_q8 / 100u + 1u;
+    held = (int32_t)(rec_last_up - rec_down_ms);   /* (the keys' own times: down, the last up) */
+    ms = held > 0 ? (uint32_t)held : 1u;
+    d = (ms > 60000u ? 60000u : ms) * 11290u;   /* (samples x 256 a ms: 11290) */
+    done = rec_ties * len * 100u;
+    g = legato ? SD_GATE_MAX : d > done ? (d - done) / len : 1u;
+    seqp.step[last].gate = (uint8_t)(g < 1u ? 1u : g > SD_GATE_MAX ? SD_GATE_MAX : g);
     seq_push();
 }
 static void seq_keys_up(void)                   /* REC, step recording: every key up, the next step */
 {
     rec_hn = 0; rec_shrunk = 0;
     if (rec_at == 0xFFu) return;
-    if (eng.seq_run && rec_at < SD_PSTEPS && rec_tie_at != 0xFEu) {   /* playing: its last step's GATE as long as the
-                                                   key was held (2026-11-22, the user: "record the gate's length in
-                                                   REC"); held past it: 100, on to the next note */
-        uint32_t last = rec_tie_at < SD_PSTEPS ? rec_tie_at : rec_at, len = eng.t[seq_trk].seq_step_q8 / 100u + 1u;
-        uint32_t ms = fm1_ms - rec_down_ms, d = (ms > 60000u ? 60000u : ms) * 11290u, done = rec_ties * len * 100u;
-        uint32_t g = d > done ? (d - done) / len : 1u;   /* (samples x 256 a ms: 11290) */
-        seqp.step[last].gate = (uint8_t)(g < 1u ? 1u : g > SD_GATE_MAX ? SD_GATE_MAX : g);
-        seq_push();
-    }
+    rec_close(0);                               /* (playing: its GATE) */
     if (!eng.seq_run) { seq_cur = seq_next_step(rec_at); seq_bank = seq_cur / 16u; }
     rec_at = 0xFFu;
     rec_n = 0;
@@ -2772,6 +2845,8 @@ static void rec_pend_take(void)                 /* each pass: the next step begu
     if (rec_pend_hold && rec_hn > n && rec_hold_room() >= 2u) rec_hold_write(rec_pend_v, 0, rec_pend[0], rec_pend_ms);   /* (keys held from
                                                    before: they go on, a HOLD) */
     else {
+        if (rec_pend_leg && rec_at != 0xFFu) { rec_close(1); rec_down_ms = rec_chord_ms = rec_pend_ms; rec_ties = 0; }   /* (legato:
+                                                   the note before up to this one) */
         seq_write_v(rec_pend[0], SD_ST_NOTE, rec_pend_v);
         for (i = 1; i < n; i++) seq_chord(rec_pend[i]);
     }
@@ -2781,34 +2856,43 @@ static void rec_live(uint32_t note, uint32_t vel, uint32_t others)   /* REC: a k
                                                    others: keys held with it (a chord) */
 {
     const SdSeqT *t = &eng.t[seq_trk];
-    if (!others) { rec_down_ms = rec_chord_ms = fm1_ms; rec_ties = 0; rec_hn = 0; rec_shrunk = 0; }   /* (how long
+    uint32_t late = fm1_ms - rec_now;           /* (since the key went down: the main loop's delay, ms) */
+    late = (late > 500u ? 500u : late) * 441u / 10u;   /* (frames) */
+    if (!others && rec_at != 0xFFu) seq_keys_up();   /* (the keys before, let go in the same pass: their note done
+                                                   first, its GATE, or step recording's next step; 2026-11-28) */
+    if (!others) { rec_down_ms = rec_chord_ms = rec_now; rec_ties = 0; rec_hn = 0; rec_shrunk = 0; }   /* (how long
                                                    it is held: its GATE) */
     rec_held_add(note);
     rec_pend_take();
-    if (others && rec_at != 0xFFu && !rec_pend_n && fm1_ms - rec_chord_ms < REC_CHORD_MS && (set.rec_poly || seq_dub)) {   /* the chord window (POLY):
+    if (others && rec_at != 0xFFu && !rec_pend_n && rec_now - rec_chord_ms < REC_CHORD_MS && (set.rec_poly || seq_dub)) {   /* the chord window (POLY):
                                                    its chord, on its step */
         seq_chord(note);
-        rec_trim_mark(rec_at, note, fm1_ms);
+        rec_trim_mark(rec_at, note, rec_now);
         return;
     }
-    if (eng.seq_run && (rec_pend_n || t->seq_pos_q8 >= t->seq_step_q8 / 2u + rec_ahead() * 256u)) {
+    if (eng.seq_run && (rec_pend_n || t->seq_pos_q8 >= t->seq_step_q8 / 2u + (rec_ahead() + late) * 256u)) {
         if (rec_pend_n && others) {             /* (the next step's chord) */
-            if (rec_pend_n < 4u) { rec_pend[rec_pend_n++] = (uint8_t)note; rec_pend_ms = fm1_ms; }
+            if (rec_pend_n < 4u) { rec_pend[rec_pend_n++] = (uint8_t)note; rec_pend_ms = rec_now; }
         } else {
             rec_pend[0] = (uint8_t)note; rec_pend_n = 1;
             rec_pend_v = (uint8_t)vel;
             rec_pend_from = t->seq_shown;
             rec_pend_trk = (uint8_t)seq_trk;
             rec_pend_hold = (uint8_t)(others && rec_at != 0xFFu && !seq_dub);
-            rec_pend_ms = fm1_ms;
+            rec_pend_leg = (uint8_t)(others && rec_at != 0xFFu);   /* (legato: the note before held as it came) */
+            rec_pend_ms = rec_now;
         }
         return;
     }
-    if (rec_joins() && others) { seq_chord(note); rec_trim_mark(rec_at, note, fm1_ms); }
-    else if (others && eng.seq_run && rec_at != 0xFFu && !seq_dub && rec_hold_room() >= 2u) rec_hold_write(vel, 0, note, fm1_ms);
+    if (rec_joins() && others) { seq_chord(note); rec_trim_mark(rec_at, note, rec_now); }
+    else if (others && eng.seq_run && rec_at != 0xFFu && !seq_dub && rec_hold_room() >= 2u) rec_hold_write(vel, 0, note, rec_now);
                                                 /* (a later step, keys held: they go on, the new one with them: a
                                                    HOLD; before 2026-11-25 the next note alone, the others cut) */
-    else seq_write_v(note, SD_ST_NOTE, vel);
+    else {
+        if (others && rec_at != 0xFFu) { rec_close(1); rec_down_ms = rec_chord_ms = rec_now; rec_ties = 0; }   /* (legato:
+                                                   the note before up to this one; this one's length from now) */
+        seq_write_v(note, SD_ST_NOTE, vel);
+    }
 }
 
 
@@ -4043,13 +4127,20 @@ static void knobs_of(void)
         }
         break;
     }
-    case PAGE_SETUP:                            /* the FM-1's: TEMPO XPOSE MASTER COLOUR; MORE SYNC CORES; TOOLS */
+    case PAGE_SETUP:                            /* the FM-1's: TEMPO XPOSE MASTER COLOUR; MORE CORES CLICK; MIDI; TOOLS */
         if (l == LU_TOOLS) {                    /* (the picture draws these: page_full) */
             k0(0); k0(1); k0(2); k0(3);
             break;
         }
+        if (l == LU_MIDI) {                     /* CLK IN (SYNC till 2026-11-28) CLK OUT CH IN CH OUT */
+            kt(0, "CLK IN", set.sync_int ? "OFF" : "AUTO");
+            kt(1, "CLK OUT", set.midi_co ? "OFF" : "ON");
+            kt(2, "CH IN", CH_NAME[set.midi_ci % 18u]);
+            kt(3, "CH OUT", CH_NAME[set.midi_cho < 16u ? set.midi_cho + 1u : 17u]);
+            break;
+        }
         if (l == LU_MORE) {
-            kt(0, "SYNC", set.sync_int ? "INT" : "AUTO");
+            k0(0);                              /* (SYNC: MIDI's CLK IN since 2026-11-28) */
 #if FM1_CPU1
             kt(1, "CORES", set.one_core ? "1" : "2");
 #else
@@ -6162,8 +6253,10 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
                                                    the battery's volts) */
 {
     if (setup_log) { pic_frz(); return; }      /* (SELECT: the freeze log) */
-    static const char *const NM[4] = {"TEMPO", "XPOSE", "MASTER", "COLOUR"}, *const TN[4] = {"DEMO 1", "DEMO 2", "CLEAR", "LOG"};
-    uint32_t l2 = lay_is(PAGE_SETUP, LU_MORE), tl = lay_is(PAGE_SETUP, LU_TOOLS), k, pm = cpu_permille;
+    static const char *const NM[4] = {"TEMPO", "XPOSE", "MASTER", "COLOUR"}, *const TN[4] = {"DEMO 1", "DEMO 2", "CLEAR", "LOG"},
+                      *const MN[4] = {"CLK IN", "CLK OUT", "CH IN", "CH OUT"};
+    uint32_t l2 = lay_is(PAGE_SETUP, LU_MORE), tl = lay_is(PAGE_SETUP, LU_TOOLS), ml = lay_is(PAGE_SETUP, LU_MIDI), k,
+             pm = cpu_permille;
 #if FM1_CPU1
     const uint32_t cores = 1u;
 #else
@@ -6171,7 +6264,7 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
 #endif
     char s[16], *p;
     for (k = 0; k < 4u; k++) {
-        const char *nm = tl ? TN[k] : !l2 ? NM[k] : k == 0u ? "SYNC" : k == 1u ? (cores ? "CORES" : 0) :
+        const char *nm = tl ? TN[k] : ml ? MN[k] : !l2 ? NM[k] : k == 1u ? (cores ? "CORES" : 0) :
                          k == 2u ? "CLICK" : 0;   /* (CLICK's name over its buttons: 2026-11-25, the user: "nothing
                                                    above them says what they choose") */
         if (k) cv_line((int32_t)k * 60, 18, (int32_t)k * 60, 90, C_GRID);
@@ -6184,10 +6277,47 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
         btn(124, 17, 52, "ALL", clr_all_at && setup_ask == 1u);
         if (frz_n) *put_u(s, frz_n) = 0; else *put(s, "NONE") = 0;
         btn(184, 17, 52, s, frz_n ? 2u : 0u);
-    } else if (l2) {                            /* MORE: SYNC and CORES, each its choices (the battery's volts in the
-                                                   strip under them) */
-        btn(4, 20, 52, "AUTO", !set.sync_int);  /* SYNC: AUTO, a MIDI clock leads when it comes; INT: not heard */
-        btn(4, 42, 52, "INT", set.sync_int);
+    } else if (ml) {                            /* MIDI (2026-11-28, the user: a drum machine on USB would not sync):
+                                                   each knob's choices, and under each a lamp for what goes by now */
+        uint32_t now = fm1_ms, beat = eng.clk_on || set.midi_co ? 0u : co_beat_at && now - co_beat_at < 80u;
+        btn(4, 20, 52, "AUTO", !set.sync_int);  /* CLK IN: AUTO, a MIDI clock leads when it comes; OFF: not heard */
+        btn(4, 42, 52, "OFF", set.sync_int);
+        btn(64, 20, 52, "ON", !set.midi_co);    /* CLK OUT: the FM-1's tempo out over USB, START and STOP */
+        btn(64, 42, 52, "OFF", set.midi_co);
+        for (k = 2; k < 4u; k++) {              /* CH IN, CH OUT: the channel, a scale of 18 (ALL 1..16 OFF) */
+            uint32_t v = k == 2u ? set.midi_ci % 18u : set.midi_cho < 16u ? set.midi_cho + 1u : 17u;
+            int32_t x0 = (int32_t)k * 60 + 8, t, px = x0 + (int32_t)v * 44 / 17;
+            const char *nm = CH_NAME[v];
+            cv_text((int32_t)k * 60 + 30 - text_w(&FONT_S, nm) / 2, 17, &FONT_S, nm, v == 17u ? C_ICE_D : C_ICE);
+            for (t = 0; t <= 17; t++) cv_rect(x0 + t * 44 / 17, 38, 1, t == 0 || t == 17 ? 4 : 2, C_ICE_D);
+            cv_rect(x0, 41, 45, 1, C_GRID);
+            cv_box(px - 1, 33, 3, 9, C_ICE);
+        }
+        {                                       /* the lamps: what came in, what went out (red: it is used) */
+            static const char *const LN[4] = {"IN", "OUT", "IN", "OUT"};
+            uint32_t lit[4], clk_seen = mi_clk_at && now - mi_clk_at < 300u, note_seen = mi_note_at && now - mi_note_at < 120u;
+            lit[0] = eng.clk_on ? 1u : clk_seen ? 2u : 0u;   /* (a clock that leads; one heard, not followed: dim) */
+            lit[1] = beat ? 1u : 0u;            /* (each beat sent) */
+            lit[2] = note_seen ? (mi_note_took ? 1u : 2u) : 0u;   /* (a note: played, or another channel's) */
+            lit[3] = mo_note_at && now - mo_note_at < 120u ? 1u : 0u;
+            for (k = 0; k < 4u; k++) {
+                int32_t x = (int32_t)k * 60 + 8;
+                cv_box(x, 70, 7, 7, lit[k] == 1u ? C_RED : lit[k] == 2u ? C_ICE_D : C_GRID);
+                cv_text(x + 11, 64, &FONT_S, LN[k], lit[k] ? C_ICE : C_ICE_D);
+            }
+            if (eng.clk_on) {                   /* (a clock leads: its tempo by IN) */
+                uint32_t b = eng.clk_beat;
+                char *q = b ? put_u(s, (SD_FS * 60u + b / 2u) / b) : put(s, "---");
+                *q = 0;
+                cv_text(30 - text_w(&FONT_S, s) / 2, 80, &FONT_S, s, C_RED);
+            }
+            if (mi_note_at) {                   /* (the channel the last note came on) */
+                *put_u(put(s, "CH"), mi_note_ch) = 0;
+                cv_text(150 - text_w(&FONT_S, s) / 2, 80, &FONT_S, s, C_ICE_D);
+            }
+        }
+    } else if (l2) {                            /* MORE: CORES and CLICK, each its choices (the battery's volts in the
+                                                   strip under them; SYNC: MIDI's CLK IN since 2026-11-28) */
 #if FM1_CPU1
         btn(64, 20, 52, "2", !set.one_core);    /* CORES, from the next start */
         btn(64, 42, 52, "1", set.one_core);
@@ -6923,6 +7053,7 @@ static void draw_status(void)
     *p = 0;
     cv_box(8, 4, 8, 10, run ? C_RED : C_ICE_D);   /* play: a square, red; stopped: dim */
     cv_text(22, 1, &FONT_S, s, run ? C_ICE : C_ICE_D);
+    if (set.ahold) cv_text(22 + text_w(&FONT_S, s) + 6, 1, &FONT_S, "HOLD", C_RED);   /* HOLD on (GLO + SEL) */
     {                                           /* the mode, always (the CPU is SETUP's), then the voices, a box each
                                                    (2026-11-22, the user: how many are used, how many left): lit with
                                                    who holds it, A B the tracks, R ARP; an empty frame the keys' (free) */
@@ -7213,7 +7344,7 @@ static void keys_lit(uint32_t held, uint32_t base)
     leds_set(full, glow);
 }
 
-/* MIDI clock and transport (SYNC AUTO, SETUP: INT): the pulses to the engine (sd_clk_tick), START
+/* MIDI clock and transport (SETUP's MIDI CLK IN: AUTO; OFF, not heard): the pulses to the engine (sd_clk_tick), START
  * and CONTINUE from step 1 at the next pulse (the downbeat; with none in 250 ms, at once), STOP. CONTINUE starts
  * from the top too: the song position is not passed on. Two clocks (USB and the jack; in the browser, two of its
  * MIDI inputs): the first, until it has been quiet for 500 ms (the same clock on both leads once: counted twice it
@@ -7244,6 +7375,8 @@ static void clk_rt(uint32_t st, int src)
 static void midi_note(uint32_t n, uint32_t v)
 {
     uint32_t bit = 1u << (n & 31u), *w = &midi_held[n >> 5 & 3u];
+    rec_now = fm1_ms;                           /* (REC: MIDI's time, as it comes) */
+    if (!v) rec_last_up = fm1_ms;
     if (v) {
         uint32_t others = midi_hn || fm1_in.notes;
         sd_engine_note(&eng, n, v);
@@ -7266,10 +7399,20 @@ static void midi_in(void)
     while ((src = midi_get(&st, &d1, &d2)) != 0) {
         uint32_t ty = st & 0xF0u;
         if (demo_st) continue;                  /* (the demo plays: MIDI in, its clock too, not heard) */
+        if (st == 0xF8u) mi_clk_at = fm1_ms ? fm1_ms : 1u;   /* (SETUP's MIDI: a clock heard, followed or not) */
         if (st >= 0xF8u) clk_rt(st, src);
-        else if (ty == 0x90u || ty == 0x80u) midi_note(d1 & 127u, ty == 0x90u ? d2 : 0u);
-        else if (ty == 0xB0u && d1 == 1u) eng.wheel = d2;   /* C1: the matrix's WHEEL */
-        else if (ty == 0xD0u) eng.after = d1;   /* and AFTER (channel pressure) */
+        else if (ty >= 0x80u && ty <= 0xE0u) {  /* a channel's: SETUP's MIDI CH IN, ALL, one channel, or OFF; a note
+                                                   held lets go whatever the channel now (none stuck by a change) */
+            uint32_t ch = (st & 15u) + 1u, off = ty == 0x80u || (ty == 0x90u && !d2);
+            uint32_t ok = set.midi_ci == 0u || set.midi_ci == ch;
+            if (ty == 0x90u || ty == 0x80u) {
+                if (off && (midi_held[d1 >> 5 & 3u] >> (d1 & 31u) & 1u)) ok = 1;
+                if (!off) { mi_note_at = fm1_ms ? fm1_ms : 1u; mi_note_ch = (uint8_t)ch; mi_note_took = (uint8_t)ok; }
+                if (ok) midi_note(d1 & 127u, ty == 0x90u ? d2 : 0u);
+            }
+            else if (ok && ty == 0xB0u && d1 == 1u) eng.wheel = d2;   /* C1: the matrix's WHEEL */
+            else if (ok && ty == 0xD0u) eng.after = d1;   /* and AFTER (channel pressure) */
+        }
     }
     if (clk_cue && fm1_ms - clk_cue_t > 250u) { clk_cue = 0; eng.seq_run = 1; eng.clk_start++; }   /* (no pulse) */
 }
@@ -7466,6 +7609,65 @@ static void sd_diag_service(void)
     sd_diag_send(0x02u, v, k);
 }
 #endif
+/* MIDI out over USB: the keys' notes and the clock (the engine's clko_*: 24 a quarter while the FM-1 keeps the
+ * tempo): a START before the pulse it came with, the pulses (after a stall at most 8), a STOP as PLAY stops
+ * (2026-11-19, the user: no sync over USB; a computer follows now). Sent from the timer's USB poll (platform.c's
+ * APP_USB_TICK, between two renders: 2026-11-28, from the main loop the pulses came 0 to 76 ms apart on the user's
+ * FM-1 at 120 BPM, 21 due, and a drum machine following them could not; now as the render counts them, the block's
+ * 5.8 ms at most). The main loop's notes go through mo_app to it, so one producer fills USB's ring. On the host and
+ * in the browser (no timer) the main loop calls it. SETUP's MIDI CLK OUT OFF: none, a STOP if it was playing */
+#define MO_APP 16u                              /* (the notes a pass sends: plenty; the pool is full) */
+#if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
+static volatile uint32_t mo_app[MO_APP];
+#else
+static volatile uint32_t mo_app[MO_APP] __attribute__((section(".pool"), aligned(4)));   /* the main loop's notes out:
+                                                   st | d1 << 8 | d2 << 16 (volatile, as its indices: the slot before
+                                                   the index; in the pool: RAM had 68 B left) */
+#endif
+static volatile uint32_t ma_w, ma_r;
+static uint32_t co_n, co_st;
+static uint8_t co_run;
+static void midi_out(uint32_t st, uint32_t d1, uint32_t d2)   /* main loop: a note out (dropped when full) */
+{
+    if (ma_w - ma_r >= MO_APP) return;
+    mo_app[ma_w % MO_APP] = st | d1 << 8 | d2 << 16;
+    ma_w++;
+}
+static inline int midi_tick_due(void)
+{
+    return ma_r != ma_w || eng.clko_n != co_n || eng.clko_starts != co_st || eng.seq_run != co_run;
+}
+static void midi_tick(void)
+{
+    uint32_t n, st, n0;
+    while (ma_r != ma_w) {                      /* the notes first */
+        uint32_t m = mo_app[ma_r % MO_APP];
+        ma_r++;
+        midi_send(m & 0xFFu, m >> 8 & 0xFFu, m >> 16 & 0xFFu);
+    }
+    n = eng.clko_n; st = eng.clko_starts; n0 = eng.clko_n0;   /* (in this order: a START between them, its pulse next
+                                                   time, never before the START) */
+    if (set.midi_co) {                          /* OFF: kept in step, nothing sent */
+        if (co_run) midi_send(0xFCu, 0, 0);
+        co_n = n; co_st = st; co_run = eng.seq_run;
+        return;
+    }
+    if (st != co_st) {                          /* the pulses before it, START, then the one's pulse */
+        co_st = st;
+        if ((int32_t)(n0 - co_n) > 8) co_n = n0 - 8u;
+        while ((int32_t)(n0 - co_n) > 0) { midi_send(0xF8u, 0, 0); co_n++; }
+        midi_send(0xFAu, 0, 0);
+        co_beat_at = fm1_ms ? fm1_ms : 1u;      /* (the one: SETUP's MIDI lamp) */
+    }
+    if ((int32_t)(n - co_n) > 8) co_n = n - 8u;
+    while ((int32_t)(n - co_n) > 0) {
+        midi_send(0xF8u, 0, 0);
+        co_n++;
+        if (co_n % 24u == 0u) co_beat_at = fm1_ms ? fm1_ms : 1u;
+    }
+    if (co_run && !eng.seq_run && !eng.clk_on) midi_send(0xFCu, 0, 0);
+    co_run = eng.seq_run;
+}
 static void app_idle(void)
 {
     if (idle_ok) midi_in();
@@ -7480,6 +7682,7 @@ static void app_main(void)
 {
     APP_STATE uint32_t prev = 0, k, t_change = 0, dirty = 0, frame_at = 0;
     APP_STATE uint8_t held[27] = {0};
+    APP_STATE uint8_t held_ch[27] = {0};        /* the channel each key's note went out on (16: none) */
 #ifdef DINGHY_WEB
     static uint32_t started, splash_t0, splash_last = ~0u;
     if (!started) {
@@ -7501,6 +7704,11 @@ static void app_main(void)
     }
 #endif
     k = !settings_load(&set, sizeof set);       /* (the drums' kit and beat in it) */
+    if (!k && !settings_load(&set, (uint32_t)((uint8_t *)&set.midi_co - (uint8_t *)&set))) {   /* (as saved before
+                                                   SETUP's MIDI, 2026-11-28: as before, ALL, channel 1) */
+        set.midi_co = 0; set.midi_ci = 0; set.midi_cho = 0;
+        k = 1;
+    }
     if (!k && !settings_load(&set, (uint32_t)((uint8_t *)&set.nfac - (uint8_t *)&set))) {   /* (as saved before nfac,
                                                    2026-11-27: 29 factory patches) */
         set.nfac = 0;
@@ -7537,6 +7745,9 @@ static void app_main(void)
         set.amode = SD_AM_UP, set.adiv = 2, set.aoct = 1, set.agate = 50, set.ahold = 0;
     if (set.xchrom > 1u) set.xchrom = 0;
     if (set.sync_int > 1u) set.sync_int = 0;
+    if (set.midi_co > 1u) set.midi_co = 0;
+    if (set.midi_ci > 17u) set.midi_ci = 0;
+    if (set.midi_cho > 16u) set.midi_cho = 0;
     if (set.master > 1u) set.master = 0;
     if (set.accent >= SD_ACCENTS) set.accent = 0;
     if (set.one_core > 1u) set.one_core = 0;
@@ -7633,6 +7844,19 @@ static void app_main(void)
     eng.mode = set.mode;
     eng.bpm = set.bpm;
     patch_load(set.patch, &pat);
+#ifdef SD_BOOT_PAT                              /* a measure, never shipped (DINGHY_DEFS="-DSD_BOOT_PAT=2 -Ibuild"): the
+                                                   patch a player's FM-1 sent over USB (F0 7D 53 44 0B F7: its bytes as a
+                                                   C list in build/boot_pat.h), in the mode SD_BOOT_PAT says, for
+                                                   tools/emu_strict.sh (2026-11-28) */
+    {
+        static const uint8_t B[] = {
+#include "boot_pat.h"
+        };
+        if (sizeof B == sizeof pat) memcpy(&pat, B, sizeof pat);
+        set.mode = (uint8_t)(SD_BOOT_PAT % SD_MODES);
+        eng.mode = set.mode;
+    }
+#endif
     pat_took();
     push_pat();
     if (useq.used >> set.pattern & 1u) seqp = useq.p[set.pattern];
@@ -7759,12 +7983,19 @@ static void app_main(void)
 
     for (;;) {
 #endif
-        uint32_t keys, down, up, rel, b, lit = 0, sq, oq;
+        uint32_t keys, down, up, tap, rel, b, lit = 0, sq, oq;
         int32_t oct = (int8_t)set.oct, e;
         uint32_t base = (uint32_t)((int32_t)KEY0 + 12 * oct);
         platform_poll();
 
+#if defined(DINGHY_HOST) || defined(DINGHY_WEB)
+        key_stamp();                            /* (no timer: the pass's own time) */
+#endif
+        rec_now = fm1_ms;
         keys = fm1_in.notes;                    /* bit k: key k (0 = F3 .. 26 = G5) */
+        tap = fm1_input_note_edges() & ~keys & ~prev & 0x07FFFFFFu;   /* (pressed and let go since the last pass: a tap
+                                                   it would not see, 2026-11-28: a pass took up to ~60 ms with every
+                                                   engine on; played, then let go, after the others) */
         down = keys & ~prev;
         up = prev & ~keys;
         prev = keys;
@@ -7775,7 +8006,7 @@ static void app_main(void)
             int32_t turned = 0;
             for (i = 0; i < 7u; i++) turned |= fm1_enc_take(EN[i]);
             if ((down || bb || turned) && (demo_st == DEMO_PLAY || demo_st == DEMO_TAIL)) { demo_fade = 4096; demo_st = DEMO_FADE; }
-            keys = down = up = 0;
+            keys = down = up = tap = 0;
         }
         if (demo_st == DEMO_RESTORE) demo_restore();
         sq = seq_page() && !seq_rec && shift();   /* SEQ: the keys play (2026-11-17, the user: SELECT picks the step,
@@ -7828,22 +8059,46 @@ static void app_main(void)
             msg(set.mode == SD_MODE_MONO ? "MONO: THE SEQ HAS THE VOICE" : "NO FREE VOICE: SEQ PLAYS");
         rec_pend_take();                        /* (REC: the next step begun, what waited for it) */
         dr_pend_take();
+        for (k = 0; k < 27u; k++) {             /* the keys let go first, then those pressed (2026-11-28: one let go
+                                                   and the next pressed in the same pass, REC saw the new one first)  */
+            if (up >> k & 1u && held[k]) {
+                if (seq_rec) {                  /* (REC: what is held; when it went up) */
+                    rec_now = rec_last_up = rec_key_time(k, 1);
+                    rec_up(sd_seq_rec_note(&eng, &eng.t[seq_trk], held[k]));
+                    rec_now = fm1_ms;
+                }
+                sd_engine_note(&eng, held[k], 0);
+                if (held_ch[k] < 16u) midi_out(0x80u | held_ch[k], held[k], 0);
+                held[k] = 0;
+            }
+        }
         for (k = 0; k < 27u; k++) {
-            if (down >> k & 1u && !sq && !oq) {
+            if ((down | tap) >> k & 1u && !sq && !oq) {
                 uint32_t others = keys & ~(1u << k) & ~down;   /* keys already held: this one joins their chord */
                 held[k] = (uint8_t)(base + k);
                 sd_engine_note(&eng, held[k], 100);
-                midi_send(0x90u, held[k], 100);
-                if (seq_rec)                    /* (what is heard: back by the track's transpose) */
+                held_ch[k] = set.midi_cho;      /* (SETUP's MIDI CH OUT: its note-off on the same channel) */
+                if (held_ch[k] < 16u) { midi_out(0x90u | held_ch[k], held[k], 100); mo_note_at = fm1_ms ? fm1_ms : 1u; }
+                if (seq_rec) {                  /* (what is heard: back by the track's transpose; when it went down) */
+                    rec_now = rec_key_time(k, tap >> k & 1u ? 2u : 0u);
                     rec_live(sd_seq_rec_note(&eng, &eng.t[seq_trk], held[k]), 100u,
-                             others || midi_hn || (down & ((1u << k) - 1u)));
-            }
-            if (up >> k & 1u && held[k]) {
-                if (seq_rec) rec_up(sd_seq_rec_note(&eng, &eng.t[seq_trk], held[k]));   /* (REC: what is held) */
-                sd_engine_note(&eng, held[k], 0); midi_send(0x80u, held[k], 0); held[k] = 0;
+                             others || midi_hn || ((down | tap) & ((1u << k) - 1u)));
+                    rec_now = fm1_ms;
+                }
             }
             if (keys >> k & 1u) lit |= 1u << k;
         }
+        for (k = 0; k < 27u; k++)               /* the taps let go, after their notes */
+            if (tap >> k & 1u && held[k]) {
+                if (seq_rec) {
+                    rec_now = rec_last_up = rec_key_time(k, 1);
+                    rec_up(sd_seq_rec_note(&eng, &eng.t[seq_trk], held[k]));
+                    rec_now = fm1_ms;
+                }
+                sd_engine_note(&eng, held[k], 0);
+                if (held_ch[k] < 16u) midi_out(0x80u | held_ch[k], held[k], 0);
+                held[k] = 0;
+            }
 
         if (seq_rec && !keys && !midi_hn) seq_keys_up();   /* REC: every key (and MIDI's) up, the next step */
         {                                       /* the song loaded a pattern (its step's, at the master's one): SEQ's
@@ -7877,25 +8132,9 @@ static void app_main(void)
         }
         if (dr_dirty) { dr_dirty = 0; dirty = 1; t_change = fm1_ms; }   /* (the drums' sounds and beat: kept) */
         if (set_dirty) { set_dirty = 0; dirty = 1; t_change = fm1_ms; }
-        {                                       /* MIDI clock out over USB (the engine's clko_*: 24 a quarter while
-                                                   the FM-1 keeps the tempo): a START before the pulse it came with,
-                                                   the pulses (after a stall at most 8), a STOP as PLAY stops
-                                                   (2026-11-19, the user: no sync over USB; a computer follows now) */
-            static uint32_t co_n, co_st;
-            static uint8_t co_run;
-            uint32_t n = eng.clko_n, st = eng.clko_starts, n0 = eng.clko_n0;   /* (in this order: a START between
-                                                   them, its pulse next pass, never before the START) */
-            if (st != co_st) {                  /* the pulses before it, START, then the one's pulse */
-                co_st = st;
-                if ((int32_t)(n0 - co_n) > 8) co_n = n0 - 8u;
-                while ((int32_t)(n0 - co_n) > 0) { midi_send(0xF8u, 0, 0); co_n++; }
-                midi_send(0xFAu, 0, 0);
-            }
-            if ((int32_t)(n - co_n) > 8) co_n = n - 8u;
-            while ((int32_t)(n - co_n) > 0) { midi_send(0xF8u, 0, 0); co_n++; }
-            if (co_run && !eng.seq_run && !eng.clk_on) midi_send(0xFCu, 0, 0);
-            co_run = eng.seq_run;
-        }
+#if defined(DINGHY_HOST) || defined(DINGHY_WEB)
+        midi_tick();                            /* MIDI out (on the FM-1: the timer's, APP_USB_TICK) */
+#endif
         if (seq_rec && eng.seq_run && rec_at != 0xFFu && (keys || midi_hn)) {   /* REC, playing: a key still held
                                                    as the steps go on, a TIE each (the note as long as it is held):
                                                    held past the middle of the next step, not a key let go a little
@@ -8016,7 +8255,14 @@ static void app_main(void)
                 if (eng.lp_on && lp_arm) msg(eng.seq_run ? "LOOP BACK ON THE ONE" : "LOOP WAITS FOR PLAY");
             }
         }
-        if (b & (1u << BTN_SEL)) {              /* SEL: the voices, MONO DUO POLY; MONO holds SEQ B */
+        if ((b & (1u << BTN_SEL)) && (fm1_in.buttons >> BTN_GLO & 1u)) {   /* GLO + SEL: HOLD (2026-11-27, the
+                                                   user: HOLD in free play too; one HOLD, ARP's TOOLS' the same): the
+                                                   notes go on after the keys lift, the next hand starts anew */
+            set.ahold = (uint8_t)!set.ahold;      /* (the engine's: with the player's ARP settings, below) */
+            msg(set.ahold ? "HOLD ON" : "HOLD OFF");
+            dirty = 1;
+            t_change = fm1_ms;
+        } else if (b & (1u << BTN_SEL)) {       /* SEL: the voices, MONO DUO POLY; MONO holds SEQ B */
             set.mode = (uint8_t)((set.mode + 1u) % SD_MODES);
             eng.mode = set.mode;
             if (set.mode == SD_MODE_MONO && !eng.t[1].mute && trk_has_notes(1)) msg("MONO: SEQ B WAITS");
@@ -8260,16 +8506,35 @@ static void app_main(void)
                 if ((e = enc_take(ENC_KNOB2)) != 0) setup_ask = 3u, clr_all_at = fm1_ms ? fm1_ms : 1u, setup_log = 0;
                 if ((e = enc_take(ENC_KNOB3)) != 0) setup_ask = 1u, clr_all_at = fm1_ms ? fm1_ms : 1u, setup_log = 0;
                 if ((e = enc_take(ENC_KNOB4)) != 0) changed = select_turn(e);
-            } else if (page == PAGE_SETUP && l == LU_MORE) {   /* SETUP's MORE: K1 SYNC, a turn right INT; K2 CORES, a
-                                                   turn left 1, right 2: at the next start (the rest: nothing) */
+            } else if (page == PAGE_SETUP && l == LU_MIDI) {   /* SETUP's MIDI (2026-11-28): K1 CLK IN, a turn right
+                                                   OFF; K2 CLK OUT, a turn right OFF; K3 CH IN, K4 CH OUT, a step a
+                                                   detent, no wrap */
                 uint32_t d0 = dirty;
                 uint8_t v;
+                int32_t c;
                 if ((e = enc_take(ENC_KNOB1)) != 0 && set.sync_int != (v = (uint8_t)(e > 0))) {
-                    set.sync_int = v;           /* (INT: a clock ignored; AUTO: it leads when it comes) */
+                    set.sync_int = v;           /* (OFF: a clock ignored; AUTO: it leads when it comes) */
                     clk_cue = 0;
                     dirty = 1;
                 }
+                if ((e = enc_take(ENC_KNOB2)) != 0 && set.midi_co != (v = (uint8_t)(e > 0))) { set.midi_co = v; dirty = 1; }
+                if ((e = enc_take(ENC_KNOB3)) != 0) {
+                    c = (int32_t)set.midi_ci + e;
+                    c = c < 0 ? 0 : c > 17 ? 17 : c;
+                    if (c != (int32_t)set.midi_ci) { set.midi_ci = (uint8_t)c; dirty = 1; }
+                }
+                if ((e = enc_take(ENC_KNOB4)) != 0) {
+                    c = (int32_t)set.midi_cho + e;
+                    c = c < 0 ? 0 : c > 16 ? 16 : c;
+                    if (c != (int32_t)set.midi_cho) { set.midi_cho = (uint8_t)c; dirty = 1; }
+                }
+                if (dirty && !d0) t_change = fm1_ms;
+            } else if (page == PAGE_SETUP && l == LU_MORE) {   /* SETUP's MORE: K2 CORES, a turn left 1, right 2: at
+                                                   the next start; K3 CLICK (K1: SYNC till 2026-11-28, MIDI's CLK IN) */
+                uint32_t d0 = dirty;
+                (void)enc_take(ENC_KNOB1);
 #if FM1_CPU1
+                uint8_t v;
                 if ((e = enc_take(ENC_KNOB2)) != 0 && set.one_core != (v = (uint8_t)(e < 0))) {
                     set.one_core = v;
                     msg(v ? "CORES 1: AT THE NEXT START" : "CORES 2: AT THE NEXT START");
@@ -8749,6 +9014,13 @@ static void app_main(void)
 #endif
         eng.arp_mode = set.amode; eng.arp_div = set.adiv; eng.arp_oct = set.aoct;
         eng.arp_gate = set.agate; eng.arp_hold = set.ahold;
+        {                                       /* HOLD off (GLO + SEL, ARP's TOOLS), or ARP on: what the keys' HOLD
+                                                   held let go (sd_engine_let) */
+            static uint8_t kheld;
+            uint8_t h = (uint8_t)(set.ahold && !eng.arp_on);
+            if (kheld && !h) sd_engine_let(&eng);
+            kheld = h;
+        }
         }
 
         oct = (int8_t)set.oct;

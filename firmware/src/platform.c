@@ -269,7 +269,8 @@ static int midi_get(uint8_t *st, uint8_t *d1, uint8_t *d2)   /* 1 (USB) or 2 (TR
     *d2 = (uint8_t)(pk >> 24);
     return pk & 0xF0u ? 2 : 1;
 }
-static void midi_send(uint32_t st, uint32_t d1, uint32_t d2)   /* USB out, from the main loop only; F8 FA FB FC too */
+static void midi_send(uint32_t st, uint32_t d1, uint32_t d2)   /* USB out, from one place only (one producer: the app's
+                                                   APP_USB_TICK where it has one, else the main loop); F8 FA FB FC too */
 {
     midi_out_event((st >> 4) | st << 8 | (d1 & 0x7Fu) << 16 | (d2 & 0x7Fu) << 24);
 }
@@ -292,6 +293,9 @@ void fm1_timer5_irq(void)
     uint32_t t0 = fm1_ticks(), usb_due = sub % 5u == 0u;
     fm1_timer5_ack();
     fm1_input_tick();
+#ifdef APP_KEY_TICK
+    APP_KEY_TICK();                             /* the app's key times (Star Distroyer, 2026-11-28: REC by when) */
+#endif
     acc += t0 - last;
     last = t0;
     while (acc >= 1000u * FM1_TICKS_PER_US) {
@@ -308,8 +312,12 @@ void fm1_timer5_irq(void)
         sub = 0;
 #if !FELUCCA_UAC                                /* MIDI only: the USB poll keeps its 2 kHz, nested in a render too (as zp12,
                                                    whose MIDI out works on the device) */
-    if (usb_due)
+    if (usb_due) {
+#ifdef APP_USB_TICK
+        APP_USB_TICK();                         /* the app's MIDI out, the clock in time (Star Distroyer, 2026-11-28) */
+#endif
         usb_poll();
+    }
 #if FELUCCA_UART
     if (owed & 2u)
         uart_midi_poll();
@@ -322,8 +330,12 @@ void fm1_timer5_irq(void)
             UAC_ONLY(uac_service());
         return;
     }
-    if (owed & 1u)
+    if (owed & 1u) {
+#ifdef APP_USB_TICK
+        APP_USB_TICK();                         /* the app's MIDI out, the clock in time (Star Distroyer, 2026-11-28) */
+#endif
         usb_poll();
+    }
 #if FELUCCA_UART
     if (owed & 2u)
         uart_midi_poll();

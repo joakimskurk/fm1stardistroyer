@@ -72,6 +72,10 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "NAV: the oscillator SELECT is on, grey knobs that set and say why, ROUND in the COURSE byte, an engine off says so" "$OUT/app_nav_test" "$OUT/app_nav_test" tests/scripts/nav1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_cmp_test" tests/app_cmp_test.c
 run "COMPARE and its lamp, INIT, SLICE's CHOP, PANIC (the workshop's, 2026-11-27)" "$OUT/app_cmp_test" "$OUT/app_cmp_test" tests/scripts/cmp1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_khold_test" tests/app_khold_test.c
+run "HOLD on the keys: GLO + SEL, a key let go goes on, off lets it go" "$OUT/app_khold_test" "$OUT/app_khold_test" tests/scripts/khold1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_midi_test" tests/app_midi_test.c
+run "SETUP's MIDI: CH IN, CH OUT, CLK OUT and CLK IN" "$OUT/app_midi_test" "$OUT/app_midi_test" tests/scripts/midi2.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_save500_test" tests/app_save500_test.c
 run "a save from before the LOW CUTs loads, both LOW CUTs 0" "$OUT/app_save500_test" "$OUT/app_save500_test" tests/scripts/c1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_frz_test" tests/app_frz_test.c

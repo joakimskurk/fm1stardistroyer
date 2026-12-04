@@ -266,7 +266,7 @@ static int outro(double s0)                     /* the arp over the chords (E mi
     if (at(S(128))) track_on(0, 0);             /* the chords stop; the arp plays on, alone (STOP would stop it too) */
     if (at(S(150))) press("FX", PG_SPACE);      /* (back to the echoes) */
     if (at(S(174))) press("ARP", PG_ARP);
-    if (at(S(176))) { act(); e.arp_on = 0; say("EDIT: ARP OFF"); }
+    if (at(S(176))) { act(); e.arp_on = 0; e.arp_hold = 0; say("EDIT: ARP OFF"); }
     if (at(S(177))) play(0);
     return q >= S(177);
 }

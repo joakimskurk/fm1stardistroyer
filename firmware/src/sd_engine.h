@@ -165,7 +165,11 @@
 /* On the FM-1 the audio's hot code runs from RAM (SD_RAM: app.ld's .ram_audio, copied at boot, SD_RAM_AUDIO set by
  * the app). From the flash it went through a 32 KB cache that both cores share, and the render's ~50 KB missed it a
  * line at a time, ~300 cycles each: the device read 90 to 100 % (2026-11-16). RAM and the flash are over 4 MB apart,
- * beyond a call's reach: a call across goes through a register (SD_FAR). On a computer both are nothing */
+ * beyond a call's reach: a call across goes through a register (SD_FAR). On a computer both are nothing.
+ * 2026-11-28 (the user near 100 % with every engine on, MOD to SPACE, DISTROY, FILTER and NAV, POLY): the control
+ * tick's sd_distroy_params, sd_reactor_params, sd_filter_params, sd_bank_params and sd_plan here too (4.2 KB):
+ * their flash lines missed every sub-block; strict 96.6 -> 82.0 % on that patch, 76.4 -> 72.0 % on the gate's. ~1 KB
+ * left; sd_mod_tick (4.5 KB), sd_space_params (7.4 KB) and sd_control_tick (3.1 KB) are next in misses */
 #if defined(SD_RAM_AUDIO) && SD_RAM_AUDIO
 #define SD_RAM(n) __attribute__((section(".ram_audio." #n), noinline))
 static inline __attribute__((always_inline)) void *sd_far(void *p) { void *volatile q = p; return q; }
@@ -1174,7 +1178,8 @@ typedef struct {
     /* the arpeggiator: the keys' notes (and MIDI's), played one at a
        time on the tempo. The main loop sets these; the audio keeps the held notes and plays them */
     volatile uint8_t arp_on, arp_mode, arp_div, arp_oct, arp_gate, arp_hold;   /* SD_AM_*; SD_SDIV index; 1..4
-                                                   octaves; 1..100 %; HOLD: the notes stay after the keys lift */
+                                                   octaves; 1..100 %; HOLD: the notes stay after the keys lift (ARP's
+                                                   list; ARP off, the hand's own: sd_hand_let) */
     uint8_t arp_n, arp_keys, arp_was;           /* notes in the list; keys down now; arp_on last tick */
     uint8_t arp_run, arp_park;                  /* the transport as the ARP last saw it; parked by STOP (2026-11-25,
                                                    the user: "the ARP must stop with STOP: it went on playing"): silent,
@@ -1184,6 +1189,8 @@ typedef struct {
        sd_hand_key keeps it, sd_hand_off gives a voice back to it */
     uint8_t hand_note[SD_HELD], hand_vel[SD_HELD], hand_n;
     uint8_t arp_i, arp_playing, arp_cur;        /* the place in the run; a note sounds; which */
+    uint8_t hand_latch;                         /* HOLD with ARP off: a key let go left its note sounding (sd_hand_let;
+                                                   in the padding before arp_pos_q8: no offset moved) */
     uint32_t arp_pos_q8, arp_step_q8;           /* samples x 256 into the step; its length */
     /* the grid (ARP's steps on SEQ's beat, not from the moment the keys went down): clock time since the master's
        START, within
@@ -1612,6 +1619,17 @@ SD_HOT static void sd_engine_note(SdEngine *e, uint32_t note, uint32_t vel)
     e->q[w % SD_QLEN].vel = (uint8_t)(vel > 127u ? 127u : vel);
     e->q_w = w + 1u;                            /* published last */
 }
+/* main loop: HOLD off, or ARP on: the hand's held notes let go (sd_hand_let), in order with the keys, through the
+   queue as a note past 127 */
+#define SD_LET 0xFFu
+static void sd_engine_let(SdEngine *e)
+{
+    uint32_t w = e->q_w;
+    if (w - e->q_r >= SD_QLEN) return;
+    e->q[w % SD_QLEN].note = (uint8_t)SD_LET;
+    e->q[w % SD_QLEN].vel = 0;
+    e->q_w = w + 1u;
+}
 
 /* COURSE (every mode): ON from each note, once round, 1 -> 2 -> 3 -> 4 held at 4; LOOP round and round on its own,
    1 2 3 4 and back to 1 (that leg as long as 1 -> 2), never from a note: from the master's START (in time with the
@@ -1701,9 +1719,12 @@ SD_HOT static void sd_voice_off(SdEngine *e, uint32_t note, uint32_t src)   /* s
 
 /* The hand's held keys, the latest last: a key down goes on top (again: moved there), a key up leaves. Kept with
  * ARP on as well, so the list is right when it goes off. */
+static void sd_hand_let(SdEngine *e);
 static void sd_hand_key(SdEngine *e, uint32_t note, uint32_t vel)
 {
     uint32_t i, j;
+    if (note > 127u) { sd_hand_let(e); return; }   /* SD_LET (the main loop's sd_engine_let) */
+    if (vel && !e->hand_n && e->hand_latch) sd_hand_let(e);   /* HOLD: a new hand, what it held let go */
     for (i = 0; i < e->hand_n; i++)
         if (e->hand_note[i] == note) {
             for (j = i; j + 1u < e->hand_n; j++) { e->hand_note[j] = e->hand_note[j + 1u]; e->hand_vel[j] = e->hand_vel[j + 1u]; }
@@ -1729,7 +1750,7 @@ static int sd_hand_sounds(const SdEngine *e, uint32_t note)
 /* A key up (after sd_hand_key took it off the list): its voice goes back to the latest key still held that has
  * none (it lost it to a later key: in MONO always), legato: the pitch jumps there, the envelope goes on, COURSE is not
  * restarted, as a mono synth goes back to the key still down. With none such, the voice is let go. */
-static void sd_hand_off(SdEngine *e, uint32_t note)
+static void sd_hand_drop(SdEngine *e, uint32_t note)
 {
     uint32_t i, k;
     for (i = 0; i < e->nvoices; i++) {
@@ -1751,11 +1772,33 @@ static void sd_hand_off(SdEngine *e, uint32_t note)
         v->gate = 0;
     }
 }
+/* HOLD with ARP off (2026-11-27, the user: HOLD in free play on the keys; one HOLD, ARP's): a key let go leaves its
+ * note sounding (hand_latch), the next key once every key is up lets them go and starts a new hand, as ARP's HOLD
+ * starts a new list. HOLD off, or ARP on: the main loop's sd_engine_let, and what it held is let go; a key still down
+ * keeps its own (MONO: back to it, as sd_hand_drop). All of it here, outside the control tick's hot code (written
+ * there, it moved the hot section's layout: +2 points strict) */
+static void sd_hand_let(SdEngine *e)
+{
+    uint32_t i, k;
+    e->hand_latch = 0;
+    for (i = 0; i < e->nvoices; i++) {
+        const SdVoice *v = &e->voice[i];
+        if (!v->gate || v->src != SD_SRC_HAND) continue;
+        for (k = 0; k < e->hand_n && e->hand_note[k] != v->note; k++) {}
+        if (k == e->hand_n) sd_hand_drop(e, v->note);
+    }
+}
+SD_NOINLINE static void sd_hand_off(SdEngine *e, uint32_t note)   /* a key up, ARP off: HOLD keeps it, else let go */
+{
+    if (note > 127u) return;                    /* (SD_LET: sd_hand_key's) */
+    if (e->arp_hold) { e->hand_latch = 1; return; }
+    sd_hand_drop(e, note);
+}
 
 /* The plan: each source's quota from the mode's voices. A playing track holds its widest step (its chords), A first;
  * ARP one; the hand the rest. Stopped, the tracks hold none. B never in MONO. The main loop keeps what is switched on
  * inside it (nothing tries to play more than is possible), so a quota cut here is only a chord's top notes. */
-SD_HOT SD_NOINLINE static void sd_plan(SdEngine *e)
+SD_RAM(plan) static void sd_plan(SdEngine *e)
 {
     uint32_t n = e->nvoices, a, b, r, run = e->seq_run;
     a = run && !e->t[0].mute ? e->t[0].width : 0u;
@@ -1845,7 +1888,7 @@ SD_HOT static int32_t sd_recip30(int32_t d)
     return (int32_t)(((int64_t)x * ((int64_t)(1 << 30) * 2 - e)) >> 30);
 }
 
-SD_HOT SD_NOINLINE static void sd_reactor_params(SdEngine *e)        /* once a sub-block: position, slew, coefficients, gains */
+SD_RAM(rparams) static void sd_reactor_params(SdEngine *e)        /* once a sub-block: position, slew, coefficients, gains */
 {
     const SdPatch *p = &e->patch;
     SdReactor *r = &e->r;
@@ -1890,8 +1933,8 @@ SD_HOT SD_NOINLINE static void sd_reactor_params(SdEngine *e)        /* once a s
         }
         tp = tp < SD_R_LO * 256 ? SD_R_LO * 256 : tp > SD_R_HI * 256 ? SD_R_HI * 256 : tp;
         if (c && r->on) {                       /* glide: a one-pole on the target, in log pitch */
-            r->pitch[k] = sd_toward(r->pitch[k], tp << 8, c);
-            r->level[k] = sd_toward(r->level[k], tl << 8, c);
+            r->pitch[k] = SD_FAR(sd_toward)(r->pitch[k], tp << 8, c);
+            r->level[k] = SD_FAR(sd_toward)(r->level[k], tl << 8, c);
         } else {
             r->pitch[k] = tp << 8;
             r->level[k] = tl << 8;
@@ -1906,7 +1949,7 @@ SD_HOT SD_NOINLINE static void sd_reactor_params(SdEngine *e)        /* once a s
         r->kn[k] = kk;
         if (r->model >= SD_RM_KP) {             /* the delay a filter's pitch makes, and AP2's coefficient */
             uint32_t note = (uint32_t)n >> 8, cents = ((uint32_t)n & 255u) * 100u >> 8, up = note > 119u;
-            uint32_t inc = (uint32_t)(((uint64_t)sd_note_inc(note - 12u * up) * SD_CENTS[99u + cents]) >> 16) << up;
+            uint32_t inc = (uint32_t)(((uint64_t)SD_FAR(sd_note_inc)(note - 12u * up) * SD_CENTS[99u + cents]) >> 16) << up;
                                                 /* (MIDI 120..130: an octave down, doubled; the table ends at 127) */
             int32_t dq = (int32_t)(0xFFFFFFFFu / (inc >> 8));   /* fs / f in Q8: 2^32 / inc */
             if (r->model == SD_RM_KP) dq -= 128;  /* the two-point average delays half a sample */
@@ -1974,7 +2017,7 @@ static int32_t sd_dyn(SdDistroy *d, const SdPatch *p, uint32_t k)
     return d->dyn[k] = g;
 }
 
-SD_HOT SD_NOINLINE static void sd_distroy_params(SdEngine *e)      /* once a sub-block */
+SD_RAM(dparams) static void sd_distroy_params(SdEngine *e)      /* once a sub-block */
 {
     const SdPatch *p = &e->patch;
     SdDistroy *d = &e->d;
@@ -1999,17 +2042,17 @@ SD_HOT SD_NOINLINE static void sd_distroy_params(SdEngine *e)      /* once a sub
         d->pl[k] = p->d_pan[k] > 0 ? 32768 - p->d_pan[k] : 32768;
         d->pr[k] = p->d_pan[k] < 0 ? 32768 + p->d_pan[k] : 32768;
         if (d->type[k] == SD_DS_SOFT) {         /* hardness: the knee from 0 to 0.6; the negative side's ceiling 0.8 */
-            sd_knee_params((alt * 19661) >> 15, 32767, &d->t[k], &d->s[k], &d->inv[k]);
-            sd_knee_params((alt * 15729) >> 15, 26214, &d->tn[k], &d->sn[k], &d->invn[k]);
+            SD_FAR(sd_knee_params)((alt * 19661) >> 15, 32767, &d->t[k], &d->s[k], &d->inv[k]);
+            SD_FAR(sd_knee_params)((alt * 15729) >> 15, 26214, &d->tn[k], &d->sn[k], &d->invn[k]);
         } else if (d->type[k] == SD_DS_HARD) {  /* the knee: a brick wall at 0, a shoulder over the top half at 1 */
-            sd_knee_params(32767 - ((alt * 16384) >> 15), 32767, &d->t[k], &d->s[k], &d->inv[k]);
+            SD_FAR(sd_knee_params)(32767 - ((alt * 16384) >> 15), 32767, &d->t[k], &d->s[k], &d->inv[k]);
             d->tn[k] = d->t[k]; d->sn[k] = d->s[k]; d->invn[k] = d->inv[k];
         }
         d->fold[k] = (int32_t)((uint32_t)(32768u << 12) / (uint32_t)(32767 - ((alt * 24576) >> 15)));   /* 1 / t, Q12 */
         d->crush[k] = 1 << ((uint32_t)(alt * 14) >> 15);   /* step: 1 (15 bits) .. 2^13 (2 bits) */
     }
     for (k = 0; k < 4u; k++) {                  /* the dynamics (§5.2), then the gain's ramp over the sub-block */
-        int32_t tgt = d->gain[k] << 4, db = sd_dyn(d, p, k);   /* GAIN, Q12 */
+        int32_t tgt = d->gain[k] << 4, db = SD_FAR(sd_dyn)(d, p, k);   /* GAIN, Q12 */
         if (!d->on) d->g0[k] = tgt;
         else d->g0[k] += d->gs[k] * (int32_t)SD_SUB;           /* where the last ramp ended */
         if (db) {
@@ -2045,7 +2088,7 @@ SD_HOT SD_NOINLINE static void sd_distroy_params(SdEngine *e)      /* once a sub
         if (!sd_engine_silent(e)) d->qn = 0;
         else if (d->qn < SD_DQ_HOLD + SD_DQ_FADE) d->qn++;
         if (d->qn > SD_DQ_HOLD) d->fb = (d->fb * (int32_t)(SD_DQ_HOLD + SD_DQ_FADE - d->qn)) >> 9;
-        if (d->fb && !d->fS) sd_knee_params(24576, 34406, &d->fT, &d->fS, &d->finv);   /* 0.75 .. 1.05 full scale */
+        if (d->fb && !d->fS) SD_FAR(sd_knee_params)(24576, 34406, &d->fT, &d->fS, &d->finv);   /* 0.75 .. 1.05 full scale */
         d->tame = p->d_tame != 0;
         if (d->tame) {                          /* 130 .. 86 (14.9 kHz .. 1.2 kHz); k 1.41 .. 0.81 */
             int32_t n = (130 << 8) - (int32_t)((p->d_tame * (44u << 8)) >> 16), kk = 23726566 - (int32_t)((p->d_tame * 10066329u) >> 16);
@@ -2598,7 +2641,7 @@ SD_HOT static int32_t sd_trim_ratio(const SdEngine *e, int32_t ref)   /* TRIM re
     int32_t r = (int32_t)(((int64_t)sd_trim_rel(ref) * e->itrim_q) >> 15);
     return r < 2048 ? 2048 : r > 524288 ? 524288 : r;
 }
-static int32_t sd_clamp16(int32_t x) { return x < 0 ? 0 : x > 65535 ? 65535 : x; }
+static inline __attribute__((always_inline)) int32_t sd_clamp16(int32_t x) { return x < 0 ? 0 : x > 65535 ? 65535 : x; }
 SD_HOT SD_NOINLINE static void sd_space_params(SdEngine *e)
 {
     const SdPatch *p = &e->patch;
@@ -3106,7 +3149,7 @@ SD_NOINLINE static void sd_song_load(SdEngine *e, SdSeqT *t)   /* its pattern no
     t->pat_taken = t->pat_seq;                  /* (an edit of the one before, waiting: not now) */
     t->pat_wait = 0;
     t->width = (uint8_t)sd_pattern_width(&t->pat);
-    sd_plan(e);
+    SD_FAR(sd_plan)(e);
     t->song_n = (uint8_t)n;
     t->song_seq++;
 }
@@ -3283,7 +3326,7 @@ static void sd_seq_take(SdEngine *e, SdSeqT *t, uint32_t sq)   /* the main loop'
     t->pat_taken = sq;
     t->pat = t->pat_in;
     t->width = (uint8_t)sd_pattern_width(&t->pat);
-    sd_plan(e);                                 /* (its width may have changed the quotas) */
+    SD_FAR(sd_plan)(e);                                 /* (its width may have changed the quotas) */
 }
 static void sd_seq_restart(SdEngine *e, SdSeqT *t)   /* at the master's one: from step 1 now, lined up on its */
 {
@@ -3570,7 +3613,8 @@ SD_INLINE int32_t sd_hp2(int32_t x, int32_t *lp, int32_t *bp, int32_t f)   /* a 
  * the room's input (one core, or beside the frozen plate). The tail has no mud, FREEZE's too; the dry is untouched */
 /* (SD_RLC_F, its 200 Hz, and the LOW CUTs' sd_lowcut_f: after sd_semis_mul) */
 static int32_t sd_iabs(int32_t x) { return x < 0 ? -x : x; }   /* (no libc in the firmware) */
-static int32_t sd_mod(int32_t base, int32_t env_q15, int32_t depth)   /* base + env * depth, 0..65535 */
+static inline __attribute__((always_inline)) int32_t sd_mod(int32_t base, int32_t env_q15, int32_t depth)   /* base + env * depth, 0..65535
+                                                   (inline: sd_bank_params runs from the RAM, 2026-11-28) */
 {
     return sd_clamp16(base + ((env_q15 * depth) >> 14));       /* 32767 * 32767 >> 14: +-65534 */
 }
@@ -3637,7 +3681,7 @@ static uint32_t sd_bank_live(const SdBankPatch *bp, uint32_t xm, uint8_t *live)
 
 /* A bank's parameters for a sub-block, played by voice v from bank patch bp: its waveform, every oscillator's
  * frequency and level, the routing. */
-SD_HOT SD_NOINLINE static void sd_bank_params(SdBank *bk, const SdPatch *p, const SdBankPatch *bp, const SdVoice *v, uint32_t track,
+SD_RAM(bparams) static void sd_bank_params(SdBank *bk, const SdPatch *p, const SdBankPatch *bp, const SdVoice *v, uint32_t track,
                            uint32_t pmul)
 {
     int32_t e2 = v->env2.lvl >> 15;             /* Q15 */
@@ -3646,7 +3690,7 @@ SD_HOT SD_NOINLINE static void sd_bank_params(SdBank *bk, const SdPatch *p, cons
     uint32_t xm = (uint32_t)sd_clamp16(p->xm + 2 * bp->xm), dt = (uint32_t)sd_clamp16(p->dt + 2 * bp->dt);
     uint64_t vp = ((uint64_t)v->inc * pmul) >> 16;   /* C1: PITCH; past 0x7FFFFFFF (~22 kHz) it is silent anyway */
     uint32_t vinc = vp > 0x7FFFFFFFu ? 0x7FFFFFFFu : (uint32_t)vp;
-    sd_shape_params(&bk->sh, (uint32_t)sd_mod(sd_clamp16(p->warp + 2 * bp->wp), e2, p->e2_warp),
+    SD_FAR(sd_shape_params)(&bk->sh, (uint32_t)sd_mod(sd_clamp16(p->warp + 2 * bp->wp), e2, p->e2_warp),
                     (uint32_t)sd_mod(sd_clamp16(p->fold + 2 * bp->fd), e2, p->e2_fold), tr,
                     track ? vinc >> 16 : 0u);  /* the saw's edge: at least one sample of the note */
     xm = xm * (uint32_t)tr >> 15;
@@ -4439,6 +4483,7 @@ SD_HOT SD_NOINLINE static void sd_mod_tick(SdEngine *e)
 static void sd_arp_key(SdEngine *e, uint32_t note, uint32_t vel)
 {
     uint32_t i, j;
+    if (note > 127u) return;                    /* (SD_LET: the hand's, sd_hand_key) */
     if (vel) {
         if (!e->arp_keys && e->arp_hold) e->arp_n = 0;   /* HOLD: a new hand, a new list */
         e->arp_park = 0;                        /* (a key: it plays, stopped too) */
@@ -4639,7 +4684,7 @@ static uint32_t sd_arp_keep(const SdEngine *e, uint32_t n, uint8_t *notes, uint8
 /* The filter: each voice's cutoff (MIDI x 256) from CUTOFF, KEY, VEL and ENV3, then two TPT SVF stages' coefficients
  * as the Reactor's (SD_RG's warp; SD_FK's damping by RES). LP12: one stage, k 1.41 (flat) .. 0.1 (+23 dB) by RES.
  * LP24: a Butterworth pair, k 1.85 and 0.77 .. 0.054 (+25 dB). A silent voice's banks have their states cleared. */
-SD_HOT SD_NOINLINE static void sd_filter_params(SdEngine *e)
+SD_RAM(fparams) static void sd_filter_params(SdEngine *e)
 {
     const SdPatch *p = &e->patch;
     uint32_t i, b, two = p->f_type == SD_FT_LP24, ri = p->f_res >> 9, rf = p->f_res & 511u;
@@ -4649,7 +4694,7 @@ SD_HOT SD_NOINLINE static void sd_filter_params(SdEngine *e)
         SdVoice *v = &e->voice[i];
         int32_t c, e3, g, d, s, fr, kn[2];
         uint32_t st;
-        if (sd_voice_silent(v)) {
+        if (SD_FAR(sd_voice_silent)(v)) {
             for (b = 0; b < SD_BANKS; b++)
                 if (e->bank[b].voice == i) e->bank[b].fic1[0] = e->bank[b].fic1[1] = e->bank[b].fic2[0] = e->bank[b].fic2[1] = 0;
             continue;
@@ -4746,7 +4791,7 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
         }
     }
     p = &e->patch;
-    sd_plan(e);                                 /* who may hold how many voices, now */
+    SD_FAR(sd_plan)(e);                                 /* who may hold how many voices, now */
     while (e->q_r != e->q_w) {                  /* notes from the keys and MIDI */
         SdNoteEv ev = e->q[e->q_r % SD_QLEN];
         e->q_r++;
@@ -4807,14 +4852,14 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
                                                    start when it comes in) */
         const SdPatch *q = &e->patch;
         uint32_t live = q->f_type != SD_FT_OFF && (q->f_cut < SD_FCUT_OPEN || q->f_res || q->f_key || q->f_vel || q->f_env);
-        if (live) sd_filter_params(e);
+        if (live) SD_FAR(sd_filter_params)(e);
         else if (e->f_live)
             for (b = 0; b < SD_BANKS; b++) e->bank[b].fic1[0] = e->bank[b].fic1[1] = e->bank[b].fic2[0] = e->bank[b].fic2[1] = 0;
         e->f_live = (uint8_t)live;
     }
     sd_nav(e, w);
     if (p->r_mix) {
-        sd_reactor_params(e);
+        SD_FAR(sd_reactor_params)(e);
         e->r.rest = 0;
         if (sd_engine_silent(e) && e->r.model > SD_RM_VBP) {   /* the delay models: rest once their output has been
                                                                   under 4 LSB for 100 sub-blocks (73 ms) */
@@ -4849,7 +4894,7 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
         e->r.on = 0;                            /* off: its states keep, its coefficients refresh when it returns */
     }
     if (p->d_mix) {
-        sd_distroy_params(e);
+        SD_FAR(sd_distroy_params)(e);
         e->d.rest = 0;
         if (sd_engine_silent(e) && (!e->r.on || e->r.rest) && (!e->d.last || !e->sp.on || e->sp.rest)) {
                                                 /* nothing comes in: rest once the blockers and the crossover have
@@ -4950,7 +4995,7 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
         bk->gl_next = pan > 0 ? (g * far) >> 15 : g;        /* 16256 * 32768: fits */
         bk->gr_next = pan < 0 ? (g * far) >> 15 : g;
         if (!v->amp && !v->amp_next) continue; /* silent: the render only moves the phases */
-        sd_bank_params(bk, p, &p->bank[bk->src], v, e->track,   /* (RADAR to PITCH: from the voice's note) */
+        SD_FAR(sd_bank_params)(bk, p, &p->bank[bk->src], v, e->track,   /* (RADAR to PITCH: from the voice's note) */
                        e->tq ? sd_semis_mul(e->psemis + 256 * sd_tq_snap(e, v->note, e->tq)) : e->pmul);
         for (k = 0; k < SD_OPS; k++)
             for (i = 0; i < SD_SUB; i++) bk->bus[k][i] = 0;

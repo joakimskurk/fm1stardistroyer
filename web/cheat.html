@@ -1,0 +1,287 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Star Distroyer's cheat sheet: the panel, the buttons, every page's knobs, the GLO tricks, on two A4 pages when
+     printed (web/make_site.py puts it on the site as cheat.html; fmhub.json's "cheat" links it). It follows the
+     README's controls and firmware/src/stardistroyer.c: change it with them. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Distroyer cheat sheet</title>
+<meta name="description" content="Star Distroyer's cheat sheet: the FM-1's panel, the buttons, every page's knobs and the GLO tricks, on two A4 pages.">
+<link rel="canonical" href="https://joakimskurk.github.io/fm1stardistroyer/cheat.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Star Distroyer">
+<meta property="og:title" content="Star Distroyer cheat sheet">
+<meta property="og:description" content="The FM-1's panel, the buttons, every page's knobs and the GLO tricks, on two A4 pages.">
+<meta property="og:url" content="https://joakimskurk.github.io/fm1stardistroyer/cheat.html">
+<meta property="og:image" content="https://joakimskurk.github.io/fm1stardistroyer/screens/og.png">
+<meta name="theme-color" content="#06080C">
+<link rel="icon" href="screens/icon.png">
+<style>
+  @font-face { font-family: "Orbitron"; src: url("app/orbitron.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
+  :root { --bg: #06080C; --panel: #0C1117; --line: #22313B; --fg: #E6F0F5; --dim: #8DA2AD; --ice: #CDE6F0;
+          --red: #FF1400; --redd: #EB1C1C; --key: #E6F0F5; --keyline: #3A4A55; --black: #0C1117; --on: #FF1400; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+  body { margin: 0; color: var(--fg); background: var(--bg);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 1020px; margin: 0 auto; padding: 24px 16px 44px; }
+  a { color: var(--ice); }
+  header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin: 0 0 4px; }
+  header img { width: 420px; max-width: 80%; height: auto; display: block; }
+  header h1 { margin: 0; font: 800 22px/1.1 Orbitron, sans-serif; letter-spacing: .06em; color: var(--red); }
+  header p { margin: 4px 0 0; color: var(--dim); }
+  nav { margin: 4px 0 6px; font-size: 13px; color: var(--dim); }
+  h2 { font: 800 15px/1.2 Orbitron, sans-serif; letter-spacing: .08em; margin: 22px 0 8px; color: var(--ice); text-transform: uppercase; }
+  h2::before { content: "/// "; color: var(--red); font-style: italic; }
+  h3 { font: 700 12px/1.2 Orbitron, sans-serif; margin: 0 0 6px; color: var(--red); letter-spacing: .08em; text-transform: uppercase; }
+  h3 small { color: var(--dim); font: 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: 0; text-transform: none; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px 8px; }
+  figcaption { color: var(--dim); font-size: 13px; margin: 6px 0 0; }
+  figcaption b { color: var(--fg); }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; text-anchor: middle; }
+  svg .kn { fill: #1B242C; stroke: var(--keyline); stroke-width: 2; }
+  svg .kp { stroke: var(--ice); stroke-width: 3; stroke-linecap: round; }
+  svg .pn { font-size: 13px; font-weight: 700; fill: var(--fg); }
+  svg .pj { font-size: 11px; fill: var(--dim); }
+  svg .bt { fill: #1B242C; stroke: var(--keyline); stroke-width: 1.5; }
+  svg .bt.red { stroke: var(--red); }
+  svg .bn { font-size: 12px; font-weight: 700; fill: var(--fg); }
+  svg .bz { fill: #000; stroke: var(--keyline); stroke-width: 2; }
+  svg .ld { stroke: var(--red); stroke-width: 1.2; }
+  svg .an { font-size: 12px; fill: var(--fg); text-anchor: start; }
+  svg .w { fill: var(--key); stroke: var(--keyline); stroke-width: 1.5; }
+  svg .w.on { fill: #FFE3DF; }
+  svg .b { fill: var(--black); stroke: var(--keyline); stroke-width: 1; }
+  svg .b.on { fill: #3A0A06; stroke: var(--red); }
+  svg .kj { font-size: 10.5px; font-weight: 700; fill: #8A0E00; }
+  svg .kb { font-size: 10px; font-weight: 700; fill: #FFB3A8; text-anchor: start; }
+  svg .nm { font-size: 12px; fill: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--red); border-radius: 6px; padding: 10px 12px 8px; }
+  .note { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
+  .note b { color: var(--fg); }
+  table { border-collapse: collapse; width: 100%; }
+  td { border-top: 1px solid var(--line); padding: 4px 8px 4px 0; vertical-align: top; }
+  tr:first-child td { border-top: 0; }
+  td:first-child { white-space: nowrap; font-weight: 700; color: var(--ice); padding-right: 10px; width: 1%; }
+  td i { color: var(--dim); font-style: normal; }
+  dl.pg { margin: 0; }
+  dl.pg dt { font-weight: 700; color: var(--ice); margin: 6px 0 1px; }
+  dl.pg dt:first-child { margin-top: 0; }
+  dl.pg dt span { color: var(--dim); font-weight: 400; }
+  dl.pg dd { margin: 0 0 0 10px; }
+  dl.pg dd b { color: var(--fg); font-weight: 600; }
+  dl.pg dd i { color: var(--dim); font-style: normal; }
+  kbd { display: inline-block; min-width: 1.5em; padding: 0 4px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px;
+        background: var(--bg); color: var(--fg); font: 700 12px/1.45 ui-monospace, Menlo, Consolas, monospace; text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 0; list-style: none; }
+  .chips li b { color: var(--red); font-weight: 700; margin-right: 4px; }
+  footer { margin: 26px 0 0; color: var(--dim); font-size: 12px; }
+  .p2 { break-before: page; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 620px) { .grid, .grid2 { grid-template-columns: 1fr; } }
+  @page { size: A4; margin: 9mm 10mm; }
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --line: #c4c9cc; --fg: #111; --dim: #555; --ice: #0B3A4F; --red: #C8102E;
+            --key: #fff; --keyline: #888; --black: #333; }
+    html, body { background: #fff; }
+    body { font-size: 10.4px; line-height: 1.36; }
+    main { max-width: none; padding: 0; }
+    header img { width: 300px; background: #06080C; padding: 5px 9px; border-radius: 3px;
+                 -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    header h1 { font-size: 17px; }
+    nav, footer .web { display: none; }
+    h2 { margin: 11px 0 5px; font-size: 12px; }
+    h3 { font-size: 10px; margin-bottom: 4px; }
+    .card, figure { break-inside: avoid; padding: 6px 8px 5px; border-radius: 3px; }
+    .grid { grid-template-columns: repeat(3, 1fr); gap: 7px; } .grid2 { grid-template-columns: 1fr 1fr; gap: 7px; }
+    td { padding: 2px 5px 2px 0; }
+    figcaption, .note { font-size: 9.6px; }
+    svg .kn, svg .bt { fill: #f3f5f6; } svg .bz { fill: #fff; } svg .kp { stroke: #111; }
+    svg .w.on { fill: #FFE3DF; } svg .b.on { fill: #5a0d05; } svg .kb { fill: #fff; } svg .kj { fill: #8A0E00; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="screens/logo.png" alt="/// STAR DISTROYER">
+  <div><h1>CHEAT SHEET</h1><p>Star Distroyer on the M-VAVE FM-1: the panel, the pages, the tricks.</p></div>
+</header>
+<nav><a href="./#install">Install it</a> · <a href="./#try">Play it in the browser</a> · <a href="https://github.com/joakimskurk/fm1stardistroyer#readme">The README</a> · print it: two A4 pages</nav>
+
+<h2>The panel</h2>
+<figure>
+  <svg viewBox="0 0 1110 290" role="img" aria-label="The FM-1 panel, drawn plainly: MASTER, SELECT, PRESETS and ALGORITHM with OCT− and OCT+ on the left; the screen (its top line, pages, the row of K1–K4, the picture, ALGORITHM's row and the status line); K1 to K4 and two rows of buttons, FX SEL ENV LFO EDIT GLO and HOME SAVE ARP SEQ PLAY REC, on the right"><circle class="kn" cx="55" cy="48" r="27"/><line class="kp" x1="55" y1="27" x2="55" y2="39"/><text class="pn" x="55" y="91">MASTER</text><text class="pj" x="55" y="105">the volume</text><circle class="kn" cx="165" cy="48" r="27"/><line class="kp" x1="165" y1="27" x2="165" y2="39"/><text class="pn" x="165" y="91">SELECT</text><text class="pj" x="165" y="105">which one · voices</text><circle class="kn" cx="55" cy="158" r="27"/><line class="kp" x1="55" y1="137" x2="55" y2="149"/><text class="pn" x="55" y="201">PRESETS</text><text class="pj" x="55" y="215">patch · pattern · song</text><circle class="kn" cx="165" cy="158" r="27"/><line class="kp" x1="165" y1="137" x2="165" y2="149"/><text class="pn" x="165" y="201">ALGORITHM</text><text class="pj" x="165" y="215">the knobs' layer</text><rect class="bt" x="22" y="238" width="66" height="34" rx="5"/><text class="bn" x="55" y="260">OCT−</text><text class="pj" x="55" y="286">octave · NO</text><rect class="bt" x="132" y="238" width="66" height="34" rx="5"/><text class="bn" x="165" y="260">OCT+</text><text class="pj" x="165" y="286">octave · YES</text><rect class="bz" x="256" y="14" width="252" height="252" rx="6"/><image href="screens/nav.png" x="262" y="20" width="240" height="240"/><line class="ld" x1="498" y1="29" x2="524" y2="29"/><text class="an" x="528" y="33">patch · key · place</text><line class="ld" x1="498" y1="51" x2="524" y2="51"/><text class="an" x="528" y="55">the pages</text><line class="ld" x1="498" y1="82" x2="524" y2="82"/><text class="an" x="528" y="86">the row: K1–K4</text><line class="ld" x1="498" y1="160" x2="524" y2="160"/><text class="an" x="528" y="164">the picture</text><line class="ld" x1="498" y1="232" x2="524" y2="232"/><text class="an" x="528" y="236">ALGORITHM's row</text><line class="ld" x1="498" y1="252" x2="524" y2="252"/><text class="an" x="528" y="256">the status</text><circle class="kn" cx="786" cy="48" r="23"/><line class="kp" x1="786" y1="31" x2="786" y2="40"/><text class="pn" x="786" y="87">K1</text><text class="pj" x="786" y="101"></text><circle class="kn" cx="874" cy="48" r="23"/><line class="kp" x1="874" y1="31" x2="874" y2="40"/><text class="pn" x="874" y="87">K2</text><text class="pj" x="874" y="101"></text><circle class="kn" cx="962" cy="48" r="23"/><line class="kp" x1="962" y1="31" x2="962" y2="40"/><text class="pn" x="962" y="87">K3</text><text class="pj" x="962" y="101"></text><circle class="kn" cx="1050" cy="48" r="23"/><line class="kp" x1="1050" y1="31" x2="1050" y2="40"/><text class="pn" x="1050" y="87">K4</text><text class="pj" x="1050" y="101"></text><rect class="bt" x="712" y="128" width="52" height="34" rx="5"/><text class="bn" x="738" y="150">FX</text><text class="pj" x="738" y="176">chain</text><rect class="bt" x="778" y="128" width="52" height="34" rx="5"/><text class="bn" x="804" y="150">SEL</text><text class="pj" x="804" y="176">voices</text><rect class="bt" x="844" y="128" width="52" height="34" rx="5"/><text class="bn" x="870" y="150">ENV</text><text class="pj" x="870" y="176">voice</text><rect class="bt" x="910" y="128" width="52" height="34" rx="5"/><text class="bn" x="936" y="150">LFO</text><text class="pj" x="936" y="176">moves</text><rect class="bt" x="976" y="128" width="52" height="34" rx="5"/><text class="bn" x="1002" y="150">EDIT</text><text class="pj" x="1002" y="176">on · off</text><rect class="bt" x="1042" y="128" width="52" height="34" rx="5"/><text class="bn" x="1068" y="150">GLO</text><text class="pj" x="1068" y="176">2nd</text><rect class="bt" x="712" y="206" width="52" height="34" rx="5"/><text class="bn" x="738" y="228">HOME</text><text class="pj" x="738" y="254">macros</text><rect class="bt" x="778" y="206" width="52" height="34" rx="5"/><text class="bn" x="804" y="228">SAVE</text><text class="pj" x="804" y="254">store</text><rect class="bt" x="844" y="206" width="52" height="34" rx="5"/><text class="bn" x="870" y="228">ARP</text><text class="pj" x="870" y="254">arp · loop</text><rect class="bt" x="910" y="206" width="52" height="34" rx="5"/><text class="bn" x="936" y="228">SEQ</text><text class="pj" x="936" y="254">seq · song</text><rect class="bt red" x="976" y="206" width="52" height="34" rx="5"/><text class="bn" x="1002" y="228">PLAY</text><text class="pj" x="1002" y="254">play</text><rect class="bt red" x="1042" y="206" width="52" height="34" rx="5"/><text class="bn" x="1068" y="228">REC</text><text class="pj" x="1068" y="254">rec</text></svg>
+  <figcaption><b>Every page reads the same</b>, from the top: the patch and the key; the button's pages, the one shown
+    red, EDIT's lamp on the right; <b>the row</b>, K1–K4 left to right as the knobs; the picture; <b>ALGORITHM's
+    row</b>, the page's layers, the one the knobs do lit; the status line. A <b>grey knob</b> is not heard now: turn it
+    and the bottom line says why. A knob's bar ends red where it turns the sound ugly (DRIVE, FDBK, RES).</figcaption>
+</figure>
+
+<h2>The buttons</h2>
+<div class="grid">
+  <div class="card">
+    <h3>The pages <small>(again: the next)</small></h3>
+    <table>
+      <tr><td>HOME</td><td>MACROS → SETUP</td></tr>
+      <tr><td>FX</td><td>REACTOR → DISTROY → TIME → SPACE <i>(the chain, in its order)</i></td></tr>
+      <tr><td>ENV</td><td>NAV → FILTER → ENV → SUB <i>(the voice)</i></td></tr>
+      <tr><td>LFO</td><td>LFO 1 → LFO 2 → RADAR → MOD</td></tr>
+      <tr><td>ARP</td><td>ARP → LOOPER</td></tr>
+      <tr><td>SEQ</td><td>SEQ A → SEQ B → ORBIT <i>(the song)</i></td></tr>
+    </table>
+    <p class="note">A page button brings back the page it showed last. HOME always starts at MACROS.</p>
+  </div>
+  <div class="card">
+    <h3>On every page</h3>
+    <table>
+      <tr><td>K1–K4</td><td>the four values in the row; a fast turn goes further</td></tr>
+      <tr><td>ALGORITHM</td><td>the knobs' layer: the page's main four, MORE, TOOLS…</td></tr>
+      <tr><td>SELECT</td><td>which one: SEQ's step, DISTROY's band, NAV's oscillator, MOD's slot, REACTOR's stage</td></tr>
+      <tr><td>EDIT</td><td>ON · OFF of what the page shows</td></tr>
+      <tr><td>PRESETS</td><td>the patch (SEQ: the pattern; ORBIT: the song). EDIT or OCT+ loads it</td></tr>
+      <tr><td>OCT− OCT+</td><td>the keys' octave, −3 to +3; to a question NO and YES</td></tr>
+      <tr><td>The keys</td><td>play, on every page</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Play, record, keep</h3>
+    <table>
+      <tr><td>SEL</td><td>MONO → DUO → POLY</td></tr>
+      <tr><td>PLAY</td><td>the sequencer: SEQ A, SEQ B, ORBIT, one tempo</td></tr>
+      <tr><td>REC</td><td>on SEQ: stopped, step by step; playing, as you play it. On ARP: KEEP what it played</td></tr>
+      <tr><td>SAVE</td><td>a place of your own: 32 patches, 32 patterns, 16 songs. OCT+ yes</td></tr>
+      <tr><td>MASTER</td><td>the volume</td></tr>
+      <tr><td>NEW</td><td>PRESETS one turn left of P01: INIT, one sine, everything off</td></tr>
+      <tr><td>MIDI</td><td>USB or TRS in: notes, wheel, aftertouch, clock. USB out: the keys, a clock</td></tr>
+    </table>
+  </div>
+</div>
+
+<h2>With GLO</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>GLO: held, or a tap latches it <small>(lit; a tap again lets go)</small></h3>
+    <table>
+      <tr><td>GLO + SEL</td><td><b>HOLD</b>: the notes go on after you lift the keys (with ARP on, its notes)</td></tr>
+      <tr><td>GLO + SAVE</td><td><b>COMPARE</b>: hear the saved sound; again, OCT− or a knob: yours back; OCT+ keeps the saved</td></tr>
+      <tr><td>GLO + PLAY</td><td><b>PANIC</b>: stop, every note out, echoes and reverb emptied</td></tr>
+      <tr><td>on SEQ</td><td>the keys transpose the track, in the key · OCT an octave · ALGORITHM the scale · SELECT the root</td></tr>
+      <tr><td>on ORBIT</td><td>the white keys pick its 16 steps</td></tr>
+      <tr><td>on LOOPER</td><td>OCT− OCT+: the loop an octave down or up</td></tr>
+      <tr><td>on MACROS</td><td>the keys switch things on and off (right)</td></tr>
+    </table>
+  </div>
+  <figure>
+    <svg viewBox="0 0 642 176" role="img" aria-label="The FM-1 keyboard, F3 to G5: on MACROS with GLO, the black keys F#3 to D#4 switch FILTER, REACTOR, DISTROY, TIME and SPACE, the white keys F3 to F4 ARP, SEQ A, SEQ B, ORBIT, SUB, FREEZE, LOOP and RADAR"><rect class="w on" x="1" y="1" width="38" height="150" rx="4"/><text class="kj" x="20.0" y="138">ARP</text><text class="nm" x="20.0" y="168">F3</text><rect class="w on" x="41" y="1" width="38" height="150" rx="4"/><text class="kj" x="60.0" y="138">SEQ A</text><rect class="w on" x="81" y="1" width="38" height="150" rx="4"/><text class="kj" x="100.0" y="138">SEQ B</text><rect class="w on" x="121" y="1" width="38" height="150" rx="4"/><text class="kj" x="140.0" y="138">ORBIT</text><rect class="w on" x="161" y="1" width="38" height="150" rx="4"/><text class="kj" x="180.0" y="138">SUB</text><text class="nm" x="180.0" y="168">C4</text><rect class="w on" x="201" y="1" width="38" height="150" rx="4"/><text class="kj" x="220.0" y="138">FREEZE</text><rect class="w on" x="241" y="1" width="38" height="150" rx="4"/><text class="kj" x="260.0" y="138">LOOP</text><rect class="w on" x="281" y="1" width="38" height="150" rx="4"/><text class="kj" x="300.0" y="138">RADAR</text><text class="nm" x="300.0" y="168">F4</text><rect class="w" x="321" y="1" width="38" height="150" rx="4"/><rect class="w" x="361" y="1" width="38" height="150" rx="4"/><rect class="w" x="401" y="1" width="38" height="150" rx="4"/><rect class="w" x="441" y="1" width="38" height="150" rx="4"/><text class="nm" x="460.0" y="168">C5</text><rect class="w" x="481" y="1" width="38" height="150" rx="4"/><rect class="w" x="521" y="1" width="38" height="150" rx="4"/><rect class="w" x="561" y="1" width="38" height="150" rx="4"/><rect class="w" x="601" y="1" width="38" height="150" rx="4"/><text class="nm" x="620.0" y="168">G5</text><rect class="b on" x="28.0" y="1" width="24" height="92" rx="3"/><text class="kb" transform="translate(44.0 84) rotate(-90)">FILTER</text><rect class="b on" x="68.0" y="1" width="24" height="92" rx="3"/><text class="kb" transform="translate(84.0 84) rotate(-90)">REACT</text><rect class="b on" x="108.0" y="1" width="24" height="92" rx="3"/><text class="kb" transform="translate(124.0 84) rotate(-90)">DISTROY</text><rect class="b on" x="188.0" y="1" width="24" height="92" rx="3"/><text class="kb" transform="translate(204.0 84) rotate(-90)">TIME</text><rect class="b on" x="228.0" y="1" width="24" height="92" rx="3"/><text class="kb" transform="translate(244.0 84) rotate(-90)">SPACE</text><rect class="b" x="308.0" y="1" width="24" height="92" rx="3"/><rect class="b" x="348.0" y="1" width="24" height="92" rx="3"/><rect class="b" x="388.0" y="1" width="24" height="92" rx="3"/><rect class="b" x="468.0" y="1" width="24" height="92" rx="3"/><rect class="b" x="508.0" y="1" width="24" height="92" rx="3"/><rect class="b" x="588.0" y="1" width="24" height="92" rx="3"/></svg>
+    <figcaption><b>MACROS with GLO:</b> the black keys F♯3–D♯4 switch the chain, the white keys F3–F4 the players and
+      SUB, FREEZE, LOOP and RADAR; a lit key is on. With DISTROY after SPACE, its key moves last. Every other key plays.</figcaption>
+  </figure>
+</div>
+
+<h2 class="p2">The pages: ALGORITHM's layers and their K1–K4</h2>
+<div class="grid">
+  <div class="card">
+    <h3>HOME</h3>
+    <dl class="pg">
+      <dt>MACROS <span>· where it starts</span></dt>
+      <dd><b>MACROS</b> MUTATE MOVE BREAK CUTOFF<br><b>MORE</b> BODY AIR DROWN DARK <i>(kept across patches)</i></dd>
+      <dt>SETUP <span>· kept in the flash</span></dt>
+      <dd><b>SETUP</b> TEMPO XPOSE MASTER COLOUR<br><b>MORE</b> CORES CLICK <i>(a metronome)</i><br><b>MIDI</b> CLK IN · CLK OUT · CH IN · CH OUT<br><b>TOOLS</b> DEMO 1 · DEMO 2 · CLEAR · LOG <i>(OCT+ starts)</i></dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>FX <small>the chain</small></h3>
+    <dl class="pg">
+      <dt>REACTOR <span>· four resonators, six stages</span></dt>
+      <dd><b>REACT</b> POS RES SLEW DRIVE · <b>TONE</b> FREQ MODEL DIV MIX · <b>STAGE</b> <i>(SELECT the stage)</i> · <b>F1-F4</b> · <b>MORE</b></dd>
+      <dt>DISTROY <span>· four bands; SELECT the band</span></dt>
+      <dd><b>BAND</b> TYPE DRIVE KNEE <i>(or SPACING, DEPTH)</i> LEVEL · <b>SHAPE</b> BIAS PAN DYNAMIC BODY · <b>MIX</b> SPLIT XOVER MIX AFTER · <b>LOOP</b> FDBK TIME SPREAD TAME</dd>
+      <dt>TIME <span>· the delay</span></dt>
+      <dd><b>DELAY</b> TIME FDBK TONE D-LEVEL · <b>MODE</b> FREE or SYNC, PING</dd>
+      <dt>SPACE <span>· the plate</span></dt>
+      <dd><b>PLATE</b> SIZE DECAY TONE R-LEVEL · <b>FREEZE</b> FREEZE PITCH · <b>MORE</b> SHIMMER</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>ENV <small>the voice</small></h3>
+    <dl class="pg">
+      <dt>NAV <span>· four banks of four oscillators</span></dt>
+      <dd><b>X/Y</b> X Y WIDTH ROUND · <b>BANK</b> ROUTING HARM LEVEL FINE <i>(SELECT A1–D4)</i> · <b>TONE</b> XM WARP FOLD DETUNE · <b>COURSE</b> X Y TIME <i>(SELECT the point; EDIT OFF, ON, LOOP)</i> · <b>TOOLS</b> GEN</dd>
+      <dt>FILTER</dt>
+      <dd><b>FILTER</b> CUTOFF RES ENV KEY · <b>ENV 3</b> A D S R · <b>MORE</b> LP12 or LP24, VEL</dd>
+      <dt>ENV</dt>
+      <dd><b>ENV 1</b> A D S R <i>(the amp)</i> · <b>ENV 2</b> <i>(MOD sends it)</i></dd>
+      <dt>SUB <span>· clean, after the effects</span></dt>
+      <dd>SHAPE OCTAVE FOLLOWS LEVEL</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>LFO <small>what moves the sound</small></h3>
+    <dl class="pg">
+      <dt>LFO 1 · LFO 2</dt>
+      <dd>SHAPE RATE CLOCK CYCLE</dd>
+      <dt>RADAR <span>· random bits looped on the beat</span></dt>
+      <dd>SEARCH LENGTH OFFSET DIV <i>(SEARCH: LOCK at both ends, the most change in the middle)</i></dd>
+      <dt>MOD <span>· 12 slots; SELECT the slot</span></dt>
+      <dd>SOURCE DEST AMOUNT OFFSET <i>(every knob is a DEST)</i></dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>ARP <small>the player's tools</small></h3>
+    <dl class="pg">
+      <dt>ARP</dt>
+      <dd><b>ARP</b> MODE RATE OCTAVES GATE · <b>TOOLS</b> HOLD <i>(REC: KEEP, a pattern)</i></dd>
+      <dt>LOOPER <span>· EDIT arms it</span></dt>
+      <dd><b>LOOPER</b> LOOP LENGTH SPEED L-LEVEL · <b>SLICE</b> START GRID CHOP · <b>SEND</b> FILTER R-SEND D-SEND · <b>TOOLS</b> GLIDE REV CLEAR TEMPO</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>SEQ <small>the patterns, the song</small></h3>
+    <dl class="pg">
+      <dt>SEQ A · SEQ B <span>· SELECT the step</span></dt>
+      <dd><b>STEP</b> NOTE VEL GATE TYPE · <b>MORE</b> RATCHET PROB MOVE LENGTH · <b>TRACK</b> LENGTH DIV SWING XPOSE · <b>PARTS</b> PARTS REPEAT ORDER LENGTH · <b>TOOLS</b> RANDOM UNDO CLEAR REC <i>(MONO, POLY, DUB)</i></dd>
+      <dt>ORBIT <span>· 16 steps of patterns</span></dt>
+      <dd><b>SONG</b> SEQ A SEQ B LOOPS · <b>PITCH</b> · <b>LANE</b> · <b>MACRO</b> · <b>SETUP</b> LENGTH END GLIDE</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="grid" style="margin-top:12px">
+  <div class="card">
+    <h3>The 30 patches</h3>
+    <ul class="chips">
+      <li><b>FIRST</b>DISTROY VOYAGE</li>
+      <li><b>BASS</b>GROWL GRAVITY CHROME ABYSS NEON CORE</li>
+      <li><b>LEAD</b>NOVA SOLAR LASER SIGNAL</li>
+      <li><b>PAD</b>AURORA NEBULA MASS OVERTONE HORIZON CHOIR STRINGS</li>
+      <li><b>PLUCK</b>STARDUST CIRCUIT PLUCKS PULSAR</li>
+      <li><b>FILM</b>BRAAM COLOSSUS RISER DRONE TICKER WARP SKURK</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Getting back</h3>
+    <p style="margin:0">Install any other firmware from the FM-1 Firmware Hub (or with M-Flasher). If the FM-1 does not
+      start: hold <b>OCT−</b> while switching on, for the USB rescue, where an installer always works. An install cut
+      off: plug in again and press Install.</p>
+  </div>
+  <div class="card">
+    <h3>In the browser</h3>
+    <p style="margin:0">The computer's keys: <kbd>A</kbd>–<kbd>'</kbd> the white keys from C4, <kbd>W</kbd> <kbd>E</kbd>
+      <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> the black ones, <kbd>Z</kbd> <kbd>X</kbd> the
+      octave, <kbd>Space</kbd> PLAY, <kbd>Shift</kbd> GLO. A click on GLO latches it.</p>
+  </div>
+</div>
+
+<footer>Star Distroyer, free firmware for the M-VAVE FM-1 by joakimskurk, GPL-3.0-only.
+  <span class="web"><a href="https://github.com/joakimskurk/fm1stardistroyer">github.com/joakimskurk/fm1stardistroyer</a> ·</span>
+  "M-VAVE" and "FM-1" belong to their owners; Star Distroyer is not made or endorsed by them.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# MIDI2 (2026-11-28): SETUP's MIDI. HOME (8): SETUP; ALGORITHM (1) +2: MIDI. A note on channel 10 plays (CH IN ALL);
+# K3 (4) +1: CH IN 1, channel 10 not heard, channel 1 heard; K4 (5) +2: CH OUT 3, a key goes out on channel 3; K4
+# +20: OFF, a key sends nothing; K2 (3) +1: CLK OUT OFF, no clock out; K1 (2) +1: CLK IN OFF, a clock in not followed.
+# Checked by tests/app_midi_test.c.
+1800 btn 8
+1900 enc 1 2
+2000 midi 0x99 60 100
+2100 midi 0x89 60 0
+2200 enc 4 1
+2300 midi 0x99 62 100
+2400 midi 0x89 62 0
+2500 midi 0x90 64 100
+2600 midi 0x80 64 0
+2700 enc 5 2
+2800 keys 0x1
+2900 keys 0x0
+3000 enc 5 20
+3050 keys 0x1
+3150 keys 0x0
+3200 enc 3 1
+3700 enc 2 1
+3800 clock 120 60
+4600 end

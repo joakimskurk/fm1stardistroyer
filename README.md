@@ -17,7 +17,15 @@
 </p>
 
 <p align="center">
+  <a href="https://joakimskurk.github.io/fm1stardistroyer/#install"><img src="https://img.shields.io/badge/install-from_the_browser-EB1C1C?style=for-the-badge&labelColor=06080C" alt="Install from the browser"></a>
+  <a href="https://joakimskurk.github.io/fm1stardistroyer/#try"><img src="https://img.shields.io/badge/play-without_an_FM--1-CDE6F0?style=for-the-badge&labelColor=06080C" alt="Play it in the browser"></a>
+  <a href="https://joakimskurk.github.io/fm1stardistroyer/#hear"><img src="https://img.shields.io/badge/hear-the_demos-546874?style=for-the-badge&labelColor=06080C" alt="Hear the demos"></a>
+  <a href="https://joakimskurk.github.io/fm1stardistroyer/cheat.html"><img src="https://img.shields.io/badge/cheat-sheet-546874?style=for-the-badge&labelColor=06080C" alt="The cheat sheet"></a>
+</p>
+
+<p align="center">
   <a href="https://joakimskurk.github.io/fm1stardistroyer/"><b>The page: hear it, play it in the browser, and install it →</b></a>
+  <br><a href="docs/video/stardistroyer.mp4">A minute of it, as a video</a>
 </p>
 
 <p align="center">
@@ -35,6 +43,7 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
 
 > **Status:** beta, [0.4-beta](https://github.com/joakimskurk/fm1stardistroyer/releases/tag/v0.4-beta), tested on the FM-1.
 > Install it only if you are ready to take the way back (Install, below). Saves may change before 1.0.
+> Found a bug, or tried it on your FM-1? Tell me in [Issues](https://github.com/joakimskurk/fm1stardistroyer/issues).
 
 <p align="center">
   <img src="docs/readme/chain.svg" width="880" alt="The signal chain: KEYS and MIDI, SEQ A and B, and ARP play the voices; VOICE into REACTOR into DISTROY into TIME and SPACE, to the stereo out; the modulation matrix with RADAR and six macros reach every engine">
@@ -408,7 +417,10 @@ of the patch. Off until you switch it on.
   of the speaker; that is taken back, so a note a little early for the next step lands on it, and it sounds once), and
   a key held on past the middle of the next step writes a TIE into it, and so on, and its last step's **GATE** is how long you held it in that step
   (held past it: 100 %, the whole step), so a note is as long as you held it (a key let go a little late writes
-  none, and a held key never writes over its own note round the loop). In POLY keys within 70 ms of a chord's first are its
+  none, and a held key never writes over its own note round the loop). Legato (the next key down while one is held,
+  MONO) gives the note before 100 %, up to the next. Each key is timed where the keyboard scan sees it go down and up
+  (2026-11-28), not where the FM-1 gets round to it, which with every engine on could be 50 ms later: before, a note a
+  little late went to the next step, a length grew or stayed the step's old GATE, and a quick tap could be lost. In POLY keys within 70 ms of a chord's first are its
   chord, wherever the step's middle falls; a new key while others are held comes in with them, a **HOLD** (they go on;
   in MONO the next note, legato), and a chord's key let go leaves the rest holding on (a HOLD in the next step).
   A key held from before and let go within 100 ms of the next is a change, not a chord: it leaves the new key's step
@@ -476,8 +488,8 @@ of the patch. Off until you switch it on.
 <td valign="top">
 
 **ARP**: UP, DOWN, UP-DN, RND or ORDER, and (2026-11-23) IN (from both ends in), OUT (from the middle out), PEDAL (the
-lowest between each) or UPx2 (each twice), over 1–4 octaves, RATE 1/64 … 1/2 (triplets and dotted too), GATE and HOLD,
-on the tempo. **STOP stops it** (2026-11-25): a held list waits silent and plays again from its first note at START,
+lowest between each) or UPx2 (each twice), over 1–4 octaves, RATE 1/64 … 1/2 (triplets and dotted too), GATE and HOLD (also GLO + SEL, on any page;
+with ARP off it holds the keys' own notes), on the tempo. **STOP stops it** (2026-11-25): a held list waits silent and plays again from its first note at START,
 or as soon as a key is put down. While the patterns play, ARP sits on the same grid as them, counted from START and set again by the
 master's steps, so a new TEMPO or a MIDI clock's drift never moves it off them: a hand put down just
 after a step plays at once and the next note lands on the grid; one put down later waits for the next step. Stopped,
@@ -493,18 +505,23 @@ and the keys take the rest. No source cuts another's note. What does not fit is 
 The keys remember what is held: in MONO, hold a note, play a second and let it go, and the first sounds again,
 legato.
 
-**MIDI clock**, over USB or the TRS jack, leads while it comes (SYNC AUTO): both tracks, ORBIT, ARP, RADAR, the
+**MIDI clock**, over USB or the TRS jack, leads while it comes (CLK IN AUTO): both tracks, ORBIT, ARP, RADAR, the
 synced LFOs and MOVE move by its pulses, so they cannot drift from the other gear, and SPACE's synced echoes take its
 tempo. START or CONTINUE plays from step 1 at the next pulse, STOP stops, and the status line shows the clock's tempo
-with **CLK**. Without pulses for half a second, the FM-1's own tempo takes over. **SETUP**'s SYNC (K1 of its MORE layer) switches to INT,
-where a clock is not heard. With two clocks at once (USB and the jack, or two MIDI inputs in the browser), the first
+with **CLK**. Without pulses for half a second, the FM-1's own tempo takes over. **SETUP**'s **MIDI** layer
+(2026-11-28; SYNC on MORE before): **CLK IN** AUTO or OFF (a clock not heard), **CLK OUT** ON or OFF, **CH IN** ALL,
+one channel 1–16, or OFF (the notes, CC 1 and pressure only from it), **CH OUT** the keys' channel, 1–16 or OFF; a lamp
+under each lights as a clock or a note goes by (a note from another channel dim, its channel under it). With two clocks at once (USB and the jack, or two MIDI inputs in the browser), the first
 leads until it stops.
 
 **Over USB the FM-1 leads too**, while no clock comes in: it sends a clock (24 a quarter, its TEMPO), START with
-PLAY's one and STOP when it stops, and the keys' notes (channel 1). A computer that follows a MIDI clock plays with
+PLAY's one and STOP when it stops, and the keys' notes (CH OUT, channel 1 at first). The clock goes out as the sound
+counts it (2026-11-28: from the main loop it came 0 to 76 ms apart on an FM-1 at 120 BPM, 21 due; now within the
+audio's 5.8 ms block). A computer that follows a MIDI clock plays with
 it; in FL Studio, for example: MIDI settings, the FM-1 as an input and an output; for FL to follow, its output
 port to the FM-1's and "Sync to MIDI clock" (FL's own transport then starts with PLAY); for the FM-1 to follow FL,
-FL's "Send master sync" on that port instead (and SETUP's SYNC on AUTO).
+FL's "Send master sync" on that port instead (and SETUP's CLK IN on AUTO). The FM-1 shows on USB as **Felucca**, the
+name its lineage gave it.
 
 </td>
 </tr>
@@ -534,7 +551,7 @@ the keys). The CPU is on SETUP.
 
 | Control | What it does |
 | --- | --- |
-| **HOME** | MACROS (MUTATE MOVE BREAK CUTOFF; MORE: BODY AIR DROWN DARK; GLO + F♯3–D♯4 the chain's switches, GLO + F3–F4 ARP SEQ A SEQ B ORBIT, then SUB FREEZE LOOPER RADAR, drawn as those keys with their lamps) → SETUP (TEMPO, XPOSE IN KEY or CHROM, MASTER A or B, COLOUR: one knob each, kept, each knob's choices drawn as buttons under its name, the lit one the setting; MORE: SYNC AUTO or INT, CORES 2 or 1, from the next start, and **CLICK** (2026-11-23), a metronome: OFF, REC (while SEQ records) or PLAY (whenever it plays), a tick a beat and a higher one on the bar's one, after the whole sound (never in the looper or the FX), drawn the same; TOOLS: the **DEMOS**, played on the FM-1 itself (K1 DEMO 1, SINGULARITY; K2 DEMO 2, ARMADA; then OCT+; any key or knob stops it, and your sound, patterns and song come back), K3 **CLEAR**, a start from scratch: SEQ A, B and ORBIT empty, the MOD slots, RADAR, the macros and COURSE back to none, ARP, the looper and FREEZE off, OCT+ yes, the sound itself kept; the CPU in a strip of its own under them, a lamp for each core (the second red if it gave up: the reverb then the room's), the worst since the start (a mark on the gauge, **MAX** under it) and, in red, **GAP** n if the sound ever broke up (an audio interrupt past its time: a click), on MORE the battery's volts). From 90 % the top line warns: **CPU 96%** in red in the patch number's place, blinking from 100 % (time to turn something off or SAVE). Past 100 % three times in a row, the sound skips a block (every other one while it stays over) so the panel and the keys still answer, and the screen says **CPU FULL: TURN AN ENGINE OFF**; before, the FM-1 froze there and the watchdog restarted it 8 s later. If it ever freezes again (the watchdog restarts it 8 s later: wait for that before switching it off) or crashes, the start after it says **FREEZE LOGGED** and keeps it in the **freeze log**, in the flash (the last 16): **SELECT** on SETUP (or TOOLS' K4 LOG) shows them, the newest first, each the time since the start, PLAY or REC, GLO latched, the page (on SEQ its track and layer), the CPU, where the main loop stood and where it was stuck (the PCs the sound interrupted once it had stood a second), and the last 24 buttons, keys and knobs before it, the newest first: a photo of it says what stopped (`build/fm1_diag -l` reads them over USB) |
+| **HOME** | MACROS (MUTATE MOVE BREAK CUTOFF; MORE: BODY AIR DROWN DARK; GLO + F♯3–D♯4 the chain's switches, GLO + F3–F4 ARP SEQ A SEQ B ORBIT, then SUB FREEZE LOOPER RADAR, drawn as those keys with their lamps) → SETUP (TEMPO, XPOSE IN KEY or CHROM, MASTER A or B, COLOUR: one knob each, kept, each knob's choices drawn as buttons under its name, the lit one the setting; MORE: CORES 2 or 1, from the next start, and **CLICK** (2026-11-23), a metronome: OFF, REC (while SEQ records) or PLAY (whenever it plays), a tick a beat and a higher one on the bar's one, after the whole sound (never in the looper or the FX), drawn the same; **MIDI** (2026-11-28): CLK IN AUTO or OFF (SYNC on MORE before), CLK OUT ON or OFF, CH IN ALL, 1–16 or OFF, CH OUT 1–16 or OFF, a lamp under each for what goes by; TOOLS: the **DEMOS**, played on the FM-1 itself (K1 DEMO 1, SINGULARITY; K2 DEMO 2, ARMADA; then OCT+; any key or knob stops it, and your sound, patterns and song come back), K3 **CLEAR**, a start from scratch: SEQ A, B and ORBIT empty, the MOD slots, RADAR, the macros and COURSE back to none, ARP, the looper and FREEZE off, OCT+ yes, the sound itself kept; the CPU in a strip of its own under them, a lamp for each core (the second red if it gave up: the reverb then the room's), the worst since the start (a mark on the gauge, **MAX** under it) and, in red, **GAP** n if the sound ever broke up (an audio interrupt past its time: a click), on MORE the battery's volts). From 90 % the top line warns: **CPU 96%** in red in the patch number's place, blinking from 100 % (time to turn something off or SAVE). Past 100 % three times in a row, the sound skips a block (every other one while it stays over) so the panel and the keys still answer, and the screen says **CPU FULL: TURN AN ENGINE OFF**; before, the FM-1 froze there and the watchdog restarted it 8 s later. If it ever freezes again (the watchdog restarts it 8 s later: wait for that before switching it off) or crashes, the start after it says **FREEZE LOGGED** and keeps it in the **freeze log**, in the flash (the last 16): **SELECT** on SETUP (or TOOLS' K4 LOG) shows them, the newest first, each the time since the start, PLAY or REC, GLO latched, the page (on SEQ its track and layer), the CPU, where the main loop stood and where it was stuck (the PCs the sound interrupted once it had stood a second), and the last 24 buttons, keys and knobs before it, the newest first: a photo of it says what stopped (`build/fm1_diag -l` reads them over USB) |
 | **FX** | REACTOR → DISTROY → TIME → SPACE: the chain in its order (the delay into the reverb; SPACE before TIME till 2026-11-21); DISTROY's AFTER SPACE: REACTOR → TIME → SPACE → DISTROY |
 | **ENV** | NAV → FILTER → ENV → SUB: the voice in its order, the filter before the amp (NAV was HOME's second till 2026-11-21; SUB since that day, the order too). SUB joins after the effects, clean |
 | **LFO** | LFO 1 → LFO 2 → RADAR → MOD (SELECT: SLOT 1 … 12) |
@@ -545,7 +562,7 @@ the keys). The CPU is on SETUP.
 | **ALGORITHM** | **the knobs' layer**, on every page, a row of buttons on the bottom line, the one in use lit (2026-11-22, from SEQ's): the first the page's main four, **MORE** the rest of its settings, **TOOLS** what acts and its switches; each page keeps its own. NAV X/Y BANK TONE COURSE TOOLS · REACTOR REACT TONE STAGE F1-F4 MORE · DISTROY BAND SHAPE MIX LOOP · TIME DELAY MODE · SPACE PLATE FREEZE MORE · FILTER FILTER ENV 3 MORE · ENV ENV 1 ENV 2 · LFO LFO MODE · ARP ARP TOOLS · LOOPER LOOPER SLICE SEND TOOLS · SEQ STEP MORE TRACK PARTS TOOLS · ORBIT SONG PITCH LANE MACRO SETUP · MACROS MACROS MACRO 4 · SETUP SETUP MORE TOOLS (SUB, RADAR and MOD have one) |
 | **EDIT** | ON / OFF of what the page shows: COURSE (OFF, ON, LOOP), REACTOR, DISTROY, SPACE, TIME, LOOPER (armed), FILTER, SUB, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one). Off, the knobs are grey and the hint line says OFF where the row leaves room (not on SEQ and ORBIT, where you write a part while it is off) |
 | **PRESETS** | the patch (on SEQ the pattern, on ORBIT the song; the list says PATCHES, PATTERNS or SONGS): a list as it turns, the sound as it is; **EDIT** or **OCT+** loads, **OCT−** or HOME not now. One turn left of P01 is **NEW · INIT** (2026-11-27): one sine on A1, every engine and FX off, a place to start; it shows NEW where the place is, and SAVE puts it in an empty one. A red lamp before the place (P01) means the sound has changed since it was loaded or saved. A pattern or a song loaded while it plays comes in at the one, from its step 1 (the hint line blinks P02: AT THE ONE till then) |
-| **SELECT** · **SEL** (SCALE on the SMK-37) | which one, where a page has them in a row: SEQ's step (PARTS: the part), ORBIT's step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's oscillator (A1 to D4; COURSE: its point), MOD's slot, SETUP's freeze log, SAVE's place · MONO → DUO → POLY |
+| **SELECT** · **SEL** (SCALE on the SMK-37) | which one, where a page has them in a row: SEQ's step (PARTS: the part), ORBIT's step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's oscillator (A1 to D4; COURSE: its point), MOD's slot, SETUP's freeze log, SAVE's place · MONO → DUO → POLY. **GLO + SEL** (GLO held) is **HOLD** (2026-11-27): the notes go on after you lift the keys, and the next key once every key is up starts a new hand; with ARP on it holds ARP's notes (the same switch as ARP's TOOLS HOLD). The status line says HOLD while it is on |
 | **PLAY** · **REC** · **SAVE** | the sequencer · recording · a place of your own (32 patches, 32 patterns, 16 songs). **GLO + SAVE** (GLO held) is **COMPARE** (2026-11-27): the saved sound is heard (the place says SAVED, blinking) while yours is kept; GLO + SAVE again, OCT−, or any knob turned, and yours is back; **OCT+** keeps the saved one. **GLO + PLAY** (GLO held) is **PANIC**: it stops, every voice and ARP's notes go out, LOOP off (its loop kept), FREEZE off, and the echoes and the reverb fade out and empty in about a second; the sound itself stays as it is. SAVE: it plays on, the save is there at once, into the flash when PLAY stops. The flash keeps each save twice and writes over the older one: switched off (or restarted) in the middle of a save, the FM-1 starts with the save before it. Each save is read back; one the flash did not take says **SAVE FAILED** |
 | **OCT−** · **OCT+** | the keys' octave, −3 to +3 (F0 to G8), on every page (on SEQ, GLO + OCT the transpose's; on LOOPER, the loop's); to a question (the list, SAVE, CLEAR) **OCT+** is yes and **OCT−** no |
 | **The keys** | play, on every page (on SEQ and ORBIT too, since 2026-11-17: SELECT picks the step, so a line can be tried before REC; there they take the track's voice); on SEQ, with GLO, every key the track's transpose (its tools are TOOLS' knobs since 2026-11-22: no key has a job there); on ORBIT, with GLO, the white keys its steps (16). No key is a page's tool: those are TOOLS' knobs (since 2026-11-22) |
@@ -667,8 +684,8 @@ they follow what plays and that the sound is the same sample for sample with the
 ## <img src="docs/readme/slash.png" height="14" alt=""> Install
 
 The beta is on [GitHub](https://github.com/joakimskurk/fm1stardistroyer/releases/tag/v0.4-beta): `stardistroyer-0.4-beta.fwsc`, the FM-1's (the SMK-37's are
-not released: not yet tried on one; build them yourself, below). [The page](https://joakimskurk.github.io/fm1stardistroyer/) installs the latest build
-of `main` from the browser (Chrome or Edge, over USB MIDI); or build the package yourself (below) and install it with
+not released: not yet tried on one; build them yourself, below). [The page](https://joakimskurk.github.io/fm1stardistroyer/) installs the newest release
+from the browser (Chrome or Edge, over USB MIDI); or build the package yourself (below) and install it with
 `tools/fm1_install.py`. Either way, installing it is on you.
 
 1. **Back up your FM-1's flash first**, with M-Flasher or MvaveFM1Unbricker. Star Distroyer saves where the Felucca
@@ -689,7 +706,8 @@ of `main` from the browser (Chrome or Edge, over USB MIDI); or build the package
    ([FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter)).
 
 The package accepts both FM-1 flash chips: the first units' Puya P25Q80 (0x856014) and the UC25HQ80 (0xB36014) in
-units sold since autumn 2026. A development build identifies as `FM-1_96200`, a release X.Y as `FM-1_962XY` (0.4-beta: `FM-1_96204`).
+units sold since autumn 2026. It identifies as `FM-1_984`, every build and release (up to 0.4-beta: `FM-1_962XY`,
+0.4-beta `FM-1_96204`): an install cut off can be finished, plug in again and press Install.
 
 ## <img src="docs/readme/slash.png" height="14" alt=""> Build from source
 
@@ -817,7 +835,8 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     in M-VAVE's order at the start (porch, gate, VCOM, the supplies, 60 Hz, both gammas, full brightness), so the newer
     FM-1s (the FM-1/M-VAVE logo under the screen) are no longer washed out, without reds, or blank; the first units
     look as before.
-  - `firmware/src/platform.c`: with `DINGHY_WEB`, the browser's FM-1 (`web/app/web_host.c`) in place of `tests/host.c`;
+  - `firmware/src/platform.c`: the timer's USB poll lets the app send its MIDI first (`APP_USB_TICK`, 2026-11-28: the
+    clock in time, the notes through one producer); with `DINGHY_WEB`, the browser's FM-1 (`web/app/web_host.c`) in place of `tests/host.c`;
     the crash screen shows the whole record for 20 s (the guards' causes, SP, the last branches, the second core's
     own), not only the vector, PC and RETS for 8 s; that second core's record is also kept through the restart
     (`fm1_c1_last`, `.noinit`), and `platform_poll` lets the app see a SysEx first (`APP_SYSEX_HOOK`: the
@@ -861,7 +880,7 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
   - `tests/host.c`: `HOST_POLL_HOOK` and `HOST_BLOCK_HOOK`, a test's own look each millisecond and each block, and
     `HOST_NO_FILES` for a long run without screens or a WAV (`tests/app_fuzz_test.c`, the button masher: random fast
     input on every page under ASan, no hang and no stuck note; three seeds in `tests/run_tests.sh`).
-  - `tools/build.py`: the identity FM-1_962XY; it assembles `hal/fm1_cpu1.S`, and its check of the RAM code lets
+  - `tools/build.py`: the identity FM-1_984 (the SMK-37's SMK-37 Pro_962XY); it assembles `hal/fm1_cpu1.S`, and its check of the RAM code lets
     the second core's loop make its one call, the job, and the audio's code in RAM (`.ram_audio`) call as any code.
   - `firmware/app.ld`: the RAM code region runs to 0x01C07F00 (was 0x01C06000; crt0's STATUS above it stays), and
     the audio's hot code (`.ram_audio`: the voices, REACTOR, DISTROY, SPACE, the render) is linked after the second

@@ -181,6 +181,9 @@
   footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--dim); font-size: 13px; }
   footer p { margin: 0 0 8px; }
   .cta { margin: 0 0 30px; text-align: center; }
+  .film { margin: 0 auto 30px; max-width: 880px; }
+  .film video { display: block; width: 100%; height: auto; background: #000; border: 1px solid var(--line2); }
+  .film figcaption { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--dim); }
   .cta a { display: inline-flex; align-items: center; gap: 10px; padding: 11px 20px; border: 1px solid var(--red);
            background: #1a0b0c; color: #fff; font: 700 14px/1 "Orbitron", var(--mono); letter-spacing: .14em;
            text-decoration: none; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
@@ -222,7 +225,14 @@
     <img src="screens/nav.png" width="240" height="240" alt="NAV: the X/Y diamond, the bank's four oscillators, their routing to OUT">
     <img src="screens/radar.png" width="240" height="240" alt="RADAR: its loop as a large scope, each step a blip round it and the sweep where it is, and where it goes">
   </div>
-  <p class="cta"><a href="#try">▶ Play it in the browser</a> · <a href="#hear">Hear the demos</a> · <a href="#start">Getting started</a></p>
+  <p class="cta"><a href="#try">▶ Play it in the browser</a> · <a href="#hear">Hear the demos</a> · <a href="#start">Getting started</a> · <a href="cheat.html">The cheat sheet</a></p>
+
+  <figure class="film">
+    <video controls preload="none" playsinline width="1280" height="720" poster="video/poster.jpg"
+           src="video/stardistroyer.mp4" aria-label="A minute of Star Distroyer on the FM-1: the splash, the first sound, the sequencer, DISTROY, NAV's COURSE and SPACE's FREEZE"></video>
+    <figcaption>A minute of it: the FM-1's own screen, sound and key lights, recorded in the fm1-emu emulator from the
+      release package.</figcaption>
+  </figure>
 
   <p class="lead">Star Distroyer turns the FM-1 into one instrument with four engines in a row. A <b>voice</b> of
     sixteen oscillators, morphed across an X/Y field; a <b>Reactor</b> of four resonators that sweep through vowels,
@@ -233,7 +243,7 @@
   <div class="facts">
     <div class="fact"><b>16</b><span>oscillators in four banks, morphed on an X/Y field</span></div>
     <div class="fact"><b>4</b><span>engines in a row: VOICE, REACTOR, DISTROY, TIME and SPACE</span></div>
-    <div class="fact"><b>29</b><span>patches, and 32 places of your own</span></div>
+    <div class="fact"><b>30</b><span>patches, and 32 places of your own</span></div>
     <div class="fact"><b>2×64</b><span>sequencer steps, with segments and ORBIT over them</span></div>
   </div>
 
@@ -402,8 +412,9 @@
           with STOP (a held run comes back at START). REC on ARP keeps what it just played as a pattern.</li>
         <li>The voices are shared by rules: no source cuts another's note.</li>
         <li><b>MIDI clock</b> in, over USB or the jack: the tracks, ORBIT, ARP, RADAR and the synced LFOs move by its
-          pulses and never drift; START plays from step 1, STOP stops. SETUP: SYNC AUTO or INT. Without a clock in,
-          the FM-1 sends its own over USB (START and STOP with PLAY), so a computer can follow it.</li>
+          pulses and never drift; START plays from step 1, STOP stops. Without a clock in, the FM-1 sends its own over
+          USB (START and STOP with PLAY), so a computer or a drum machine can follow it. SETUP's MIDI: CLK IN, CLK OUT,
+          the channels in and out.</li>
       </ul></div>
   </div>
 
@@ -411,9 +422,10 @@
 
   <section class="panel" id="controls" role="tabpanel">
   <h2><img src="screens/slash.png" width="68" height="28" alt="">The controls</h2>
+  <p><a href="cheat.html">The cheat sheet</a>: the panel, the buttons, every page's knobs and the GLO tricks, on two A4 pages to print.</p>
   <table>
     <tr><td>Page buttons</td><td>each brings back the page it showed last, and again the next (HOME always starts at MACROS, where the FM-1 starts)</td></tr>
-    <tr><td>HOME</td><td>MACROS → SETUP (TEMPO, XPOSE IN KEY or CHROM, MASTER A or B, COLOUR; MORE: SYNC AUTO or INT, CORES, CLICK (a metronome: OFF, while SEQ records, or whenever it plays); TOOLS: the demos, CLEAR, a start from scratch, the sound kept, and the freeze LOG)</td></tr>
+    <tr><td>HOME</td><td>MACROS → SETUP (TEMPO, XPOSE IN KEY or CHROM, MASTER A or B, COLOUR; MORE: CORES, CLICK (a metronome: OFF, while SEQ records, or whenever it plays); MIDI: CLK IN AUTO or OFF, CLK OUT ON or OFF, CH IN ALL, 1–16 or OFF, CH OUT 1–16 or OFF; TOOLS: the demos, CLEAR, a start from scratch, the sound kept, and the freeze LOG)</td></tr>
     <tr><td>FX</td><td>REACTOR → DISTROY → TIME → SPACE: the chain, in the order the sound goes</td></tr>
     <tr><td>ENV</td><td>NAV → FILTER → ENV → SUB: the voice, in its order</td></tr>
     <tr><td>LFO</td><td>LFO 1 → LFO 2 → RADAR → MOD</td></tr>
@@ -424,7 +436,7 @@
     <tr><td>ALGORITHM</td><td>the knobs' layer, on every page: a row of buttons on the bottom line, the one in use lit. The first the page's main four, MORE the rest of its settings, TOOLS what acts and its switches; each page keeps its own</td></tr>
     <tr><td>EDIT</td><td>ON / OFF of what the page shows: an engine, the looper (armed), the filter, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one, ON blinking till then). Off, the knobs are grey</td></tr>
     <tr><td>PRESETS</td><td>the patch (on SEQ the pattern, on ORBIT the song, as the list says): a list as it turns, the sound as it is; EDIT or OCT+ loads, OCT− or HOME not now; while it plays, a pattern or a song comes in at the one</td></tr>
-    <tr><td>SELECT · SEL</td><td>which one, where a page has them in a row: SEQ's step (PARTS: the part), ORBIT's step, REACTOR's stage, DISTROY's band, NAV's bank, MOD's slot, SAVE's place · MONO → DUO → POLY</td></tr>
+    <tr><td>SELECT · SEL</td><td>which one, where a page has them in a row: SEQ's step (PARTS: the part), ORBIT's step, REACTOR's stage, DISTROY's band, NAV's bank, MOD's slot, SAVE's place · MONO → DUO → POLY · GLO + SEL: HOLD, the notes go on after the keys lift (with ARP on, its notes)</td></tr>
     <tr><td>PLAY · REC · SAVE</td><td>the sequencer · recording · a place of your own (it plays on; into the flash when PLAY stops)</td></tr>
     <tr><td>OCT− · OCT+</td><td>the keys' octave, −3 to +3, on every page (on SEQ, GLO + OCT the transpose's); to a question (the list, SAVE, CLEAR) OCT+ is yes and OCT− no</td></tr>
     <tr><td>The keys</td><td>play, on every page (SELECT picks SEQ's and ORBIT's step); on SEQ, with GLO, every key the transpose; on ORBIT, with GLO, the white keys its 16 steps. No key is a page's tool: those are TOOLS' knobs</td></tr>
@@ -443,7 +455,7 @@
     <figure class="pg"><img class="scr" src="screens/macros.png" width="240" height="240" alt="The MACROS page" loading="lazy">
       <figcaption><b>MACROS</b>Where it starts: four hands on the whole sound, and every engine and player on or off.<dl><dt>K1–K4</dt><dd>MUTATE · MOVE · BREAK · CUTOFF (the synth's own)</dd><dt>ALGO</dt><dd>MACROS · MORE (BODY · AIR · DROWN · DARK: every cutoff at once; yours, kept across patches)</dd><dt>KEYS</dt><dd>with GLO, on and off, as the screen has them: the chain on the black keys F♯3–D♯4; on the white keys under them, F3–F4, ARP · SEQ A · SEQ B · ORBIT, then SUB · FREEZE · LOOP · RADAR</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/setup.png" width="240" height="240" alt="The SETUP page" loading="lazy">
-      <figcaption><b>SETUP</b>The FM-1’s settings, kept in the flash.<dl><dt>K1–K4</dt><dd>TEMPO · XPOSE (IN KEY, CHROM) · MASTER (SEQ A, SEQ B) · COLOUR</dd><dt>ALGO</dt><dd>SETUP · MORE (SYNC: AUTO, a MIDI clock leads, or INT; CORES; CLICK: OFF, REC, PLAY) · TOOLS (DEMO 1, DEMO 2, CLEAR: a start from scratch, the sound kept, OCT+ yes; LOG the freezes)</dd><dt>SEE</dt><dd>each knob’s choices as buttons, the lit one the setting; the CPU: both cores, the load</dd></dl></figcaption></figure>
+      <figcaption><b>SETUP</b>The FM-1’s settings, kept in the flash.<dl><dt>K1–K4</dt><dd>TEMPO · XPOSE (IN KEY, CHROM) · MASTER (SEQ A, SEQ B) · COLOUR</dd><dt>ALGO</dt><dd>SETUP · MORE (CORES; CLICK: OFF, REC, PLAY) · MIDI (CLK IN: AUTO, a MIDI clock leads, or OFF; CLK OUT; CH IN; CH OUT) · TOOLS (DEMO 1, DEMO 2, CLEAR: a start from scratch, the sound kept, OCT+ yes; LOG the freezes)</dd><dt>SEE</dt><dd>each knob’s choices as buttons, the lit one the setting; the CPU: both cores, the load</dd></dl></figcaption></figure>
   </div>
   <h3 class="btnh"><span class="pbtn">FX</span>REACTOR → DISTROY → TIME → SPACE<span class="what">the chain, in the order the sound goes through it</span></h3>
   <div class="pages">
@@ -512,7 +524,7 @@
 
   <section class="panel" id="install" role="tabpanel">
   <h2><img src="screens/slash.png" width="68" height="28" alt="">Install</h2>
-  <p class="warn" role="note"><b>⚠ Beta, 0.4-beta.</b> Tested on the FM-1. Install it at your own risk, and back up your
+  <p class="warn" role="note"><b>⚠ Beta, <span id="ver">0.4-beta</span>.</b> Tested on the FM-1. Install it at your own risk, and back up your
     FM-1 first. Saves may change before 1.0.</p>
   <div class="box">
     <ol>
@@ -547,10 +559,10 @@
       <a href="https://github.com/joakimskurk/fm1stardistroyer/blob/main/docs/sd/Star_Distroyer_FM1_Sound_Plan_v0.1.md">sound plan</a>
       and the <a href="https://github.com/joakimskurk/fm1stardistroyer/blob/main/docs/sd/Star_Distroyer_FM1_Sequencer_Plan_v0.2.md">sequencer plan</a>,
       the design and what each step decided.</li>
-    <li><a href="https://github.com/joakimskurk/fm1stardistroyer/releases/tag/v0.4-beta">The beta, 0.4-beta, on GitHub</a>: its <code>.fwsc</code> (identity FM-1_96204), built and
-      attested by GitHub from the source.</li>
-    <li><a id="dl" href="#">Download the firmware file this page installs</a> (<code>.fwsc</code>, the latest build of
-      <code>main</code>), to install it another way (<code>tools/fm1_install.py</code>).</li>
+    <li><a href="https://github.com/joakimskurk/fm1stardistroyer/releases">The releases on GitHub</a>: each
+      <code>.fwsc</code> built and signed by GitHub from the source (identity FM-1_984; up to 0.4-beta FM-1_962XY).</li>
+    <li><a id="dl" href="#">Download the firmware file this page installs</a> (<code>.fwsc</code>, the newest release), to
+      install it another way (<code>tools/fm1_install.py</code>).</li>
     <li>Or with <a href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener">M-Flasher</a>, an app for
       Windows, macOS and Linux: it puts the FM-1 in its USB download mode, saves the whole flash, then installs a
       <code>.fwsc</code> (<b>Install firmware</b>, this page's file or a release's) and keeps the boot area.
@@ -698,6 +710,7 @@ window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault
 $("dl").href = meta.pkg;
 $("dl").setAttribute("download", meta.pkg.split("/").pop());
 $("pkg").textContent = `Star Distroyer ${meta.version} · ${meta.product} · SHA-256 ${meta.sha256}`;
+$("ver").textContent = meta.version;
 (async () => {
   try {
     const sha = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");

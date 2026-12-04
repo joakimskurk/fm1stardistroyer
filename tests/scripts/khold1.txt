@@ -1,0 +1,13 @@
+# KHOLD1 (2026-11-27): HOLD on the keys, ARP off. GLO (7) held + SEL (3): HOLD ON, the voices as they were. A key
+# (0) down and up: its note goes on. GLO + SEL again: HOLD OFF, the note let go. SEL alone: the voices (MONO -> DUO),
+# HOLD unchanged. Checked by tests/app_khold_test.c.
+1700 btndown 7
+1750 btn 3
+1800 btnup 7
+1900 keys 0x1
+2100 keys 0x0
+2500 btndown 7
+2550 btn 3
+2600 btnup 7
+2800 btn 3
+3000 end

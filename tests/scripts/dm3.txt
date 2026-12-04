@@ -1,7 +1,7 @@
-# DM3 (2026-11-21, the second demo): HOME (8): SETUP; ALGORITHM (1) +2: TOOLS, K2 (3) a detent: DEMO 2 ARMADA?
+# DM3 (2026-11-21, the second demo): HOME (8): SETUP; ALGORITHM (1) +3: TOOLS (MIDI between since 2026-11-28), K2 (3) a detent: DEMO 2 ARMADA?
 # (shot 2200); OCT+ (1): it plays (shot 30000: bar 12, the drums in). Ends playing: tests/app_demo_test.c checks.
 1800 btn 8
-1900 enc 1 2
+1900 enc 1 3
 2100 enc 3 1
 2200 shot
 2300 btn 1
