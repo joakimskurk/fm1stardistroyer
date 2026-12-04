@@ -1,5 +1,6 @@
 {
-  "what": "A starship FM synth: four banks of four oscillators morphed on an X/Y nav field, a morphing resonator, multiband destruction, a delay, a tape looper and a plate reverb. 29 patches, MONO, DUO or POLY, a two-track step sequencer with chords, ORBIT and RADAR, and an arpeggiator.",
+  "what": "A starship FM synth: sixteen oscillators morphed on an X/Y field, a morphing resonator, multiband destruction, a delay, a tape looper and a plate reverb. 30 patches in MONO, DUO or POLY, a two-track step sequencer with chords and song mode, a random looping modulator and an arpeggiator.",
+  "displayname": "Star Distroyer",
   "author": "joakimskurk",
   "kinds": [
     "synth"
@@ -7,5 +8,6 @@
   "play": "https://joakimskurk.github.io/fm1stardistroyer/#play",
   "image": "docs/card.png",
   "color": "#FF1400",
-  "sounds": "own"
+  "sounds": "own",
+  "verify": "hub-6d8057e2"
 }
