@@ -1721,6 +1721,10 @@ static uint32_t dlist_at, dlist_enc = 0xFFu;    /* the knobs' list (draw_dlist):
 static const char *kn_why[4];                   /* a knob greyed (2026-11-26, the user: what is not available greyed,
                                                    and why said when you try): why it is not heard now. It still sets
                                                    its value; a turn says why (knobs_of sets it, kgrey) */
+static char kn_said[32] SD_POOLED;              /* (what a turn said: a copy, msg keeps the pointer, knobs_of
+                                                   rewrites its own) and the knob's; gone once that knob's why is
+                                                   (hint_body: EDIT turned RADAR on, the video showed RADAR OFF) */
+static uint8_t kn_said_k;
 static void msg(const char *t);
 static int32_t enc_take(uint32_t e)             /* an encoder's detents: one turned while GLO is down makes it no tap;
                                                    another than the list's closes the list; the pace (enc_far) */
@@ -1735,12 +1739,12 @@ static int32_t enc_take(uint32_t e)             /* an encoder's detents: one tur
     if (v && (fm1_in.buttons >> BTN_GLO & 1u)) gl_used = 1;
     if (v && dlist_at && e != dlist_enc) dlist_at = 0;
     if (e >= (uint32_t)ENC_KNOB1 && e <= (uint32_t)ENC_KNOB4 && kn_why[e - (uint32_t)ENC_KNOB1]) {
-        static char said[32] SD_POOLED;         /* (a copy: msg keeps the pointer, knobs_of rewrites its own) */
         const char *w = kn_why[e - (uint32_t)ENC_KNOB1];
         uint32_t i;
-        for (i = 0; w[i] && i < sizeof said - 1u; i++) said[i] = w[i];
-        said[i] = 0;
-        msg(said);
+        for (i = 0; w[i] && i < sizeof kn_said - 1u; i++) kn_said[i] = w[i];
+        kn_said[i] = 0;
+        kn_said_k = (uint8_t)(e - (uint32_t)ENC_KNOB1);
+        msg(kn_said);
     }
     return v;
 }
@@ -6979,6 +6983,12 @@ static void hint_body(void)                     /* the hint into the canvas, its
 {
     char a[16], b[16], *p;
     hint_x = 6;
+    if (msg_txt == kn_said) {                   /* a greyed knob's why, no longer so (its engine on now): gone */
+        const char *w = kn_why[kn_said_k & 3u];
+        uint32_t i = 0;
+        if (w) while (w[i] && w[i] == kn_said[i]) i++;
+        if (!w || w[i] != kn_said[i]) msg_txt = 0;
+    }
     if (msg_txt && fm1_ms - msg_at < (msg_long ? 3000u : 1200u)) { cv_text(6, 0, &FONT_S, msg_txt, C_RED); return; }   /* (then the hint
                                                    again) */
     msg_txt = 0;
@@ -7103,17 +7113,22 @@ static void draw_status(void)
     *p = 0;
     cv_box(8, 4, 8, 10, run ? C_RED : C_ICE_D);   /* play: a square, red; stopped: dim */
     cv_text(22, 1, &FONT_S, s, run ? C_ICE : C_ICE_D);
-    if (set.ahold) cv_text(22 + text_w(&FONT_S, s) + 6, 1, &FONT_S, "HOLD", C_RED);   /* HOLD on (GLO + SEL) */
-    {                                           /* the mode, always (the CPU is SETUP's), then the voices, a box each
+    int32_t hold_end = 22 + text_w(&FONT_S, s) + 6;
+    if (set.ahold) { cv_text(hold_end, 1, &FONT_S, "HOLD", C_RED); hold_end += text_w(&FONT_S, "HOLD") + 6; }   /* HOLD
+                                                   on (GLO + SEL) */
+    {                                           /* the mode (the CPU is SETUP's), then the voices, a box each
                                                    (2026-11-22, the user: how many are used, how many left): lit with
-                                                   who holds it, A B the tracks, R ARP; an empty frame the keys' (free) */
+                                                   who holds it, A B the tracks, R ARP; an empty frame the keys' (free).
+                                                   The mode gives way to HOLD where both cannot fit (POLY's four
+                                                   boxes: 2026-12-05, the video read HOLIPOLY) */
         uint32_t k, i, n = 0, x;
         static const char L[4] = {'-', 'A', 'B', 'R'};
         static const uint8_t ORD[4] = {SD_SRC_A, SD_SRC_B, SD_SRC_ARP, SD_SRC_HAND};
         for (k = 0; k < 4u; k++) n += eng.quota[ORD[k]];
         const char *mn = MODE_NAME[eng.mode_on < SD_MODES ? eng.mode_on : 0];
         x = 236u - 12u * (n > 4u ? 4u : n);
-        cv_text((int32_t)x - 6 - text_w(&FONT_S, mn), 1, &FONT_S, mn, C_ICE);   /* (the mode: how many voices) */
+        int32_t mx = (int32_t)x - 6 - text_w(&FONT_S, mn);
+        if (!set.ahold || mx >= hold_end) cv_text(mx, 1, &FONT_S, mn, C_ICE);   /* (the mode: how many voices) */
         for (k = 0; k < 4u; k++)
             for (i = 0; i < eng.quota[ORD[k]] && x < 236u; i++, x += 12u) {
                 char c[2] = {L[ORD[k]], 0};

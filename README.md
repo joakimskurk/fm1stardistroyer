@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="https://joakimskurk.github.io/fm1stardistroyer/"><b>The page: hear it, play it in the browser, and install it →</b></a>
-  <br><a href="docs/video/stardistroyer.mp4">A minute of it, as a video</a>
+  <br><a href="docs/video/stardistroyer.mp4">SINGULARITY played by hand, as a video</a>
 </p>
 
 <p align="center">

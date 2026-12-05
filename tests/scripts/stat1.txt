@@ -1,0 +1,9 @@
+# STAT1 (2026-12-05, the video of SINGULARITY played by hand): LFO (5) three times: RADAR, off. At 3000 the status
+# line drawn with HOLD (POLY, DUO, 120 BPM, OCT-2) and without. K1 (2) turned at 4500: the message RADAR OFF: EDIT
+# TURNS IT ON; EDIT (6) at 4800 turns RADAR on, and the message goes with it. Checked by tests/app_stat_test.c.
+1700 btn 5
+1800 btn 5
+1900 btn 5
+4500 enc 2 1
+4800 btn 6
+5200 end

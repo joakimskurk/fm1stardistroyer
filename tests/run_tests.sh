@@ -58,6 +58,8 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "RADAR off: the hint over its picture holds still (no flicker)" "$OUT/app_flick_test" "$OUT/app_flick_test" tests/scripts/flick1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_keepask_test" tests/app_keepask_test.c
 run "REC on ARP: KEEP into an empty track, else asked which" "$OUT/app_keepask_test" "$OUT/app_keepask_test" tests/scripts/keep1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_stat_test" tests/app_stat_test.c
+run "the status line: HOLD and the mode apart; a greyed knob's message goes with its why" "$OUT/app_stat_test" "$OUT/app_stat_test" tests/scripts/stat1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_tail_test" tests/app_tail_test.c
 run "ORBIT's LOOP and FREEZE pitch: packed, old songs, the engine" "$OUT/app_tail_test" "$OUT/app_tail_test" tests/scripts/ot1.txt
 $CC -DDINGHY_HOST -DSD_DRUMS=1 -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_drum_test" tests/app_drum_test.c   # (the drums' code kept: SD_DRUMS=1)

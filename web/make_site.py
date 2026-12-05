@@ -51,7 +51,7 @@ PLAYER = {ROOT / "build" / "web" / "stardistroyer.wasm": "stardistroyer.wasm", H
           HERE / "app" / "player.js": "player.js", HERE / "app" / "player.css": "player.css",
           ROOT / "assets" / "fonts" / "Orbitron-VariableFont_wght.ttf": "orbitron.ttf",
           ROOT / "assets" / "fonts" / "Orbitron-OFL.txt": "orbitron-OFL.txt"}
-VIDEO = {ROOT / "docs" / "video" / "stardistroyer.mp4": "stardistroyer.mp4",   # a minute of it (tools/video/), also
+VIDEO = {ROOT / "docs" / "video" / "stardistroyer.mp4": "stardistroyer.mp4",   # SINGULARITY by hand (tools/video/), also
          ROOT / "docs" / "video" / "poster.jpg": "poster.jpg"}                    # fmhub.json's "video"
 CONSOLE = ("index.html", "console.js", "console.css", "frame.js")   # (web/console/, as they are; stamped below)
 SCREENS = ("splash", "nav", "macros", "reactor", "distroy", "space", "env", "filter", "lfo", "mod", "seq", "radar", "orbit",
