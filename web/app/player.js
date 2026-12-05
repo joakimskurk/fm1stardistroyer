@@ -218,14 +218,15 @@ if (ship) {
     });
   }
 
-  // ---- the computer's keyboard, while the panel is on screen and the player runs (or always, when the page plays
-  // it with its own keys: data-keys="page", as the lab does)
-  let inView = ship.dataset.keys === 'page';
-  if (!inView) new IntersectionObserver((es) => { inView = es[0].isIntersecting; }, { threshold: 0.25 }).observe(ship);
+  // ---- the computer's keyboard, while the player runs and its page is open: wherever the page is scrolled (reading
+  // "Getting started" below it, the console above it), not on another of the page's tabs (or always, when the page
+  // plays it with its own keys: data-keys="page", as the lab does). 2026-12-05: it had wanted the panel on screen,
+  // and the keys went dead where a player reads or watches.
+  const keysHere = () => ship.dataset.keys === 'page' || ship.getClientRects().length > 0;
   const heldCodes = new Set();
   const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   document.addEventListener('keydown', (e) => {
-    if (!running || !inView || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+    if (!running || e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || !keysHere()) return;
     const k = KEYMAP[e.code], b = KEYBTN[e.code];
     if (k === undefined && b === undefined) return;
     if (e.code === 'Space' && e.target.closest && e.target.closest('button, .knob, a')) return;   // (its own press)

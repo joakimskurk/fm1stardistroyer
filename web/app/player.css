@@ -92,18 +92,18 @@
              background: conic-gradient(from 225deg, rgba(235, 28, 28, .85) calc(var(--v) * 270deg), rgba(84, 104, 116, .22) 0 270deg, transparent 0);
              -webkit-mask: radial-gradient(closest-side, transparent 77%, #000 78% 82%, transparent 83%);
              mask: radial-gradient(closest-side, transparent 77%, #000 78% 82%, transparent 83%); }
-/* the buttons: chamfered caps, an LED window each (lit: the firmware's LED; dim: its glow) */
+/* the buttons: straight-cornered caps, an LED window each (lit: the firmware's LED; dim: its glow). No chamfer: at
+   some widths HOME, SAVE and PLAY fill the cap, and a slanted corner cut their first letter (2026-12-05) */
 .octs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1cqw; margin: 2.4cqw 0 0; }
 .br { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8cqw; margin: 0 0 1.1cqw; }
 .bc { display: grid; justify-items: center; gap: .55cqw; }
-.btn { --cut: .9cqw; position: relative; width: 4.5cqw; height: 4.5cqw; padding: 0; border: 0; cursor: pointer;
+.btn { position: relative; width: 4.5cqw; height: 4.5cqw; padding: 0; border: 0; cursor: pointer;
        touch-action: none; color: var(--ice); background: linear-gradient(#1b2530, #10171e);
-       clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
        box-shadow: inset 0 1px 0 rgba(205, 230, 240, .14), inset 0 0 0 1px #2a3642, inset 0 -.3cqw 0 rgba(0, 0, 0, .55);
        transition: transform .05s, background .05s; }
 .wide .btn { width: 100%; height: 3.6cqw; }
-.btn span { position: absolute; left: 0; right: 0; bottom: 18%; font: 700 max(7.5px, .95cqw)/1 "Orbitron", var(--mono);
-            letter-spacing: .08em; }
+.btn span { position: absolute; left: 0; right: 0; bottom: 18%; font: 700 max(7px, .95cqw)/1 "Orbitron", var(--mono);
+            letter-spacing: .08em; text-indent: .08em; white-space: nowrap; }
 .btn i { position: absolute; left: 24%; right: 24%; top: 17%; height: max(2px, .36cqw); border-radius: 1px;
          background: var(--off); box-shadow: inset 0 0 0 1px #2a3642; }
 .wide .btn i { left: 38%; right: 38%; }
@@ -201,7 +201,7 @@
   .octs { gap: 3cqw; margin-top: 4cqw; }
   .wide .btn { height: 9cqw; }
   .br { gap: 2cqw; margin-bottom: 3cqw; }
-  .btn { --cut: 2.2cqw; width: 13cqw; height: 12cqw; }
+  .btn { width: 13cqw; height: 12cqw; }
   .btn span { font-size: 2.4cqw; }
   .btn i { height: .9cqw; }
   .bed { height: 30cqw; margin: 2cqw 3cqw 0; }
