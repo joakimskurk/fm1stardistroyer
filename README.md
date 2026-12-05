@@ -574,6 +574,13 @@ the keys). The CPU is on SETUP.
 | **MIDI out** | USB: the keys' notes, and while no clock comes in, a clock, START and STOP (the FM-1's TEMPO and PLAY) |
 | **MASTER** | the volume |
 
+**Watch the CPU.** Everything can run at once: four voices, both tracks, the arp, ORBIT, RADAR, the looper and every
+engine, and with all of it on, a big patch can reach the FM-1's limit. From 90 % the top line shows the CPU in red
+where the patch number is, blinking from 100 %. Over it, a voice is let go first, then the sound skips a little (a
+click) and the screen says **CPU FULL: TURN AN ENGINE OFF**; it never freezes. To make room, turn an engine off:
+REACTOR, DISTROY, TIME or SPACE (EDIT on its page, or GLO + its key on HOME). SETUP shows the load on both cores and
+the worst since the start.
+
 The whole map is at the top of [`firmware/src/stardistroyer.c`](firmware/src/stardistroyer.c).
 
 ## <img src="docs/readme/slash.png" height="14" alt=""> The patches
@@ -687,10 +694,10 @@ they follow what plays and that the sound is the same sample for sample with the
 
 ## <img src="docs/readme/slash.png" height="14" alt=""> Install
 
-The beta is on [GitHub](https://github.com/joakimskurk/fm1stardistroyer/releases/tag/v0.4-beta): `stardistroyer-0.4-beta.fwsc`, the FM-1's (the SMK-37's are
+The beta is on [GitHub](https://github.com/joakimskurk/fm1stardistroyer/releases): the newest release's `.fwsc`, the FM-1's (the SMK-37's are
 not released: not yet tried on one; build them yourself, below). [The page](https://joakimskurk.github.io/fm1stardistroyer/) installs the newest release
-from the browser (Chrome or Edge, over USB MIDI); or build the package yourself (below) and install it with
-`tools/fm1_install.py`. Either way, installing it is on you.
+from the browser (Chrome or Edge, over USB MIDI), and so does [its card on the FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/stardistroyer/); or build
+the package yourself (below) and install it with `tools/fm1_install.py`. Either way, installing it is on you.
 
 1. **Back up your FM-1's flash first**, with M-Flasher or MvaveFM1Unbricker. Star Distroyer saves where the Felucca
    family keeps its data (settings at 0xFC000, patches and patterns from 0x97000). It reads only its own saves, and
@@ -705,7 +712,7 @@ from the browser (Chrome or Edge, over USB MIDI); or build the package yourself 
    Or with [M-Flasher](https://github.com/jvitkauskas/m-flasher) (Windows, macOS, Linux): it puts the FM-1 in its USB
    download mode, saves the whole flash, then installs the `.fwsc` (*Install firmware*), the boot area kept
    ([its guide](https://github.com/jvitkauskas/m-flasher/blob/main/docs/usage.md)).
-3. **The way back:** install any firmware from the FM-1 Firmware Hub, or hold **OCT−** while switching on for the USB
+3. **The way back:** install any firmware from the [FM-1 Firmware Hub](https://thefirmwarehub.com/), or hold **OCT−** while switching on for the USB
    rescue. If even that does not start, the FM-1's own boot ROM still updates over USB
    ([FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter)).
 
