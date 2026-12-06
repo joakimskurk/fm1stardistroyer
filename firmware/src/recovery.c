@@ -3,6 +3,9 @@
  * startup, RAM flash driver and USB stack are still required. TIMER5, audio,
  * settings, samples, projects, editor and normal UI are never started here. */
 static uint32_t recovery_last, recovery_fraction, recovery_usb_last;
+enum { RW_STARTS = 1, RW_KEY1, RW_KEY2 };
+static uint8_t recovery_why;                    /* why it started (fm1_cstart): two starts ended early, or OCT- at the
+                                                   first or the second look */
 
 static void recovery_poll(void)
 {
@@ -61,6 +64,54 @@ static int recovery_key(uint32_t *rec)
     return bootguard_manual(fm1_in.buttons);
 }
 
+/* The rescue's screen says why it started (2026-12-06: a user's FM-1 went there after installs over another firmware,
+ * and nothing said why; a photo of it is the report). Each earlier start: how far it came (platform.c's BS_*), then
+ * what ended it, the next start's reset cause (fm1_sys.h's P3_RST_SRC bits, in hex too) */
+static char *rw_put(char *d, const char *s)
+{
+    while (*s) *d++ = *s++;
+    *d = 0;
+    return d;
+}
+static const char *rw_reset(uint32_t p3)
+{
+    return p3 & 4u ? "WATCHDOG" : p3 & 0x40u ? "RESTART" : p3 & 0x10u ? "POWER KEY" : p3 & 2u ? "LOW POWER" :
+           p3 & 0x20u ? "LOW 1.2 V" : p3 & 8u ? "VCM" : p3 & 1u ? "POWER ON" : "?";
+}
+static void rw_start(uint32_t y, const char *who, uint32_t k)   /* the start k back (1: the last) */
+{
+    static const char *const ST[8] = {"", "START", "SCREEN", "CORE 2", "AUDIO", "USB", "APP", "RUNNING"};
+    char b[40], *d = b;
+    uint32_t st = boot_trail.hist >> (10u * k) & 7u, p3 = boot_trail.hist >> (10u * (k - 1u) + 3u) & 0x7Fu;
+    if (boot_trail.magic != BOOT_TRAIL_MAGIC || !st) return;
+    d = rw_put(d, who);
+    d = rw_put(d, ST[st]);
+    d = rw_put(d, " > ");
+    d = rw_put(d, rw_reset(p3));
+    *d++ = ' ';
+    *d++ = "0123456789ABCDEF"[p3 >> 4];
+    *d++ = "0123456789ABCDEF"[p3 & 15u];
+    *d = 0;
+    draw_text_box(0, y, 240, &FONT_S, b, RGB(150, 150, 150), 1);
+}
+static void rw_draw(void)
+{
+    char b[24], *d = b;
+    uint32_t i;
+    draw_text_box(0, 148, 240, &FONT_S, recovery_why == RW_STARTS ? "WHY: 2 STARTS ENDED < 30 S" :
+                  recovery_why == RW_KEY2 ? "WHY: OCT- HELD (LOOK 2)" : recovery_why == RW_KEY1 ?
+                  "WHY: OCT- HELD (LOOK 1)" : "WHY: ?", C_WHITE, 1);
+    rw_start(172, "LAST: ", 1u);
+    rw_start(192, "BEFORE: ", 2u);
+    if ((boot_trail.hist >> 3 & 0x40u) && fm1_crash.magic == FM1_CRASH_MAGIC) {   /* the last ended by a restart: the
+                                                   crash screen's, when a crash is kept */
+        d = rw_put(d, "CRASH PC ");
+        for (i = 0; i < 8u; i++) *d++ = "0123456789ABCDEF"[fm1_crash.pc >> (28u - 4u * i) & 15u];
+        *d = 0;
+        draw_text_box(0, 212, 240, &FONT_S, b, RGB(150, 150, 150), 1);
+    }
+}
+
 static void recovery_main(void)
 {
     recovery_active = 1;
@@ -75,11 +126,12 @@ static void recovery_main(void)
                                                 emulator reads an idle SPI as done) and the watchdog sent it to ROM */
     lcd_init();
     lcd_fill(0, 0, 240, 240, C_BLACK);
-    draw_text_box(0, 64, 240, &FONT_S, APP_NAME " USB RESCUE", C_WHITE, 1);
-    draw_text_box(0, 96, 240, &FONT_S, "CONNECT USB", C_WHITE, 1);
-    draw_text_box(0, 124, 240, &FONT_S,
+    draw_text_box(0, 36, 240, &FONT_S, APP_NAME " USB RESCUE", C_WHITE, 1);
+    draw_text_box(0, 64, 240, &FONT_S, "CONNECT USB", C_WHITE, 1);
+    draw_text_box(0, 84, 240, &FONT_S,
                   flash_ok ? "OPEN THE INSTALLER" : "UNKNOWN FLASH", C_WHITE, 1);
-    draw_text_box(0, 164, 240, &FONT_S, "AUDIO OFF", C_WHITE, 1);
+    draw_text_box(0, 104, 240, &FONT_S, "AUDIO OFF", C_WHITE, 1);
+    rw_draw();
     lcd_sync();
     usb_start();
     for (;;) recovery_step();

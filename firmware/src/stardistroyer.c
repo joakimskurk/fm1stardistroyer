@@ -225,8 +225,10 @@ static void sd_diag_service(void);
 #define LCD_IDLE app_idle                       /* while the screen's DMA runs: MIDI in (platform.c) */
 #if !defined(DINGHY_HOST) && !defined(DINGHY_WEB)
 static inline int midi_tick_due(void);
+static inline int midi_tick_now(void);
 static void midi_tick(void);
 #define APP_USB_TICK() do { if (midi_tick_due()) midi_tick(); } while (0)   /* (platform.c: the timer's USB poll) */
+#define APP_USB_TICK_NOW() midi_tick_now()     /* (platform.c, the poll nested in a render: a clock pulse due) */
 static inline void key_stamp(void);
 #define APP_KEY_TICK() key_stamp()              /* (platform.c: after each key scan, 10 kHz: REC's times) */
 #endif
@@ -483,6 +485,13 @@ static uint32_t sd_ticks(void) { return fm1_ticks(); }
  * where the engine already is (the steps had taken the press as it reached them: up to ~16 ms late, more for the
  * drums, a block ahead on the second core). In a browser: the frames its ring holds and the page's own latency */
 static volatile uint32_t aud_at;                /* the last audio interrupt's start (ticks) */
+#if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
+static volatile uint32_t aud_f0;
+#else
+static volatile uint32_t aud_f0 __attribute__((section(".pool"), aligned(4)));   /* its render's first frame
+                                                   (eng.frames; set after aud_at: a timer between the two sees the
+                                                   speaker a block back, never ahead; in the pool: RAM was full) */
+#endif
 #define REC_IN_FRAMES 88u                       /* (~2 ms: the key's two scan frames, the pass) */
 static uint32_t rec_ahead(void)
 {
@@ -690,6 +699,7 @@ SD_HOT static void app_audio(int32_t *out, uint32_t n)
 {
     uint32_t t0 = sd_ticks(), dt;
     aud_at = t0;                                /* (REC: where the speaker is, rec_ahead) */
+    aud_f0 = eng.frames;                        /* (and the MIDI clock out's, co_due) */
 #ifndef DINGHY_HOST
     if (aud_over_n >= 3u) {                     /* (out is silence: the platform cleared it) */
         aud_over_n = 2u;
@@ -7680,11 +7690,12 @@ static void sd_diag_service(void)
 }
 #endif
 /* MIDI out over USB: the keys' notes and the clock (the engine's clko_*: 24 a quarter while the FM-1 keeps the
- * tempo): a START before the pulse it came with, the pulses (after a stall at most 8), a STOP as PLAY stops
+ * tempo): a START before the pulse it came with, the pulses (after a stall at most 4), a STOP as PLAY stops
  * (2026-11-19, the user: no sync over USB; a computer follows now). Sent from the timer's USB poll (platform.c's
- * APP_USB_TICK, between two renders: 2026-11-28, from the main loop the pulses came 0 to 76 ms apart on the user's
- * FM-1 at 120 BPM, 21 due, and a drum machine following them could not; now as the render counts them, the block's
- * 5.8 ms at most). The main loop's notes go through mo_app to it, so one producer fills USB's ring. On the host and
+ * APP_USB_TICK: 2026-11-28, from the main loop the pulses came 0 to 76 ms apart on the user's FM-1 at 120 BPM, 21
+ * due, and a drum machine following them could not; then as the render counted them, on the blocks' 5.8 ms, and a
+ * computer took play and stop but not the tempo, 2026-12-06). Now each when the speaker plays its frame (co_due),
+ * the poll nested in a render too: 0.5 ms steps. The main loop's notes go through mo_app to it, so one producer fills USB's ring. On the host and
  * in the browser (no timer) the main loop calls it. SETUP's MIDI CLK OUT OFF: none, a STOP if it was playing */
 #define MO_APP 16u                              /* (the notes a pass sends: plenty; the pool is full) */
 #if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
@@ -7707,6 +7718,36 @@ static inline int midi_tick_due(void)
 {
     return ma_r != ma_w || eng.clko_n != co_n || eng.clko_starts != co_st || eng.seq_run != co_run;
 }
+/* Pulse k's time: when the speaker plays its sub-block's first frame (the engine's clko_at), ticks. The interrupt
+ * renders the half after the one playing, so at its start (aud_at) the speaker stands a half behind the render's
+ * first frame (as rec_ahead); 0.25 ms early, half the poll's step, so its error falls either side. Due: that time
+ * reached (on the host and in the browser: at once). The next pulse's time is kept (co_next), so the poll nested in a
+ * render looks only at the clock and runs midi_tick once a pulse (it ran it every poll at first: the flash cache's
+ * misses cost the render 4 points) */
+#if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
+static volatile uint32_t co_next;
+#else
+static volatile uint32_t co_next __attribute__((section(".pool"), aligned(4)));   /* (in the pool: RAM full) */
+#endif
+static uint32_t co_tick(uint32_t k)
+{
+    int32_t d = (int8_t)(uint8_t)(eng.clko_at[k & 3u] - (aud_f0 - HALF_FRAMES) / SD_SUB);   /* (sub-blocks after the
+                                                   speaker's at aud_at) */
+    return aud_at + (uint32_t)((d * (int32_t)SD_SUB - 11) * (int32_t)(SD_TICKS_PER_US * 10000u) / 441);
+}
+static inline int co_due(uint32_t k)
+{
+#if defined(DINGHY_HOST)
+    (void)k;
+    return 1;
+#else
+    return (int32_t)(sd_ticks() - co_tick(k)) >= 0;
+#endif
+}
+static inline int midi_tick_now(void)
+{
+    return (eng.clko_n != co_n || eng.clko_starts != co_st) && (int32_t)(sd_ticks() - co_next) >= 0;
+}
 static void midi_tick(void)
 {
     uint32_t n, st, n0;
@@ -7722,21 +7763,31 @@ static void midi_tick(void)
         co_n = n; co_st = st; co_run = eng.seq_run;
         return;
     }
-    if (st != co_st) {                          /* the pulses before it, START, then the one's pulse */
-        co_st = st;
-        if ((int32_t)(n0 - co_n) > 8) co_n = n0 - 8u;
-        while ((int32_t)(n0 - co_n) > 0) { midi_send(0xF8u, 0, 0); co_n++; }
-        midi_send(0xFAu, 0, 0);
-        co_beat_at = fm1_ms ? fm1_ms : 1u;      /* (the one: SETUP's MIDI lamp) */
+    if (st != co_st) {                          /* the pulses before it, START, then the one's pulse: each when the
+                                                   speaker plays it */
+        if ((int32_t)(n0 - co_n) > 4) co_n = n0 - 4u;   /* (clko_at holds 4) */
+        while ((int32_t)(n0 - co_n) > 0 && co_due(co_n)) {
+            midi_send(0xF8u, 0, 0);
+            co_n++;
+        }
+        if ((int32_t)(n0 - co_n) <= 0 && co_due(n0)) {
+            co_st = st;
+            midi_send(0xFAu, 0, 0);
+            co_beat_at = fm1_ms ? fm1_ms : 1u;  /* (the one: SETUP's MIDI lamp) */
+        }
     }
-    if ((int32_t)(n - co_n) > 8) co_n = n - 8u;
-    while ((int32_t)(n - co_n) > 0) {
-        midi_send(0xF8u, 0, 0);
-        co_n++;
-        if (co_n % 24u == 0u) co_beat_at = fm1_ms ? fm1_ms : 1u;
+    if (st == co_st) {                          /* (the pulses after the START wait for it) */
+        if ((int32_t)(n - co_n) > 4) co_n = n - 4u;
+        while ((int32_t)(n - co_n) > 0 && co_due(co_n)) {
+            midi_send(0xF8u, 0, 0);
+            co_n++;
+            if (co_n % 24u == 0u) co_beat_at = fm1_ms ? fm1_ms : 1u;
+        }
     }
     if (co_run && !eng.seq_run && !eng.clk_on) midi_send(0xFCu, 0, 0);
     co_run = eng.seq_run;
+    co_next = co_tick(co_n);                    /* (the next pulse's time, a START's too: it waits on its pulse;
+                                                   not counted yet, a stale time: the nested poll comes as it is) */
 }
 static void app_idle(void)
 {
@@ -8057,6 +8108,10 @@ static void app_main(void)
         int32_t oct = (int8_t)set.oct, e;
         uint32_t base = (uint32_t)((int32_t)KEY0 + 12 * oct);
         platform_poll();
+#if !defined(DINGHY_HOST)
+        if ((boot_trail.hist & 7u) != BS_RUNNING)
+            boot_stage(BS_RUNNING);             /* (the USB rescue's record of the starts: this one got to the loop) */
+#endif
 
 #if defined(DINGHY_HOST) || defined(DINGHY_WEB)
         key_stamp();                            /* (no timer: the pass's own time) */
@@ -8245,8 +8300,13 @@ static void app_main(void)
         last_run.magic = LAST_RUN_MAGIC; last_run.ms = fm1_ms; last_run.page = page;   /* (the last run's marks) */
         last_run.pc_n = 0;                      /* (a pass: not stuck) */
 #ifdef SD_FREEZE_TEST                           /* (a test build, DINGHY_DEFS=-DSD_FREEZE_TEST=6000: the main loop stands
-                                                   from that ms while the log is empty; the watchdog's restart logs it) */
-        if (fm1_ms > SD_FREEZE_TEST && !frz_n) { volatile uint32_t z = 0; LR_AT(77u); for (;;) z++; }
+                                                   from that ms while the log is empty; the watchdog's restart logs it.
+                                                   With -DSD_FREEZE_EVERY at every start: two, then the USB rescue and
+                                                   its screen's why, 2026-12-06) */
+#ifndef SD_FREEZE_EVERY
+#define SD_FREEZE_EVERY 0
+#endif
+        if (fm1_ms > SD_FREEZE_TEST && (!frz_n || SD_FREEZE_EVERY)) { volatile uint32_t z = 0; LR_AT(77u); for (;;) z++; }
 #endif
         last_run.st = eng.seq_run | seq_rec << 1 | (uint32_t)gl_latch << 2 | set.mode << 4 | seq_trk << 6 |
                       seq_layer << 8 | (uint32_t)seq_dub << 12 | (uint32_t)eng.arp_on << 13 | (uint32_t)lp_arm << 14;

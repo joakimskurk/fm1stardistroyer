@@ -1082,6 +1082,10 @@ typedef struct {
                                                    master's STARTs, while the FM-1 keeps the tempo (no clock in) */
     volatile uint32_t clko_n0;                  /* the pulses before the last START (those go out before it) */
     uint32_t clko_q8;                           /* the time since the last pulse (samples x 256) */
+    volatile uint8_t clko_at[4];                /* each pulse's sub-block (frames / SD_SUB, low 8 bits; pulse k at
+                                                   k & 3): the app sends it as the speaker plays it (2026-12-06: sent as the
+                                                   render counted them, they came 4 or 5 blocks apart, 23.2 or 29.2 ms
+                                                   at 106 BPM, and a computer could not take the tempo from them) */
     uint8_t clk_nb, clk_bi, clk_dev, clk_k;     /* beats in the mean, the next place; beats off it; pulses mod 6 */
     uint32_t clk_bn, clk_bf, clk_since;         /* pulses and frames since the beat's first; frames since the last */
     uint32_t clk_beats[SD_CLK_NB];              /* the last beats, frames */
@@ -3599,10 +3603,12 @@ SD_HOT SD_NOINLINE static void sd_seq_tick(SdEngine *e)            /* once a sub
                                                    no sync over USB): a pulse each 16th / 6; the master's START a
                                                    START (the app sends it first) and its pulse at once, the one */
         uint32_t pl = e->seq_len_q8 / 6u;
-        if (e->seq_started) { e->clko_q8 = 0; e->clko_n0 = e->clko_n; e->clko_starts++; e->clko_n++; }
-        else {
+        if (e->seq_started) {
+            e->clko_q8 = 0; e->clko_at[e->clko_n & 3u] = (uint8_t)(e->frames / SD_SUB);   /* (its frame before it counts) */
+            e->clko_n0 = e->clko_n; e->clko_starts++; e->clko_n++;
+        } else {
             e->clko_q8 += e->clk_adv;
-            while (pl && e->clko_q8 >= pl) { e->clko_q8 -= pl; e->clko_n++; }
+            while (pl && e->clko_q8 >= pl) { e->clko_q8 -= pl; e->clko_at[e->clko_n & 3u] = (uint8_t)(e->frames / SD_SUB); e->clko_n++; }
         }
     } else {
         e->clko_q8 = 0;

@@ -99,6 +99,16 @@ static void fm1_led_key_glow(uint32_t id, int on)   /* as fm1_led_key, the dim l
 #endif
 
 bootguard_t bootguard __attribute__((section(".noinit")));
+/* What the last starts did, for the USB rescue's screen (2026-12-06: a user's FM-1 went there after installs over
+ * another firmware, and nothing said why). Kept through restarts as the boot guard is, and through the FM-1's own
+ * off and on, which keeps the RAM too: each start's reset cause (P3_RST_SRC, fm1_sys.h's 7 bits) and how far it
+ * came (BS_*), 10 bits a start, the newest lowest, three starts. 8 bytes: what NOINIT had left */
+#define BOOT_TRAIL_MAGIC 0x31525442u            /* "BTR1" */
+typedef struct { uint32_t magic, hist; } boot_trail_t;
+enum { BS_START = 1, BS_SCREEN, BS_CORES, BS_AUDIO, BS_USB, BS_APP, BS_RUNNING };   /* (RUNNING: the app's own
+                                                   loop says so, past its start and splash) */
+boot_trail_t boot_trail __attribute__((section(".noinit")));
+static void boot_stage(uint32_t s) { boot_trail.hist = (boot_trail.hist & ~7u) | s; }
 static volatile uint32_t fm1_ms;                /* milliseconds since power-on (TIMER5) */
 
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
@@ -276,7 +286,8 @@ static void midi_send(uint32_t st, uint32_t d1, uint32_t d2)   /* USB out, from 
 }
 
 /* ---- the timer: 10 kHz key scan, milliseconds, USB at 2 kHz. It outranks the audio ISR; nested in a
- * render it only scans, counts and feeds the USB audio stream (as sloopDX main.c) */
+ * render it only scans, counts, feeds the USB audio stream (as sloopDX main.c) and sends the MIDI the app says is due
+ * (APP_USB_TICK_NOW: the clock as the speaker plays it; the rest of USB waits for the render's end) */
 static volatile uint8_t in_audio;
 static uint32_t fm1_clk[8];                     /* the clock at the boot: measured (MHz x 10), its registers
                                                    (hal/fm1_sys.h's fm1_clock_read; the diagnosis sends them) */
@@ -326,8 +337,17 @@ void fm1_timer5_irq(void)
     return;
 #endif
     if (in_audio) {
-        if (usb_due)
+        if (usb_due) {
             UAC_ONLY(uac_service());
+#ifdef APP_USB_TICK_NOW
+            if (usb.up && usb.config && APP_USB_TICK_NOW()) {   /* the app's MIDI due now (its clock), sent now
+                                                   (Star Distroyer, 2026-12-06: the clock waited for the render's
+                                                   end, on the blocks) */
+                APP_USB_TICK();
+                ep1_tx();
+            }
+#endif
+        }
         return;
     }
     if (owed & 1u) {
@@ -486,6 +506,11 @@ void fm1_cstart(void)
     fm1_reset_reason();
     p3 = fm1_boot.p3_rst;
     fm1_wdt_arm(0x0D);
+    if (boot_trail.magic != BOOT_TRAIL_MAGIC) {
+        boot_trail.magic = BOOT_TRAIL_MAGIC;
+        boot_trail.hist = 0;
+    }
+    boot_trail.hist = (boot_trail.hist << 10 | (p3 & 0x7Fu) << 3 | BS_START) & 0x3FFFFFFFu;   /* (this start) */
     if ((p3 & 1u) && !(p3 & (4u | 0x40u)))
         bootguard_clear(&bootguard);
     boot_mode = bootguard_begin(&bootguard);
@@ -499,8 +524,12 @@ void fm1_cstart(void)
     fm1_mailbox_clear();
     fm1_guard_enable(FM1_GUARD_STACK | FM1_GUARD_WRITE | FM1_GUARD_BUS | FM1_GUARD_PC);
     fm1_boot.p3_rst = (uint8_t)p3;
-    if (boot_mode == BOOT_RECOVERY || recovery_key(recovery_seen))
-        recovery_main();                        /* OCT- at power-on: the USB rescue */
+    if (boot_mode == BOOT_RECOVERY)
+        recovery_why = RW_STARTS;               /* (two starts in a row ended early: the boot guard) */
+    else if (recovery_key(recovery_seen))
+        recovery_why = RW_KEY1;                 /* OCT- at power-on */
+    if (recovery_why)
+        recovery_main();                        /* the USB rescue */
 #if BOARD_SMK37
     smk_jedec = FL_FAR(fl_jedec_ram)();         /* (the panel check shows it: units may carry another part) */
     flash_ok = FL_JEDEC_OK(smk_jedec);
@@ -510,17 +539,21 @@ void fm1_cstart(void)
     ota_boot_cleanup();
     lcd_init();
     lcd_fill(0, 0, 240, 240, C_BLACK);
+    boot_stage(BS_SCREEN);
     fm1_input_init();
     fm1_adc_init();
-    if (recovery_key(recovery_seen + 4))        /* OCT- held: a second look, with the LCD and the inputs as they play
+    if (recovery_key(recovery_seen + 4)) {      /* OCT- held: a second look, with the LCD and the inputs as they play
                                                    (2026-11-25, a user's FM-1 started as ever with OCT- held at
                                                    power-on); before the second core, the audio and USB */
+        recovery_why = RW_KEY2;
         recovery_main();
+    }
 #if BOARD_SMK37
     smk_trim_read();                            /* (after fm1_input_init: it sets the defaults first) */
     smk_owner_check();
 #endif
     fm1_clock_read(fm1_clk);                    /* (before the second core and the audio: nothing else runs) */
+    boot_stage(BS_CORES);
 #if FM1_CPU1
     fm1_supply_was = fm1_supply_now = fm1_supply_read();
     if (APP_CORES() < 2) {                      /* (the app's choice, one: the supplies as they are, none started) */
@@ -542,7 +575,9 @@ void fm1_cstart(void)
         }
     }
 #endif
+    boot_stage(BS_AUDIO);
     fm1_audio_init(abuf, HALF_WORDS, isr_alnk0, 3);   /* (abuf is zero: .bss) */
+    boot_stage(BS_USB);
     usb_start();
 #if FELUCCA_UART
     uart_midi_init();                           /* before TIMER5: PORTH read-modify-write */
@@ -550,6 +585,7 @@ void fm1_cstart(void)
     fm1_timer5_start(isr_timer5, 4);
     fm1_guard_lock_top();
     fm1_irq_enable_all();
+    boot_stage(BS_APP);
     app_main();
     for (;;)
         platform_poll();

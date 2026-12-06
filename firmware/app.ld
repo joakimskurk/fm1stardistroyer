@@ -24,7 +24,7 @@ SECTIONS
               *fm1_isr.o(.text*) *(.text.fm1_alnk0_irq) *(.text.fm1_timer5_irq) *(.text.fm1__frame) *(.text.fm1__keys)
               *(.text.fm1__sr_word) *(.text.fm1__led_lines) *(.text.fm1__p33_xfer) *(.text.fm1__p33_op) *(.text.uac_service)
               *(.text.sie_rd) *(.text.sie_wr) *(.text.e0_chunk) *(.text.e0_send) *(.text.fm1_cpu1_run)
-              *(.text.uac_render_start) *(.text.uac_tap) *(.text.uac_tap48) *(.text.uac_packet)
+              *(.text.uac_render_start) *(.text.uac_tap) *(.text.uac_tap48) *(.text.uac_packet) *(.text.ep1_tx) *(.text.midi_tick)
               _sd_hot_end = .; . = _sd_hot + 0xC800; *(.rodata) *(.rodata.cst*) . = ALIGN(4); *(.rodata*) . = ALIGN(4); *(.text*)
               . = ALIGN(4); _etext = .; } > XIP
                                                 /* (memcpy and memset first: the RAM code calls them directly, and a

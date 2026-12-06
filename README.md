@@ -847,7 +847,9 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     FM-1s (the FM-1/M-VAVE logo under the screen) are no longer washed out, without reds, or blank; the first units
     look as before.
   - `firmware/src/platform.c`: the timer's USB poll lets the app send its MIDI first (`APP_USB_TICK`, 2026-11-28: the
-    clock in time, the notes through one producer); with `DINGHY_WEB`, the browser's FM-1 (`web/app/web_host.c`) in place of `tests/host.c`;
+    clock in time, the notes through one producer), and nested in a render, when the app says a clock pulse is due
+    (`APP_USB_TICK_NOW`), sends it and the MIDI endpoint at once (2026-12-06: as the speaker plays it, not at the
+    render's end); with `DINGHY_WEB`, the browser's FM-1 (`web/app/web_host.c`) in place of `tests/host.c`;
     the crash screen shows the whole record for 20 s (the guards' causes, SP, the last branches, the second core's
     own), not only the vector, PC and RETS for 8 s; that second core's record is also kept through the restart
     (`fm1_c1_last`, `.noinit`), and `platform_poll` lets the app see a SysEx first (`APP_SYSEX_HOOK`: the
@@ -857,7 +859,11 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     the inputs are set up as they play, before the second core, the audio and USB; `firmware/src/recovery.c`'s
     `recovery_key` keeps what each look read (`recovery_seen`) for the diagnosis below. `recovery_main` first
     finishes the screen's last transfer (`lcd_sync`): after the second look it found one pending, its SPI reset
-    cleared the flag, and the panel's first command waited for it until the watchdog sent the FM-1 to ROM.
+    cleared the flag, and the panel's first command waited for it until the watchdog sent the FM-1 to ROM. The
+    rescue's screen says why it started (2026-12-06): OCT- at the first or the second look, or two starts in a row that
+    ended within 30 s, each with how far it came (the screen, the second core, the audio, USB, the app, its loop) and
+    what ended it (the next start's reset cause: the watchdog, a restart, the power key), and a crash's PC; each start
+    leaves that in `boot_trail` (`.noinit`, 8 bytes), which the FM-1 keeps through restarts and its own off and on.
   - `firmware/hal/fm1_sys.h`: `fm1_supply_stock`, the core supplies (VDC14 and SYSVDD, P3_ANA_CON6 and CON9) raised
     to M-VAVE's own (V15: 7 and 15, 1.60 and 1.38 V, as found by fc79 in the stock firmware,
     [charlesvestal/fm1-x0x#21](https://github.com/charlesvestal/fm1-x0x/issues/21)), VDC14 first, a level each
