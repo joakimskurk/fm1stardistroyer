@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The bowed-string match (the user, 2026-11-05: "can we get as close as possible to these scales with our
- * instrument? One and the same instrument"): the two scales of the user's recordings played with one patch.
+/* The bowed-string match: two recorded scales, a cello's and a violin's, as close as one patch can get to both.
  *
  *   sd_strings piece OUT.wav [PARAMS]   a short duo with the patch: an original cantabile in D minor, 66 BPM, eight
  *                                       bars (~32 s): a melody and a bass line, two engines, as two cellists

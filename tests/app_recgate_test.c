@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
 /* The app on the host with tests/scripts/recg.txt: REC while it plays writes each note's GATE from how long its key was
- * held (2026-11-22, the user): C4 held 60 ms of a 125 ms step, its GATE about half; D4 held 280 ms, its TIEs and the
+ * held: C4 held 60 ms of a 125 ms step, its GATE about half; D4 held 280 ms, its TIEs and the
  * last one's GATE together about 2.24 steps (as long as it was held). 2026-11-28: a key let go in the pass the next
  * goes down keeps its own GATE; legato (the next down while it is held) its last GATE 100. Run by tests/run_tests.sh */
 #include <unistd.h>

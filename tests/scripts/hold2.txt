@@ -1,4 +1,4 @@
-# HOLD2 (2026-11-26, the user: "MONO the default"): hold1.txt's playing with SEQ's REC left at MONO (TOOLS' K4):
+# HOLD2 (MONO the default): hold1.txt's playing with SEQ's REC left at MONO (TOOLS' K4):
 # one note a step, a line: no HOLD and no chord anywhere (a key while others are held the next note, legato).
 # tests/app_hold_test.c checks the steps (set.rec_poly 0).
 1800 btn 3

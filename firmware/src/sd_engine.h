@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Star Distroyer's sound engine (Sound Plan v0.1). No platform calls: the firmware (stardistroyer.c) and the host
+/* Star Distroyer's sound engine (Sound Plan). No platform calls: the firmware (stardistroyer.c) and the host
  * tools (tools/sd_render.c, tests/sd_test.c) include the same file.
  *
  * Every interrupt's 256 frames are rendered as sub-blocks of SD_SUB (32) frames. At the start of a sub-block the
@@ -123,10 +123,10 @@
 #define SD_FS 44100u
 #define SD_SUB 32u                              /* frames per sub-block = the control period (1378 Hz) */
 #ifndef SD_DRUMS
-#define SD_DRUMS 0                              /* the drums (2026-11-23, the user: "added for fun, they must not tip the
-                                                   load over: keep the code, out of the next iteration"; on the FM-1 they
-                                                   took ~16 points of the first core, the emulator saw 0.4): 0 none play
-                                                   and no page shows them; 1 (a test build, -DSD_DRUMS=1) all as before */
+#define SD_DRUMS 0                              /* the drums (an extra that must not tip the load over, their code kept;
+                                                   on the FM-1 they took ~16 points of the first core, the emulator saw
+                                                   0.4): 0 none play and no page shows them; 1 (a test build,
+                                                   -DSD_DRUMS=1) all as before */
 #endif
 #define SD_LIM_D 64u                            /* the output limiter's look-ahead: two sub-blocks */
 #define SD_LIM_T 27853                          /* its ceiling: 0.85 of full scale (where the shoulder starts) */
@@ -166,7 +166,7 @@
  * the app). From the flash it went through a 32 KB cache that both cores share, and the render's ~50 KB missed it a
  * line at a time, ~300 cycles each: the device read 90 to 100 % (2026-11-16). RAM and the flash are over 4 MB apart,
  * beyond a call's reach: a call across goes through a register (SD_FAR). On a computer both are nothing.
- * 2026-11-28 (the user near 100 % with every engine on, MOD to SPACE, DISTROY, FILTER and NAV, POLY): the control
+ * Near 100 % on the device with every engine on (MOD to SPACE, DISTROY, FILTER and NAV, POLY): the control
  * tick's sd_distroy_params, sd_reactor_params, sd_filter_params, sd_bank_params and sd_plan here too (4.2 KB):
  * their flash lines missed every sub-block; strict 96.6 -> 82.0 % on that patch, 76.4 -> 72.0 % on the gate's. ~1 KB
  * left; sd_mod_tick (4.5 KB), sd_space_params (7.4 KB) and sd_control_tick (3.1 KB) are next in misses */
@@ -181,10 +181,10 @@ static inline __attribute__((always_inline)) void *sd_far(void *p) { void *volat
 
 /* ---- the ceilings: soft, and counted in the tests
  * Every ceiling a signal can meet inside the engine is rounded, never cut (sd_soft: as it is to T, then toward T + S,
- * T + S - S^2 / (e + S): the slope 1 where it starts, never flat, never reached), so nothing anywhere clips hard
- * (2026-11-16, the user: "never clipping anywhere, even with everything on"). The shapers that are the sound (DISTROY's
- * types, WARP's squash, FOLD, the Reactor's filter saturation) stay as they are. Built with SD_CENSUS (tests/sd_test.c),
- * each ceiling counts its highest peak, how often T was passed and how often 4 S past it (deep): test_headroom */
+ * T + S - S^2 / (e + S): the slope 1 where it starts, never flat, never reached), so nothing anywhere clips hard,
+ * even with everything on. The shapers that are the sound (DISTROY's types, WARP's squash, FOLD, the Reactor's filter
+ * saturation) stay as they are. Built with SD_CENSUS (tests/sd_test.c), each ceiling counts its highest peak, how
+ * often T was passed and how often 4 S past it (deep): test_headroom */
 #ifdef SD_CENSUS
 #define SD_CK_N 11u
 static int64_t sd_ck_pk[SD_CK_N];
@@ -269,8 +269,7 @@ typedef struct {
 enum { SD_RM_BP6, SD_RM_BP12, SD_RM_VBP, SD_RM_KP, SD_RM_AP1, SD_RM_AP2, SD_RMODELS };
 enum { SD_RT_KEY = 1, SD_RT_HARM = 2 };          /* r_track's bits: follow the key; snap to its harmonics (R4) */
 #define SD_R_NSTC(p) ((uint32_t)(p)->r_track >> 4 & 7u)   /* r_track's bits 4..6: how many stages it uses, 1..5; 0 (every
-                                                   save before 2026-11-21) all six (the user: "choose the number of steps
-                                                   on REACTOR; I often make monosynths locked to one step") */
+                                                   save before 2026-11-21) all six (1: a sound locked to one stage) */
 #define SD_R_NST(p) (SD_R_NSTC(p) - 1u < 5u ? SD_R_NSTC(p) : 6u)
 #define SD_DL 2048u                             /* a Reactor delay line, samples: 21.5 Hz the lowest comb */
 /* each model's make-up, Q12: measured (tests/sd_test.c, test_reactor_makeup) on a saw through VOWEL's stage A at RES
@@ -329,13 +328,12 @@ enum { SD_PL_IN0, SD_PL_A1 = 4, SD_PL_D1 = 6, SD_PL_A2 = 8, SD_PL_D2 = 10, SD_PL
 enum { SD_FX_REACTOR = 1, SD_FX_DISTROY = 2, SD_FX_SPACE = 4, SD_FX_FILTER = 8, SD_FX_TIME = 16, SD_FX_SUB = 32 };   /* fx_off's
                                                    bits (SPACE: the reverb; TIME: the delay; SUB the sub oscillator) */
 enum { SD_SUB_A, SD_SUB_B, SD_SUB_ROOT, SD_SUB_KEYS, SD_SUB_ARP, SD_SUBS };   /* what SUB follows (KEYS and ARP since
-                                                   2026-11-25: A and B their tracks only, the user: "SUB on A lay under
-                                                   all I played on the keys") */
+                                                   2026-11-25: A and B their tracks only, not what the keys play) */
 #define SD_SUB_INC_MAX ((uint32_t)(4000ull * 4294967296ull / SD_FS))   /* SUB's highest fundamental, 4 kHz */
 
 /* C1: the modulation (Sound Plan §7.x; the spec's "one global matrix"): sources, destinations, a slot */
-#define SD_MODS 12                              /* slots a patch (8 till 2026-11-25, the user: "room for more mod
-                                                   banks? 12 is enough": the saved patches' slot holds 32 of 500 B) */
+#define SD_MODS 12                              /* slots a patch (8 till 2026-11-25: the saved patches' slot holds 32
+                                                   of 500 B) */
 enum { SD_MS_OFF, SD_MS_ENV1, SD_MS_ENV2, SD_MS_LFO1, SD_MS_LFO2, SD_MS_NAVX, SD_MS_NAVY, SD_MS_VEL, SD_MS_KEY,
        SD_MS_WHEEL, SD_MS_AFTER, SD_MS_RAND,
        /* the engines talking to each other: where the
@@ -347,13 +345,12 @@ enum { SD_MS_OFF, SD_MS_ENV1, SD_MS_ENV2, SD_MS_LFO1, SD_MS_LFO2, SD_MS_NAVX, SD
        SD_MS_TUR,                               /* RADAR: the shift register's 8 newest bits, a step on its clock */
        SD_MS_KICK, SD_MS_SNARE,                 /* the drums': the kick's and the snare's envelopes (a sidechain:
                                                    a negative AMOUNT ducks the DEST at each hit) */
-       SD_MS_SEQA, SD_MS_SEQB,                  /* (2026-11-23, the user: "SEQ A and B as MOD sources, e.g. to FREEZE
-                                                   PITCH; it must follow the pitch at 100 %"): the note the track plays,
-                                                   from its key's root, +-24 semitones as -1..+1; to PITCH, FRZ PITCH
-                                                   and L-SPEED a semitone a semitone at 100 %, exactly (sd_mod_tick) */
-       SD_MS_TUR1,                              /* RADAR 1 (2026-11-23, the user's "RADAR 1-4"): the bit of RADAR's step
-                                                   now, 1 full and 0 none (~6 ms from one to the other: no click); and
-                                                   from it alone, RADAR 1's own DESTs (SD_TD_TRIG) */
+       SD_MS_SEQA, SD_MS_SEQB,                  /* the note the track plays, from its key's root, +-24 semitones as
+                                                   -1..+1; to PITCH, FRZ PITCH and L-SPEED a semitone a semitone at
+                                                   100 %, exactly (sd_mod_tick) */
+       SD_MS_TUR1,                              /* RADAR 1: the bit of RADAR's step now, 1 full and 0 none (~6 ms from
+                                                   one to the other: no click); and from it alone, RADAR 1's own DESTs
+                                                   (SD_TD_TRIG) */
        SD_MSRCS };
 enum { SD_MD_OFF, SD_MD_PITCH, SD_MD_XM, SD_MD_WARP, SD_MD_FOLD, SD_MD_DT, SD_MD_X, SD_MD_Y, SD_MD_WIDTH,
        SD_MD_RPOS, SD_MD_RFREQ, SD_MD_RRES, SD_MD_RDRIVE, SD_MD_RMIX, SD_MD_DGAIN, SD_MD_DBIAS, SD_MD_DFB,
@@ -381,16 +378,14 @@ enum { SD_MD_OFF, SD_MD_PITCH, SD_MD_XM, SD_MD_WARP, SD_MD_FOLD, SD_MD_DT, SD_MD
        SD_MD_VOL,
        /* the fourth drum's TUNE (2026-11-20: RADAR plays it, +-24 semitones at 100 %, whole ones, as at each hit) */
        SD_MD_PTUNE,
-       /* the frozen tail's PITCH (2026-11-23, the user: "I can't find FREEZE's PITCH in MOD"): +-24 semitones at 100 %,
-          whole ones, on SPACE's PITCH and ORBIT's step */
+       /* the frozen tail's PITCH: +-24 semitones at 100 %, whole ones, on SPACE's PITCH and ORBIT's step */
        SD_MD_SPITCH,
-       /* 2026-11-25 (the user: "everything a modular synth nerd would modulate: every point patchable"): SPACE's
-          FREEZE (a gate: held while the sum is over half, beside the player's), the frozen tail's level (FRZ LVL: down
-          to 0 at -100 %, never above, as VOLUME) and SHIMMER; the looper's L-LEVEL, FILTER, R-SEND and D-SEND (the
-          player's knobs, moved); REACTOR's LOW; DISTROY's bands' LEVEL, PAN and ALT each, DYNAMIC and BODY all four;
-          the filter's KEY; SUB's LEVEL and SHAPE; RADAR's SEARCH and OFFSET; HOME's six macros; ARP's GATE; and each
-          slot's AMOUNT (AMT n: a slot's AMOUNT moved by others, its whole range at a full source at 100 %: a VCA on
-          the cable) */
+       /* every point patchable: SPACE's FREEZE (a gate: held while the sum is over half, beside the player's), the
+          frozen tail's level (FRZ LVL: down to 0 at -100 %, never above, as VOLUME) and SHIMMER; the looper's L-LEVEL,
+          FILTER, R-SEND and D-SEND (the player's knobs, moved); REACTOR's LOW; DISTROY's bands' LEVEL, PAN and ALT
+          each, DYNAMIC and BODY all four; the filter's KEY; SUB's LEVEL and SHAPE; RADAR's SEARCH and OFFSET; HOME's
+          six macros; ARP's GATE; and each slot's AMOUNT (AMT n: a slot's AMOUNT moved by others, its whole range at a
+          full source at 100 %: a VCA on the cable) */
        SD_MD_FREEZE, SD_MD_FRZLV, SD_MD_SHIM,
        SD_MD_LLVL, SD_MD_LFILT, SD_MD_LRSEND, SD_MD_LDSEND,
        SD_MD_RLOW,
@@ -401,7 +396,7 @@ enum { SD_MD_OFF, SD_MD_PITCH, SD_MD_XM, SD_MD_WARP, SD_MD_FOLD, SD_MD_DT, SD_MD
        SD_MD_MMUT, SD_MD_MMOVE, SD_MD_MBRK, SD_MD_MBODY, SD_MD_MAIR, SD_MD_MDRN,
        SD_MD_AGATE,
        SD_MD_AMT1,
-       /* 2026-11-26 (the user): TIME's and SPACE's LOW CUT, the looper's START (where in its recording the loop
+       /* TIME's and SPACE's LOW CUT, the looper's START (where in its recording the loop
           plays: RADAR on it chops). After the AMOUNTs, so a saved destination keeps its meaning */
        SD_MD_SDLOW = SD_MD_AMT1 + SD_MODS, SD_MD_SRLOW, SD_MD_LSTART,
        SD_MDSTS };                                                      /* (D HIGH: the top band's gain; D SPLIT: the upper crossover) */
@@ -445,7 +440,7 @@ enum { SD_LM_SYNC = 1, SD_LM_KEY = 2, SD_LM_ONE = 4 };   /* lfo_mode's bits: to 
 #define SD_CLK_NB 8u                            /* MIDI clock: its tempo, the mean of this many beats */
 static const uint8_t SD_LFO_DIV[SD_LFO_DIVS] = {1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64};
 enum { SD_M4_BODY, SD_M4_AIR, SD_M4_DROWN, SD_M4_CUTOFF, SD_M4S };   /* MACRO 4's kind (the spec's options A, B and
-                                                   DROWN; CUTOFF the user's, 2026-11-19) */
+                                                   DROWN, then CUTOFF) */
 
 typedef struct {
     SdBankPatch bank[SD_BANKS];
@@ -455,7 +450,7 @@ typedef struct {
     uint8_t e2_a, e2_d, e2_s, e2_r;             /* ENV2, the FM amount */
     uint16_t x, y, width;                       /* the nav (0 = left / bottom), the stereo width; 0..65535 */
     uint8_t course;                             /* COURSE: bits 0..1 off, from each note, round and round (SD_COURSE_*);
-                                                   bits 4..6 ROUND (2026-11-26, the user: "no tempo on it?"): 0 FREE,
+                                                   bits 4..6 ROUND (COURSE on the tempo): 0 FREE,
                                                    cell_ms as they are, else a round SD_ROUND_BEATS long at the tempo,
                                                    the legs in cell_ms's proportions. 0 in every save before: FREE */
     uint8_t fx_off;                             /* SD_FX_*: engines switched off (EDIT), their settings
@@ -483,8 +478,8 @@ typedef struct {
     uint16_t d_tame;                            /* TAME: 0 off, then a lowpass 15 kHz .. 1.2 kHz, resonant at the top */
     uint16_t d_mix;                             /* 0 = no DISTROY */
     uint8_t d_xover, tur_dst;                   /* SD_DX_CMP / SD_DX_LR4, | SD_DX_LAST: DISTROY after SPACE, last in
-                                                   the chain (2026-11-27, the user: the echoes and the reverb
-                                                   destroyed too; 0 in every save before: before TIME); RADAR's DEST
+                                                   the chain (the echoes and the reverb destroyed too; 0 in every
+                                                   save before: before TIME); RADAR's DEST
                                                    (below) */
     /* SPACE */
     uint16_t s_time, s_fb, s_dtone, s_dlevel;   /* 0..65535: TIME (free 1..1000 ms, or a division), FDBK, TONE, LEVEL */
@@ -512,36 +507,35 @@ typedef struct {
     int8_t mod_off[SD_MODS];                    /* each slot's OFFSET, -100..100 %: the source's middle moved, its
                                                    reach on that side kept (100: from the set value up only, -100
                                                    down only; 0 both ways, as before). Last, so an older save is this
-                                                   less them (the app reads it so). 2026-11-19, the user */
+                                                   less them (the app reads it so) */
     int8_t tur_off;                             /* RADAR's OFFSET, -100..100 %: its output's middle moved (as a MOD
                                                    slot's, for all it feeds), 0 as before. After the OFFSETs, so an
-                                                   older save is this less them (2026-11-21, the user) */
+                                                   older save is this less them */
     int8_t sub_oct;                             /* SUB's OCTAVE from its usual one, an octave under the note: -2..4 =
-                                                   -3..+3 octaves from the note (2026-11-21, the user: "choose the
-                                                   octave, +/- 3"); the spare byte it took was 0 in every save: -1, as
-                                                   before */
+                                                   -3..+3 octaves from the note; the spare byte it took was 0 in every
+                                                   save: -1, as before */
     int8_t trim;                                /* TRIM, the synth's level, half dB (SD_TRIM_LO .. HI): the patch's own
                                                    loudness (the factory's evened, 2026-11-21) */
     uint8_t lv;                                 /* bit 0: its levels are the make-ups' (2026-11-21); 0: from before, moved
                                                    onto them as it loads; bit 1: RES as before (its stage levels could
                                                    not take the make-up back) */
-    uint16_t sub_lvl;                           /* SUB (2026-11-21, the user: "a sub osc that follows A, B or the root,
-                                                   always an octave under"): its LEVEL, 0..65535 (0 off; at the top half
+    uint16_t sub_lvl;                           /* SUB (a sub oscillator that follows A, B or the root, an octave
+                                                   under by default): its LEVEL, 0..65535 (0 off; at the top half
                                                    full scale under a full note), the voice's own envelope on it */
     uint8_t sub_shape, sub_src;                 /* its SHAPE 0..100 % (SINE .. TRIANGLE); what it follows, SD_SUB_*. */
     uint8_t mac_air, mac_drown;                 /* AIR and DROWN, each its own knob on HOME's MORE beside BODY (mac[3])
                                                    (2026-11-23), 0..255 (a byte each: the pool holds 32 saved patches).
                                                    Last, so an older save is this less them */
-    uint8_t s_dlow;                             /* TIME's LOW CUT (2026-11-26, the user): 0 off, 1..255 a highpass in
-                                                   the echoes' loop, 20 Hz .. 2 kHz (sd_lowcut_f), each echo thinner */
+    uint8_t s_dlow;                             /* TIME's LOW CUT: 0 off, 1..255 a highpass in the echoes' loop,
+                                                   20 Hz .. 2 kHz (sd_lowcut_f), each echo thinner */
     int8_t s_rlow;                              /* SPACE's LOW CUT: the reverb's, 0 its 200 Hz as before, -128 .. 127 =
                                                    20 Hz .. 2 kHz. Last, so an older save is this less them (0: as it
                                                    played) */
 } SdPatch;
 /* RADAR (RADAR on the screen since 2026-11-16), a modulation source: a looping shift register on the tempo, its four fields in the patch's four spare
    bytes (so a patch saved before reads as RADAR off). DEST is a matrix destination (SD_MD_*), or NOTES: SEQ A's
-   notes moved in its scale as they play, the pattern itself never rewritten. 0: none. Since 2026-11-21 (the user:
-   "all of RADAR's DEST in the MOD tab") the app sends RADAR from a MOD slot only, its SOURCE RADAR; a slot of RADAR's
+   notes moved in its scale as they play, the pattern itself never rewritten. 0: none. Since 2026-11-21 (all of
+   RADAR's DESTs in the MOD tab) the app sends RADAR from a MOD slot only, its SOURCE RADAR; a slot of RADAR's
    may also go to NOTES, ACCENTS or ROLLS (these three codes in its DEST, the matrix passing them by). tur_dst and
    tur_amt stay as an older patch has them: the app moves them into a free slot as it loads (the same sum, so the same
    sound), the engine still plays them where no slot was free */
@@ -549,19 +543,19 @@ typedef struct {
 #define SD_TD_DACC 0x81u                        /* RADAR's DEST, the drums (2026-11-20): on a 1 (AMOUNT the chance), each
                                                    drum's hit there accented */
 #define SD_TD_DROLL 0x82u                       /* (or rolled, x2 at least) */
-/* RADAR 1's own DESTs (2026-11-23, the user's "RADAR 1-4": the bits sent more places, through MOD, no page of their
-   own), SD_TD_TRIG + SD_TG_*, from a slot whose SOURCE is RADAR 1 only (the matrix passes them by). Each at RADAR's
-   steps on a 1 (AMOUNT +) or on a 0 (AMOUNT -), AMOUNT how often (99: each): RESTART the held notes' three
-   envelopes (from where they are: no click); NEXT, the Reactor's stage clock a step (its own DIV too, if set); SEQ
-   A, SEQ B and ARP play only there (a step off it a rest); REPEAT the looper's slice of the step before (sd_lp_plan) */
+/* RADAR 1's own DESTs (its bits sent more places, through MOD, no page of their own), SD_TD_TRIG + SD_TG_*, from a
+   slot whose SOURCE is RADAR 1 only (the matrix passes them by). Each at RADAR's steps on a 1 (AMOUNT +) or on a 0
+   (AMOUNT -), AMOUNT how often (99: each): RESTART the held notes' three envelopes (from where they are: no click);
+   NEXT, the Reactor's stage clock a step (its own DIV too, if set); SEQ A, SEQ B and ARP play only there (a step off
+   it a rest); REPEAT the looper's slice of the step before (sd_lp_plan) */
 #define SD_TD_TRIG 0x83u
 enum { SD_TG_ENV, SD_TG_RNEXT, SD_TG_SEQA, SD_TG_SEQB, SD_TG_ARP, SD_TG_LREP, SD_TGS };
 #define SD_TUR_ON(p) ((p)->tur_set >> 7)
 #define SD_TUR_CHANGE(p) ((uint32_t)((p)->tur_set & 127u) > 100u ? 100u : (uint32_t)((p)->tur_set & 127u))   /* (K1's
                                                    place, SEARCH on the screen) */
 #define SD_TUR_FLIP(p) (SD_TUR_CHANGE(p) > 50u ? 100u - SD_TUR_CHANGE(p) : SD_TUR_CHANGE(p))   /* its chance a bit
-                                                   flips, % (2026-11-21, the user: "lock at both ends, just LOCK and
-                                                   LOCK"): 0 at both ends, a locked loop; 50 in the middle, the most */
+                                                   flips, %: 0 at both ends, a locked loop; 50 in the middle, the
+                                                   most */
 #define SD_TUR_LEN(p) (((p)->tur_ld & 31u) ? ((p)->tur_ld & 31u) < 2u ? 2u : ((p)->tur_ld & 31u) > 16u ? 16u : (uint32_t)((p)->tur_ld & 31u) : 16u)
 #define SD_TUR_DIV(p) (((p)->tur_ld >> 5) ? (uint32_t)((p)->tur_ld >> 5) - 1u > SD_TUR_DIVS - 1u ? SD_TUR_DIVS - 1u : (uint32_t)((p)->tur_ld >> 5) - 1u : 2u)
 enum { SD_FT_OFF, SD_FT_LP12, SD_FT_LP24, SD_FTYPES };
@@ -711,9 +705,9 @@ typedef struct {                                /* DISTROY's state */
                                                    the top bands alias more. 0: as made */
     uint8_t last;                               /* after SPACE (the patch's SD_DX_LAST): the render's order */
     int32_t mix;
-    /* the shapers at twice the rate (2026-11-19, the user: a cleaner DISTROY, the CPU the second core's half freed;
-       §5.2): each band's input up through a half-band of 19 taps, both of a frame's samples shaped, the shaped bands'
-       sum down through it again; NONE and CRUSH at the rate, as late (SD_DOS_D frames), and so the dry for MIX */
+    /* the shapers at twice the rate (a cleaner DISTROY, on the CPU the second core's half freed; §5.2): each band's
+       input up through a half-band of 19 taps, both of a frame's samples shaped, the shaped bands' sum down through
+       it again; NONE and CRUSH at the rate, as late (SD_DOS_D frames), and so the dry for MIX */
     int32_t oh[2][4][SD_DOS_D];                 /* each band's input, its last 9 frames */
     int32_t os[2][SD_DOS_D], oz[2][5];          /* the shaped sum at x2: its interpolated samples (the last 9), its
                                                    plain ones (the last 5) */
@@ -894,9 +888,9 @@ typedef struct {                                /* SPACE's state */
     uint8_t prun, ppark, psync;
     /* the master's clock in 192nds of a 16th (the triplets whole: sd_lp_plan): since START (round SD_LP_TCM), and
        at LOOP; its remainder (clock time x 192); the tape's newest sample's time (a LOOP from a still tape, LOOPER
-       off: where its end was played), in samples and in 192nds; the grid as the clock has it (2026-11-23, the user:
-       the loop came out of time), at x 1 as pG[1], and its remainder; the LENGTH in 192nds (0: free, the clock does
-       not lead) */
+       off: where its end was played), in samples and in 192nds; the grid as the clock has it (else the loop
+       drifts out of time), at x 1 as pG[1], and its remainder; the LENGTH in 192nds (0: free, the clock does not
+       lead) */
     uint32_t pTc, pT0c, pCa, pTw, pTwc, pC;
     uint16_t pCn, pCq;
     uint16_t plq, pl1;                          /* (2026-11-25) LENGTH's knob it was taken at (its division, in 192nds
@@ -956,10 +950,9 @@ typedef struct {                                /* a sequencer track: its patter
     volatile uint8_t seq_seg_shown;             /* its segment */
     volatile uint8_t in;                        /* let in: ON (B: not MONO), and the master's one came since, if the
                                                    master played (the master itself: at once) */
-    uint8_t resync;                             /* its LENGTH changed while it played (2026-12-04, the user: "the
-                                                   sequences do not resync"): the master back on its new LENGTH's grid
-                                                   from START, the other to the master's next one after that, step 1
-                                                   (in the padding after in: no offset moved) */
+    uint8_t resync;                             /* its LENGTH changed while it played: the master back on its new
+                                                   LENGTH's grid from START, the other to the master's next one after
+                                                   that, step 1 (in the padding after in: no offset moved) */
 } SdSeqT;
 
 typedef struct {
@@ -1036,7 +1029,7 @@ typedef struct {
     int32_t tur_out, tur_g;
     volatile uint32_t tur_count;                /* its steps so far (the screen draws its history from them) */
     volatile uint8_t tur_place;                 /* the step of its loop now, 0 its 1: on the one at START (the
-                                                   screen's 12 o'clock; 2026-11-17, the user: "a set 1") */
+                                                   screen's 12 o'clock: a set 1) */
 
     uint8_t mode_on, nvoices;
     uint32_t ages;
@@ -1104,21 +1097,19 @@ typedef struct {
     volatile uint8_t sp_room;                   /* the app's: the room in the plate's place, and the delay on this
                                                    core in the tape's (one core: the second cannot run, or gave up) */
     /* the looper (TIME's page, the player's, not the patch's): LOOP (it stops recording and its last LENGTH goes
-       round), LENGTH (a division, synced whatever TIME's MODE: 2026-11-24, the user, a held 2 BAR became 868 ms
-       under a patch with TIME FREE), its speed (semitones x 256,
-       -12 .. +12: the pitch and the length together, a tape's), its level (0 .. 65535: above 0 it is armed and
-       records); its memory, mono at half rate, a byte (mu-law) a sample, in two pieces of one ring (the app's: lpa
-       NULL, none; sd_engine_looper, sd_engine_looper_borrow) */
+       round), LENGTH (a division, synced whatever TIME's MODE: a held 2 BAR once became 868 ms under a patch with
+       TIME FREE), its speed (semitones x 256, -12 .. +12: the pitch and the length together, a tape's), its level
+       (0 .. 65535: above 0 it is armed and records); its memory, mono at half rate, a byte (mu-law) a sample, in two
+       pieces of one ring (the app's: lpa NULL, none; sd_engine_looper, sd_engine_looper_borrow) */
     volatile uint8_t lp_on, lp_rev;             /* (lp_rev: REVERSE, its loop backwards) */
     volatile uint16_t lp_len, lp_lvl;
     volatile uint8_t lp_arm;                    /* armed by the player (EDIT on LOOPER): it records at any L-LEVEL, 0
-                                                   too (2026-11-17, the user: taken at the bottom, faded in); without
-                                                   it armed while L-LEVEL is above 0, as before (the demos') */
-    volatile uint8_t lp_hold;                   /* LOOPER off, its loop kept (2026-11-21, the user: switched off from
-                                                   HOME it crackled and the loop was gone): LOOP fades out, then it
-                                                   neither plays nor records, its memory still lent; lp_arm again
-                                                   fades the same loop back in. Let go (the app's clear): the memory
-                                                   back to the delay */
+                                                   too (taken at the bottom, faded in); without it armed while L-LEVEL
+                                                   is above 0, as before (the demos') */
+    volatile uint8_t lp_hold;                   /* LOOPER off, its loop kept (switched off from HOME: no crackle, the
+                                                   loop not lost): LOOP fades out, then it neither plays nor records,
+                                                   its memory still lent; lp_arm again fades the same loop back in.
+                                                   Let go (the app's clear): the memory back to the delay */
     volatile uint16_t lp_at;                    /* (the screen's: LOOP's head in its loop, 0..4095) */
     volatile uint16_t lp_filt, lp_rsend, lp_dsend;   /* its FILTER (0 a lowpass shut .. 32768 none .. 65535 a highpass
                                                    high), its send into the reverb (65535 whole, as it always went),
@@ -1137,17 +1128,16 @@ typedef struct {
                                                    rate as it plays, its glide's after), RADAR's in whole semitones
                                                    (on the speed set: through GLIDE, and to the grid at an octave) */
     uint8_t lp_mon;                             /* a slot sends to it free (the grid then follows its wobble) */
-    volatile uint16_t lp_start;                 /* START (2026-11-26, the user: "where in the sample, a little off at
-                                                   times; on the grid the default"): the loop that far back in what it
-                                                   recorded from where LOOP took it, in 192nds of a 16th (0: there) */
+    volatile uint16_t lp_start;                 /* START (where in the recording, off the grid at times, on it by
+                                                   default): the loop that far back in what it recorded from where
+                                                   LOOP took it, in 192nds of a 16th (0: there) */
     volatile uint8_t lp_grid;                   /* GRID: START, the matrix's on it too, in whole 16ths (1), or free */
     int16_t lp_mst;                             /* the matrix's on START (Q15: 64 16ths at a full source; RADAR's steps
                                                    on it chop the loop) */
     volatile uint16_t lp_dsh, lp_dmx;           /* (the screen's: START as it plays, and as far back as its memory
                                                    holds, in 192nds of a 16th) */
-    volatile uint8_t lp_tape;                   /* how a loop follows a new tempo (2026-11-25, the user: "the loop's pitch
-                                                   moves with the BPM"): 0 BEATS, its pitch kept, its 16ths taken again
-                                                   on the clock's; 1 TAPE, its pitch with the tempo */
+    volatile uint8_t lp_tape;                   /* how a loop follows a new tempo: 0 BEATS, its pitch kept, its 16ths
+                                                   taken again on the clock's; 1 TAPE, its pitch with the tempo */
     volatile uint16_t lp_glide;                 /* GLIDE: how long a new speed takes; 0 at once, else a
                                                    division synced (sd_lp_glide_div), or free 0 .. 4000 ms */
     uint8_t *lpa, *lpb;                         /* its memory's two pieces (lpb may be NULL) */
@@ -1189,9 +1179,8 @@ typedef struct {
                                                    octaves; 1..100 %; HOLD: the notes stay after the keys lift (ARP's
                                                    list; ARP off, the hand's own: sd_hand_let) */
     uint8_t arp_n, arp_keys, arp_was;           /* notes in the list; keys down now; arp_on last tick */
-    uint8_t arp_run, arp_park;                  /* the transport as the ARP last saw it; parked by STOP (2026-11-25,
-                                                   the user: "the ARP must stop with STOP: it went on playing"): silent,
-                                                   its list kept, till START or a key */
+    uint8_t arp_run, arp_park;                  /* the transport as the ARP last saw it; parked by STOP: silent, its
+                                                   list kept, till START or a key */
     uint8_t arp_note[8], arp_vel[8];            /* the notes, in the order played */
     /* the hand's keys held now, the latest last (in MONO, a second key let go goes back to the first, still held):
        sd_hand_key keeps it, sd_hand_off gives a voice back to it */
@@ -1394,12 +1383,12 @@ static void sd_engine_looper_borrow(SdEngine *e, uint8_t *b, uint32_t nb)
     e->lp_borrow = e->sm != 0;
 }
 
-/* ---- the make-ups (2026-11-21, the user: "huge differences in level as some parameters shape the sound, heard in
- * the volume and as extreme ducking on the master", then "keep the rise in intensity"). tools/sd_gain.c measured every
- * knob that shapes the sound on every patch (K-weighted loudness before the output limiter): DISTROY's DRIVE +7 ..
- * +15 dB over its range (up to +22), the Reactor's DRIVE +10, DISTROY's FDBK up to +15, and DISTROY's safety limiter
- * ducking all of it by up to 26 dB. Each DRIVE now takes most of its own rise back, at control rate, and leaves a
- * little: the sound grows denser, harder and somewhat louder, never by a jump. Each a cut, dB x 256 (<= 0):
+/* ---- the make-ups (a knob that shapes the sound moves the level only a little, with no ducking on the master, and
+ * keeps the rise in intensity). tools/sd_gain.c measured every knob that shapes the sound on every patch
+ * (K-weighted loudness before the output limiter): DISTROY's DRIVE +7 .. +15 dB over its range (up to +22), the
+ * Reactor's DRIVE +10, DISTROY's FDBK up to +15, and DISTROY's safety limiter ducking all of it by up to 26 dB. Each
+ * DRIVE now takes most of its own rise back, at control rate, and leaves a little: the sound grows denser, harder and
+ * somewhat louder, never by a jump. Each a cut, dB x 256 (<= 0):
  *   sd_dmk   a DISTROY band's DRIVE (GAIN, 0 .. +36 dB): SD_MK_D / 256 of it, up to SD_MK_DSAT dB on the lowest
  *            band and SD_MK_DSTEP more each band up (past that a shaper holds the band at its ceiling anyway; the top
  *            bands, quieter in any sound, reach it later); NONE (no shaper) 12 dB further (its band's own soft ceiling,
@@ -1514,7 +1503,7 @@ static void sd_patch_levels(SdPatch *p)         /* a patch from before the make-
             for (k = 0; k < 4u; k++) p->stage[st].level[k] = sd_law_up(p->stage[st].level[k], c);
     p->lv = (uint8_t)((p->lv & ~3u) | (keep ? 3u : 1u));
 }
-/* HOME's macros apart (2026-11-23, the user: "MACRO 4's place is odd"): BODY, AIR and DROWN each their own amount
+/* HOME's macros apart: BODY, AIR and DROWN each their own amount
  * (mac[3], mac_air, mac_drown) where MACRO 4 was one of them (mac4) at mac[3]. A patch from before (lv bit 2 clear)
  * has its MACRO 4 moved to its kind's field, sounding as it did (CUTOFF's, every cutoff down, is the player's DARK now:
  * dropped). After sd_patch_levels (its mark is lv's bits 0 and 1) */
@@ -1782,7 +1771,7 @@ static void sd_hand_drop(SdEngine *e, uint32_t note)
         v->gate = 0;
     }
 }
-/* HOLD with ARP off (2026-11-27, the user: HOLD in free play on the keys; one HOLD, ARP's): a key let go leaves its
+/* HOLD with ARP off (HOLD in free play on the keys; one HOLD, ARP's): a key let go leaves its
  * note sounding (hand_latch), the next key once every key is up lets them go and starts a new hand, as ARP's HOLD
  * starts a new list. HOLD off, or ARP on: the main loop's sd_engine_let, and what it held is let go; a key still down
  * keeps its own (MONO: back to it, as sd_hand_drop). All of it here, outside the control tick's hot code (written
@@ -2091,10 +2080,10 @@ SD_RAM(dparams) static void sd_distroy_params(SdEngine *e)      /* once a sub-bl
             else d->fd[k] += d->fd[k] < d->ftgt[k] ? 1 : d->fd[k] > d->ftgt[k] ? -1 : 0;
         }
         d->fb = (int32_t)((p->d_fb * 29491u) >> 16);   /* 0 .. 0.9 */
-        /* the loop let go when nothing plays (2026-11-25, the user: "overtones are sometimes left feeding in DIST"): a
-           driven band with PHAT lifting its quiet tail gave the loop more than unity gain for a small signal (COLOSSUS:
-           a tone on the right at -34 dBFS and growing, no note held). Once no voice has sounded for SD_DQ_HOLD
-           sub-blocks (~0.74 s) its feedback fades out over SD_DQ_FADE (~0.37 s); the next note has it back at once */
+        /* the loop let go when nothing plays: a driven band with PHAT lifting its quiet tail gave the loop more than
+           unity gain for a small signal (COLOSSUS: a tone on the right at -34 dBFS and growing, no note held). Once no
+           voice has sounded for SD_DQ_HOLD sub-blocks (~0.74 s) its feedback fades out over SD_DQ_FADE (~0.37 s); the
+           next note has it back at once */
         if (!sd_engine_silent(e)) d->qn = 0;
         else if (d->qn < SD_DQ_HOLD + SD_DQ_FADE) d->qn++;
         if (d->qn > SD_DQ_HOLD) d->fb = (d->fb * (int32_t)(SD_DQ_HOLD + SD_DQ_FADE - d->qn)) >> 9;
@@ -2114,7 +2103,7 @@ SD_RAM(dparams) static void sd_distroy_params(SdEngine *e)      /* once a sub-bl
             d->ta3 = (int32_t)(((int64_t)g * d->ta2) >> 24);
         }
         /* the limiter: past 1.5 x full scale at once (a tick late: it is a safety), back over ~0.19 s (0.75 s till
-           2026-11-21: a peak held the whole of DISTROY down for a second, the "ducking" the user heard) */
+           2026-11-21: a peak held the whole of DISTROY down for a second, heard as ducking) */
         if (!d->on) d->lg = 32768;
         d->lg += (32768 - d->lg) >> 8;
         if (d->lpk > 49152) {
@@ -2161,7 +2150,7 @@ SD_HOT static uint32_t sd_semis_mul(int32_t semis)    /* 2^(semis / 12), semis x
     return o >= 0 ? r << o : r >> -o;
 }
 #define SD_RLC_F 122369268                      /* 2 sin(pi 200 / 22050), Q31 */
-/* the LOW CUTs' corner (2026-11-26, the user: "I miss a low cut on the delay and the reverb"): a knob place 0..255 =
+/* the LOW CUTs' corner (the delay's and the reverb's): a knob place 0..255 =
  * 20 Hz x 100^(k / 255), 20 Hz .. 2 kHz, as sd_hp2's f = 2 sin(pi fc / fs) in Q31 (2x - x^3 / 3: 5e-5 off at 2 kHz
  * at half rate). fs: 44100 (the delay) or 22050 (the reverb). Once a tick */
 SD_HOT static int32_t sd_lowcut_f(uint32_t k, uint32_t half)
@@ -2253,8 +2242,8 @@ static void sd_lp_glide_to(SdSpace *s, int32_t to, uint32_t ticks)   /* a glide 
         }
     }
 }
-/* START with a loop (the user, of the looper and PLAY: "the loop stops when I stop playback, and starts again in
- * sync"): its head where it stood against the master's one. Looped while the transport ran, T samples after START,
+/* START with a loop (it stops with the transport and starts again in sync): its head where it stood against the
+ * master's one. Looped while the transport ran, T samples after START,
  * its grid at the new START is where it would be T before LOOP, at x 0.5, 1 and 2 (-T x 128 << k round the loop: in
  * 32 bits, T taken round the loop first); looped while stopped, from its start on the one. Silent (parked), it is
  * there at once and fades in; playing, it crossfades there (~12 ms). At `now` (START: 0; a LOOP from a still tape:
@@ -2450,7 +2439,6 @@ SD_HOT static void sd_lp_plan(SdEngine *e, SdSpace *s, uint32_t lq16)   /* lq16:
         if (s->pgn < s->pgN) sd_lp_glide_to(s, s->pgt, s->pgN - s->pgn);   /* (a glide on its way: bent now) */
     }
     if (s->pon && on && s->plq && s->pl1 && sd_lp_knob(e) != s->plq) {   /* LENGTH turned while it loops
-                                                   (2026-11-25, the user: "4 BAR, but the head plays a small part of it"):
                                                    the loop takes it at once, its end where LOOP left it (a longer one
                                                    reaches back into what it recorded before), at its own tempo (as it
                                                    was taken), halved till its memory holds it, as LOOP does; the head
@@ -2482,8 +2470,8 @@ SD_HOT static void sd_lp_plan(SdEngine *e, SdSpace *s, uint32_t lq16)   /* lq16:
         else { s->pr = to; s->pgN = s->pgn = 0; s->ppend &= (uint8_t)~1u; }
     }
     ln = s->pon ? s->pln : 512u;
-    {                                           /* the tempo since LOOP (2026-11-25, the user's loop at another tempo
-                                                   played a piece of each bar: the clock set the grid back at each line
+    {                                           /* the tempo since LOOP (a loop at another tempo once played a piece
+                                                   of each bar: the clock set the grid back at each line
                                                    while the head went on at its own pace): the tape follows it, its
                                                    pitch with it, x 0.25 .. 4; past that, or not led: as it plays */
         uint32_t r = s->pon && s->pCq && run && s->pU0 && u >= 65536u ? (s->pU0 << 8) / (u >> 8) : 65536u;
@@ -2578,8 +2566,8 @@ SD_HOT static void sd_lp_plan(SdEngine *e, SdSpace *s, uint32_t lq16)   /* lq16:
                                                    2^18: fits) */
     if (s->pCq && run && s->psync && !s->ppark && u >= 65536u && lead) {   /* (a LOOP taken whole: led on, whatever patch
                                                    comes; its LENGTH is synced always) */
-        /* the master's clock leads the grid (2026-11-23, the user: "it comes out of time"; a MIDI clock's tempo is
-           read a little off as LOOP takes its LENGTH, a new TEMPO is another): the grid's way at x 1 over this
+        /* the master's clock leads the grid (else the loop drifts out of time: a MIDI clock's tempo is read a little
+           off as LOOP takes its LENGTH, a new TEMPO is another): the grid's way at x 1 over this
            tick's 192nds of the clock (the loop over its LENGTH; its remainder kept, so it never drifts), and where in
            the 192nd the clock is. The grid slides toward that, 16 a tick at most (0.4 %, a few cents: the head
            follows it as it follows the grid), or, more than 64 samples off, it is set there at its next line (the
@@ -2668,8 +2656,8 @@ SD_HOT SD_NOINLINE static void sd_space_params(SdEngine *e)
         e->pn_g = (int16_t)(g < 1 ? 1 : g > 32767 ? 32767 : g);
         e->panic--;
     }
-    {   /* what the looper and a FREEZE hold keeps the level it was heard at (2026-11-24, the user: a loop taken under
-           STARDUST fell 19 dB as GRAVITY loaded): they come before the output's limiter, which carries the patch's
+    {   /* what the looper and a FREEZE hold keeps the level it was heard at (a loop taken under STARDUST once fell
+           19 dB as GRAVITY loaded): they come before the output's limiter, which carries the patch's
            TRIM, so they are played at TRIM then / TRIM now (the limiter's own TRIMs: sd_trim_ratio). The looper's
            TRIM: followed while it records, kept from LOOP till it lets the loop go; core 0 plays the loop at the ratio
            (after its ring: past full scale it fits), its sends with it. FREEZE's: kept from FREEZE till SPACE rests
@@ -2748,8 +2736,7 @@ SD_HOT SD_NOINLINE static void sd_space_params(SdEngine *e)
             int32_t lv = s->larm && !held ? sd_clamp16((int32_t)e->lp_lvl + 2 * e->lp_m[0]) >> 1 : 0;   /* (armed:
                                                    recording, or playing; the matrix's L-LEVEL on it) */
             if (!lv && s->pon && !e->lp_on) lv = s->llvl;   /* let go as it plays (CLEAR: its level gone at once, a
-                                                   loud click, 2026-11-26, the user): LOOP's own fade out at the level
-                                                   it had, then none */
+                                                   loud click): LOOP's own fade out at the level it had, then none */
             s->llvl = lv;
             s->loop = e->lp_on && s->larm && (s->llvl != 0 || e->lp_arm || e->lp_hold);   /* (armed by the player:
                                                    at L-LEVEL 0 too; held: its head on round, silent, sd_lp_plan) */
@@ -2811,9 +2798,9 @@ SD_HOT SD_NOINLINE static void sd_space_params(SdEngine *e)
         s->rtone = 2621 + (int32_t)((p->s_rtone * 30146u) >> 16);
         s->rtone = 2 * s->rtone - ((s->rtone * s->rtone) >> 15);   /* 1 - (1 - c)^2: the same corner at half rate */
         s->rg = (int32_t)SD_SP_G[gi] + ((((int32_t)SD_SP_G[gi + 1u] - (int32_t)SD_SP_G[gi]) * (int32_t)gf) >> 9);
-        if (!s->room) {                         /* beside the frozen plate (2026-11-23, the user: "the reverb that
-                                                   takes over when I freeze is not as intense"; at DECAY 90 it died 12
-                                                   dB under the plate in 3 s, at a small SIZE five times faster): the
+        if (!s->room) {                         /* beside the frozen plate (the room that takes over at FREEZE was
+                                                   less intense: at DECAY 90 it died 12 dB under the plate in 3 s, at
+                                                   a small SIZE five times faster): the
                                                    plate's T60 (its long end too) over the room's own mean line at
                                                    SIZE, so it rings as long whatever the SIZE (the room's TONE loses
                                                    more a pass in its short lines: x 4/3 .. 0.8 from SIZE 0 to 1, x 1.2
@@ -2966,9 +2953,8 @@ SD_HOT static void sd_seq_start(SdSeqT *t)           /* START: the first pass wi
 }
 
 static uint32_t sd_seq_advance(SdSeqT *t)     /* to the next step of the traversal -> 1 at the loop's one. The
-                                                   loop is the pattern's LENGTH at most (2026-11-17, the user: repeats
-                                                   made it longer; "it keeps to the length and starts at one when it has
-                                                   counted up"): its LENGTH played, step 1 (segment A) again, the
+                                                   loop is the pattern's LENGTH at most (repeats do not make it
+                                                   longer): its LENGTH played, step 1 (segment A) again, the
                                                    segments and repeats inside it; a shorter traversal (SKIPs) wraps
                                                    as it ends */
 {
@@ -3007,17 +2993,17 @@ static void sd_seq_steplen(SdEngine *e, SdSeqT *t)         /* this step's length
     if (sw != 50u) len = (len >> 7) * (t->seq_count & 1u ? 100u - sw : sw) / 50u << 7;   /* a pair's 2 x len split */
     t->seq_step_q8 = len;
     {                                           /* GATE: 100 % the whole step, up to the next (an older save's 101..200
-                                                   read as 100: 2026-11-22, the user, no more past 100) */
+                                                   read as 100) */
         uint32_t g = st->gate < 1u ? 1u : st->gate > SD_GATE_MAX ? SD_GATE_MAX : st->gate;
         t->seq_gate_q8 = (len >> 7) * g / 100u << 7;
         t->seq_over_q8 = 0u;
     }
 }
 
-/* SLIDE's TIME (a SLIDE step's own, in its RATCHET's place: a SLIDE has no hits; 2026-11-23, the user: "I can hardly
-   hear the slide: should I choose its time?"): the share of the way a tick (0.73 ms) the pitch moves, Q16, most of it
-   (99 %) in about 30 (as it was: an eighth), 60, 100, 150, 250, 400, 600 and 1000 ms. Kept from 16 up (SD_SLIDE_T): a
-   SLIDE written before it, its RATCHET whatever the step had (0..3), slides as it did */
+/* SLIDE's TIME (a SLIDE step's own, in its RATCHET's place: a SLIDE has no hits): the share of the way a tick
+   (0.73 ms) the pitch moves, Q16, most of it (99 %) in about 30 (as it was: an eighth), 60, 100, 150, 250, 400, 600
+   and 1000 ms. Kept from 16 up (SD_SLIDE_T): a SLIDE written before it, its RATCHET whatever the step had (0..3),
+   slides as it did */
 #define SD_SLIDES 8u
 #define SD_SLIDE_T(r) ((r) > 16u ? ((r) - 15u > SD_SLIDES ? SD_SLIDES : (r) - 15u) : 1u)   /* a SLIDE's RATCHET byte: its TIME */
 #define SD_SLIDE_R(t) ((t) > 1u ? (t) + 15u : 1u)                                          /* ... and back */
@@ -3250,17 +3236,14 @@ SD_HOT static void sd_tur_tick(SdEngine *e, uint32_t start)
     if (!SD_TUR_ON(p) || !e->seq_run) { e->tur_div_was = (uint8_t)d; if (!SD_TUR_ON(p)) { e->tur_rn = 0; return; } }   /* (off, or
                                                    stopped: its DIV taken as it is, no turn while it plays) */
     if (start) {                                /* (the step now is the loop's 1, the loop as it was at its 1: a
-                                                   locked loop plays the same from START, 2026-11-22, the user: LOCK let
-                                                   go after STOP and PLAY; it came round from wherever it stopped) */
+                                                   locked loop plays the same from START, not round from wherever it
+                                                   stopped) */
         e->tur_pos_q8 = len; e->tur_place = 0xFFu;
         if (e->tur_has1) e->tur_reg = e->tur_reg1;
     } else if ((d != e->tur_div_was || !was) && e->seq_run && len) {   /* DIV turned while it plays, or RADAR
-                                                   switched on in PLAY (2026-11-25, the user: "not quite on the grid":
-                                                   its place was where it had stopped) (2026-11-23, the user:
-                                                   "RADAR goes out of sync if I change DIV"; its place was kept, past
-                                                   the new step's end a step at once and from there on off the beat):
-                                                   its place in the new step from the master's grid (sd_arp_tick adds
-                                                   this sub-block's later) */
+                                                   switched on in PLAY (its place kept, where it had stopped or past
+                                                   the new step's end, put it off the beat): its place in the new step
+                                                   from the master's grid (sd_arp_tick adds this sub-block's later) */
         uint32_t span = e->seq_len_q8 * 48u, g = e->grid_q8 + e->grid_adv;
         if (span && g >= span) g %= span;
         e->tur_pos_q8 = g % len;
@@ -3290,8 +3273,8 @@ SD_HOT static void sd_tur_tick(SdEngine *e, uint32_t start)
 SD_HOT static void sd_seq_on(SdEngine *e, SdSeqT *t, const SdStep *st, uint32_t vel)   /* the step's note and its chord */
 {
     uint32_t i, n = 1, root = sd_seq_xn(e, t, st->note);
-    t->seq_note[0] = (uint8_t)root;             /* (OFF too: SEQ A and B as MOD sources follow their steps, 2026-11-23,
-                                                   the user: a track off, its line still pitching the frozen tail) */
+    t->seq_note[0] = (uint8_t)root;             /* (OFF too: SEQ A and B as MOD sources follow their steps, a track
+                                                   off still pitching the frozen tail) */
     if (t->quiet) return;                       /* OFF (or B in MONO): it keeps time, silent */
     for (i = 0; i < 3u; i++)                    /* the chord: offsets from the step's note (0: none), each tone
                                                    transposed on its own (IN KEY: a minor chord may come out major) */
@@ -3370,7 +3353,7 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
         sq = t->pat_seq;
     }
     if (!(sq & 1u) && sq != t->pat_taken && t->pat_wait && t->seq_on && t->sq_n[t->sq_cur]) {   /* a new pattern (PRESETS) while it
-                                                   plays: at the one, from step 1 (2026-11-19, the user: seamless at
+                                                   plays: at the one, from step 1 (seamless at
                                                    the next one). The other track at the master's, if it plays; else
                                                    at its own (below, as it steps) */
         if (!lead && e->a_wait && e->a_one) { t->pat_wait = 0; sd_seq_take(e, t, sq); back = 1; }
@@ -3483,8 +3466,7 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
                                                    second): the grid's place there exactly, its steps as 16ths at this
                                                    tempo and how far into the step this sub-block starts. The grid
                                                    counts samples: a tempo that moved (TEMPO, a MIDI clock's drift)
-                                                   left ARP and the looper off the steps till a START (2026-11-19, the
-                                                   user: ARP out of time till STOP and START) */
+                                                   left ARP and the looper off the steps till a START */
             uint32_t d = t->pat.div < SD_SDIVS ? t->pat.div : 2u, m = 48u * SD_SDIV_DEN[d];
             uint32_t c = t->seq_count % m * SD_SDIV_NUM[d] % m;   /* (seq_count: the step's index from START, 0
                                                    the first; 16ths x DEN, a span of 48 16ths) */
@@ -3599,8 +3581,8 @@ SD_HOT SD_NOINLINE static void sd_seq_tick(SdEngine *e)            /* once a sub
                                                    when the other comes */
     sd_seq_track(e, &e->t[0], e->seq_run, 0);
     if (!e->lead && (e->seqb || e->t[1].seq_on)) sd_seq_track(e, &e->t[1], e->seq_run && e->seqb, 1);
-    if (!e->clk_on) {                           /* MIDI clock out while the FM-1 keeps the tempo (2026-11-19, the user:
-                                                   no sync over USB): a pulse each 16th / 6; the master's START a
+    if (!e->clk_on) {                           /* MIDI clock out while the FM-1 keeps the tempo (sync over USB): a
+                                                   pulse each 16th / 6; the master's START a
                                                    START (the app sends it first) and its pulse at once, the one */
         uint32_t pl = e->seq_len_q8 / 6u;
         if (e->seq_started) {
@@ -3623,7 +3605,7 @@ SD_INLINE int64_t sd_tz64(int64_t t, uint32_t n) { return t < 0 ? -((-t) >> n) :
 /* The banks' sum, before the FX: a 2-pole highpass at 30 Hz (Butterworth, -1 dB at 41 Hz, -8 at 20, -19 at 10; a
  * state-variable filter of the plain kind: its steps f x the signal, so no dead zone at so low a corner; toward zero
  * in the loop). DC and what is under hearing (the banks carried up to 12 % of full scale of DC) take no headroom
- * from the FX and are not shaped by them (2026-11-16, the user: "round it off at 30 or 40 Hz") */
+ * from the FX and are not shaped by them */
 #define SD_SUB_F 9178930                        /* 2 sin(pi 30 / 44100), Q31 */
 #define SD_SUB_Q 1518500250                     /* 1.414, Q30 */
 #define sd_subcut(x, lp, bp) sd_hp2(x, lp, bp, SD_SUB_F)
@@ -3639,10 +3621,10 @@ SD_INLINE int32_t sd_hp2(int32_t x, int32_t *lp, int32_t *bp, int32_t f)   /* a 
     *lp += (int32_t)(t < 0 ? -((-t) >> 31) : t >> 31);
     return hp < 0 ? -((-hp) >> 10) : hp >> 10;
 }
-/* The reverb's low cut (2026-11-17, the user: "the reverb must have a low cut, rounding off from about 200 Hz"): the
- * same highpass at 200 Hz (-3 dB; -12 at 100, -24 at 50) at the reverb's half rate: on the plate's output (in its job,
- * on the second core; on its input it made a SIZE sweep's step stand out, the tank holding no lows to hide it) and on
- * the room's input (one core, or beside the frozen plate). The tail has no mud, FREEZE's too; the dry is untouched */
+/* The reverb's low cut: the same highpass at 200 Hz (-3 dB; -12 at 100, -24 at 50) at the reverb's half rate: on the
+ * plate's output (in its job, on the second core; on its input it made a SIZE sweep's step stand out, the tank
+ * holding no lows to hide it) and on the room's input (one core, or beside the frozen plate). The tail has no mud,
+ * FREEZE's too; the dry is untouched */
 /* (SD_RLC_F, its 200 Hz, and the LOW CUTs' sd_lowcut_f: after sd_semis_mul) */
 static int32_t sd_iabs(int32_t x) { return x < 0 ? -x : x; }   /* (no libc in the firmware) */
 static inline __attribute__((always_inline)) int32_t sd_mod(int32_t base, int32_t env_q15, int32_t depth)   /* base + env * depth, 0..65535
@@ -3695,10 +3677,9 @@ fold:
 }
 
 /* Which of a bank's oscillators reach the output, as sd_bank_params routes them (for NAV's picture and ROUTING's
- * list, 2026-11-26, the user: "often it just goes silent, and I cannot see why"): a carrier with a level; a modulator
- * with a level, the bank's XM up (xm), into a live one (S the next, P the nearest carrier to its right). -> the
- * carriers heard, a bit each (0: the bank is silent). Not the audio's: no SD_HOT. test_bank_live holds it to the
- * engine's sound */
+ * list: why a bank is silent): a carrier with a level; a modulator with a level, the bank's XM up (xm), into a live
+ * one (S the next, P the nearest carrier to its right). -> the carriers heard, a bit each (0: the bank is silent). Not
+ * the audio's: no SD_HOT. test_bank_live holds it to the engine's sound */
 static uint32_t sd_bank_live(const SdBankPatch *bp, uint32_t xm, uint8_t *live)
 {
     uint32_t k = SD_OPS, heard = 0, car = SD_OPS;   /* (SD_OPS: no carrier to the right yet) */
@@ -4051,8 +4032,7 @@ SD_HOT SD_NOINLINE static void sd_mod_tick(SdEngine *e)
                 if (e->tur_count != e->lfo_tseen) { e->lfo_tseen = e->tur_count; if (e->tur_reg & 1u) t |= 8u; }
                 if (e->seq_run && (bar != e->lfo_bar || e->seq_started)) t |= 16u;
                 e->lfo_bar = bar;
-                bar = bl ? e->grid_q8 / (bl / 4u) : 0u;   /* EACH BEAT (2026-11-27, the user's workshop: a pump
-                                                   without the drums) */
+                bar = bl ? e->grid_q8 / (bl / 4u) : 0u;   /* EACH BEAT (a pump without the drums) */
                 if (e->seq_run && (bar != e->lfo_beat || e->seq_started)) t |= 32u;
                 e->lfo_beat = bar;
             }
@@ -4365,9 +4345,8 @@ SD_HOT SD_NOINLINE static void sd_mod_tick(SdEngine *e)
         acc[SD_MD_SDECAY] += sd_mw(md, 8000); acc[SD_MD_SFB] += sd_mw(md, 3000);   /* (8000 built up)*/
         sd_add16(&p->s_size, sd_mw(md, 20000));
     }
-    {                                           /* every cutoff down together: HOME's DARK, the player's (FILTER on
-                                                   K4 2026-11-19, the user: "filter on one of the K knobs"; on MORE
-                                                   since 2026-11-23, K4 the synth's own CUTOFF): the voices' FILTER
+    {                                           /* every cutoff down together: HOME's DARK, the player's (on MORE; K4
+                                                   is the synth's own CUTOFF): the voices' FILTER
                                                    from where it is set ~70 semitones (12 kHz to ~200 Hz), DISTROY's
                                                    TAME in, SPACE's two TONEs and the Reactor's FREQ down an octave;
                                                    the FILTER switched off (EDIT) stays off */
@@ -4768,7 +4747,7 @@ SD_HOT SD_NOINLINE static void sd_mod_snap(SdEngine *e)            /* the envelo
 
 SD_NOINLINE static void sd_sub_tick(SdEngine *e);   /* (SUB's: outside the hot section, called only while it sounds
                                                    or is to: off, the hot code is as it was in the flash cache) */
-/* The CPU over (2026-11-23, the user's "a softer brake"): an audio interrupt past its period lets a voice go before the
+/* The CPU over (a softer brake): an audio interrupt past its period lets a voice go before the
  * brake (app_audio) must hold a block back: the one heard least, a released one first, in a short release; with one
  * voice sounding, none */
 SD_HOT static void sd_shed(SdEngine *e)
@@ -4841,10 +4820,9 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
         e->arp_n = 0; e->arp_keys = 0;
         e->panic = SD_PANIC_T;
     }
-    if (e->mode != e->mode_on) {                /* a new mode: release everything, switch once it is quiet (2026-11-17,
-                                                   the user: no switch while playing: the steps kept the voices on, so
-                                                   it never got quiet; now no new note till then, and the release at
-                                                   most SD_MODE_REL's 15 ms) */
+    if (e->mode != e->mode_on) {                /* a new mode: release everything, switch once it is quiet (the steps
+                                                   kept the voices on, so it never got quiet: no new note till then,
+                                                   and the release at most SD_MODE_REL's 15 ms) */
         for (i = 0; i < SD_VOICES; i++) e->voice[i].gate = 0;
         if (sd_engine_silent(e) && e->mode < SD_MODES) { e->mode_on = e->mode; sd_map_banks(e); }
     }
@@ -4861,10 +4839,10 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
         v->amp_next = ((v->env1.lvl >> 15) * (int32_t)(v->vel * 128u)) >> 15;   /* 32767 * 16256: fits; half scale */
     }
     for (i = 0; i < SD_VOICES; i++) {           /* SLIDE: the increment an eighth of the way a tick (~6 ms: most
-                                                   of an octave in ~30 ms, a 303's slide) */
+                                                   of an octave in ~30 ms, an acid slide) */
         SdVoice *v = &e->voice[i];
-        if (v->glide) {                         /* (2026-11-23, the user: "I can hardly hear SLIDE": its TIME a
-                                                   step, SD_SLIDE_K; 1 the 303's, as before, bit for bit) */
+        if (v->glide) {                         /* (its TIME a step, SD_SLIDE_K; 1 the short slide, as before, bit for
+                                                   bit) */
             int32_t d = (int32_t)(v->inc_tgt - v->inc);
             if (d > -16 && d < 16) { v->inc = v->inc_tgt; v->glide = 0; }
             else if (v->glide <= 1u) v->inc += (uint32_t)(d / 8 + (d > 0 ? 1 : -1));
@@ -4988,8 +4966,8 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
     }
     {   /* the voices' level by how many sound, each counted by how loud it is now against the loudest (equal power:
            one as MONO's, four alike at a half each, as POLY always had; a tail fading under a new note hardly
-           counts, a chord ringing out counts as it was, so it does not swell). 2026-11-16, the user: a mode's
-           switch jumped in level. Down fast (a note joins without a peak), up over ~50 ms */
+           counts, a chord ringing out counts as it was, so it does not swell, nor a mode's switch jump in level).
+           Down fast (a note joins without a peak), up over ~50 ms */
         uint32_t i, mx = 0, n = 0, q;
         int32_t t;
         for (i = 0; i < e->nvoices && i < SD_VOICES; i++) {
@@ -5002,8 +4980,8 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
                 uint32_t r = a <= 0 ? 0u : ((uint32_t)a << 15) / mx;   /* Q15, 1 the loudest (32767 << 15: fits) */
                 n += (r * r) >> 14;             /* (Q16: 32768^2 = 2^30 fits. In Q16 till 2026-11-26 the loudest's
                                                    65536^2 wrapped to 0: voices alike, a chord, counted none and played
-                                                   as loud as each alone, +5 dB for three, +6 for four: the user's
-                                                   "more internal distortion", POLY's limiter 4-11 dB down) */
+                                                   as loud as each alone, +5 dB for three, +6 for four: more internal
+                                                   distortion, POLY's limiter 4-11 dB down) */
             }
         q = n > 65536u ? sd_isqrt(n) : 256u;    /* sqrt of how many, Q8 (256: one) */
         t = (int32_t)(8388608u / q);            /* 1 / sqrt: Q15, 32768 one */
@@ -5702,10 +5680,9 @@ SD_INLINE void sd_pl_put(int16_t *b, uint32_t n, uint32_t *w, int32_t v)
 }
 SD_INLINE int32_t sd_pq(int32_t a, int32_t g) { return sd_tz(a * g, 14); }   /* a (|a| < 2^17) x g (Q14, <= 1) */
 /* FROZEN (f), the tank's stores and allpasses round to the nearest, not toward zero: at x 1 exactly a tail lost a
- * bit a store and a little an allpass each pass, so a quiet one died out (2026-11-26, the user: "even a frozen
- * reverb slowly dies"; STARDUST gone in a minute, others 1-2 dB in 30 s). To the nearest, halves to even (the
- * store) or away from zero, alike either side (the products): nothing drifts, nothing is lost on average. Let go,
- * toward zero again, and the tail dies as it should */
+ * bit a store and a little an allpass each pass, so a quiet one died out (STARDUST gone in a minute, others 1-2 dB
+ * in 30 s). To the nearest, halves to even (the store) or away from zero, alike either side (the products): nothing
+ * drifts, nothing is lost on average. Let go, toward zero again, and the tail dies as it should */
 SD_INLINE int16_t sd_sp_store_f(int32_t v, int32_t f)
 {
     if (f && (uint32_t)(v + 49152) < 98305u) { int32_t q = v >> 1; return (int16_t)(q + (v & q & 1)); }
@@ -5989,7 +5966,7 @@ SD_INLINE uint32_t sd_lp_at(uint32_t k0, int32_t adv, uint32_t i, uint32_t ln)
    crossfade, the fade), i (the sample into the tick), rst (LOOP from here), lvl (Q15): out, at its level (mono: both
    sides the same). REVERSE's head comes round its start in at its end through the same crossfade, one curve either
    way */
-/* the looper's FILTER (2026-11-17, the user: "high/lowpass, one knob, as the filter without res"): a lowpass to the
+/* the looper's FILTER (one knob, low or high, no RES): a lowpass to the
  * left (82 Hz shut .. 6.6 kHz), a highpass to the right (20 Hz .. 2.6 kHz), none in the middle; two poles,
  * Butterworth (no peak); at its half rate, so the table's g an octave up. Worked out by the core that runs the looper,
  * as its knob changes */
@@ -6121,17 +6098,16 @@ SD_HOT static void sd_plate_job_at(SdEngine *e, int16_t *pm, uint8_t *la, uint32
     }
 }
 
-/* SUB (2026-11-21, the user: "a sub osc that can follow A, B or the root, always an octave under"; "a little more fill
- * at the bottom"): one oscillator an octave under the lowest note held on its side (A: while SEQ A plays its notes
- * only, and the keys REC writes into it, stopped the keys, SEQ A and the ARP; B: SEQ B, so; KEYS: the keys; ARP: the
- * ARP; ROOT: the key's root at or under the lowest of the keys, SEQ A and the ARP, the master's key: sd_sub_hears), at that voice's own envelope (its attack,
- * its release; a chord's lowest note, then the one it followed as it dies away), its glide and PITCH too. Clean, after
- * the FX (REACTOR, DISTROY and SPACE never see it: the low end stays tight), mono, before the limiter. SHAPE from a
- * sine to a triangle (its odd harmonics: heard on small speakers). Once a tick here, its sub-block's frames at once
- * (sub_buf): the render only adds them (RAM code is full; in the flash its loop is two cache lines, run once a tick) */
-static int sd_sub_hears(const SdEngine *e, uint32_t f, const SdVoice *v)   /* a voice SUB follows (2026-11-25, the
-                                                   user: "SUB on A lay under all I played on the keys; it should
-                                                   underpin what is in the sequence"): A, while SEQ A plays, its notes
+/* SUB (a little more fill at the bottom): one oscillator an octave under the lowest note held on its side (A: while
+ * SEQ A plays its notes only, and the keys REC writes into it, stopped the keys, SEQ A and the ARP; B: SEQ B, so;
+ * KEYS: the keys; ARP: the ARP; ROOT: the key's root at or under the lowest of the keys, SEQ A and the ARP, the
+ * master's key: sd_sub_hears), at that voice's own envelope (its attack, its release; a chord's lowest note, then the
+ * one it followed as it dies away), its glide and PITCH too. Clean, after the FX (REACTOR, DISTROY and SPACE never
+ * see it: the low end stays tight), mono, before the limiter. SHAPE from a sine to a triangle (its odd harmonics:
+ * heard on small speakers). Once a tick here, its sub-block's frames at once (sub_buf): the render only adds them
+ * (RAM code is full; in the flash its loop is two cache lines, run once a tick) */
+static int sd_sub_hears(const SdEngine *e, uint32_t f, const SdVoice *v)   /* a voice SUB follows (it underpins
+                                                   what is in the sequence): A, while SEQ A plays, its notes
                                                    only (and the keys REC writes into it), stopped the keys, SEQ A and
                                                    the ARP as before; B SEQ B's (and the keys REC writes into it); KEYS
                                                    the keys (and the track REC writes them into); ARP its notes; ROOT
@@ -6327,8 +6303,8 @@ SD_RAM(space) static void sd_room(SdSpace *s, SdRoomMem *rm, int32_t r, int32_t 
 }
 
 /* the room beside the frozen plate, over a call's frames: what came in (in), and the frozen tail itself as heard (its
- * PITCH too: the plate's out where the out reads it), as the synth goes in, the two in one room (2026-11-23, the
- * user: "the freeze should go into the reverb that takes over"; ~+1 dB on the held tail); faded in and out over ~5 ms
+ * PITCH too: the plate's out where the out reads it), as the synth goes in, the two in one room (the freeze goes
+ * into the reverb that takes over; ~+1 dB on the held tail); faded in and out over ~5 ms
  * (tg: in, or 0; in at its level, fr_mk), into the room at half rate (ph: the first frame's), its tail into rv.
  * (Worked out here, not in the frames' loop or its call: that loop is built twice, and the RAM code is full; the
  * queue has taken this call's half-rate frames, so its count less theirs is where the out starts reading) */

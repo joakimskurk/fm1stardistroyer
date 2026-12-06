@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
 /* The app on the host with tests/scripts/ob2.txt: an ORBIT lane picks its destination on DEST beside it (LANE's
- * layer: K1 DEST 1, K2 LANE 1; 2026-11-22), then K2 is its amount at the step (2026-11-21, the user could not find
- * the destinations in SETUP). Run by tests/run_tests.sh */
+ * layer: K1 DEST 1, K2 LANE 1; 2026-11-22), then K2 is its amount at the step (the destinations where the lanes
+ * are, not in SETUP). Run by tests/run_tests.sh */
 #include <unistd.h>
 #include "stardistroyer.c"
 __attribute__((destructor)) static void lane_check(void)

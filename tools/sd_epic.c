@@ -1,12 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The second film cue. The user, 2026-11-05, asked for the whole instrument, much more extreme: a sci-fi
- * soundtrack that is immensely big, beautiful and hard and distorted at the same time, but melancholy and
- * beautiful.
- * On the first render they asked for "a proper filter on the melody at the start, and plenty of space". Then:
- * "drop the pew-pew laser, have more parts and higher intensity instead: we are after goosebumps and a wall of
- * sound".
+/* The second film cue: the whole instrument, much more extreme, a sci-fi soundtrack immensely big, hard and
+ * distorted, yet melancholy and beautiful; a proper filter on the melody at the start, plenty of space, more parts
+ * and a wall of sound.
  * Original material: E minor, 70 BPM, 37 bars (~127 s). The last climax goes up a third, to G major, the release.
- * (A key change a tone up, via a C#7 pivot, was tried and dropped: the user heard it as not working.)
+ * (A key change a tone up, via a C#7 pivot, was tried and dropped: it did not work.)
  *
  *   sd_epic OUT.wav [STEMS_DIR] [CELLO_PARAMS]   (CELLO_PARAMS: key-value lines in place of STRINGS, for tuning)
  *
@@ -404,8 +401,8 @@ static void play(Track *t, const Ev *ev, uint32_t n, double b0, double b1)   /* 
     }
 }
 
-/* The cellos' filter and space through the form (the user: "at the start the melody lacks a proper filter, and
-   plenty of space"). TAME (1.2 kHz, resonant) and DISTROY's upper bands close the cello to ~700 Hz at the start
+/* The cellos' filter and space through the form (a proper filter on the melody at the start, and plenty of
+   space). TAME (1.2 kHz, resonant) and DISTROY's upper bands close the cello to ~700 Hz at the start
    and open it to its own 22000 over the first eight bars. The space is a long dark hall with a 1 s ping-pong
    delay in A; it narrows to the patch's own hall through B, stays there for the climaxes, then opens
    again for the ending. */

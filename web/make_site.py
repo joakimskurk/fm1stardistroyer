@@ -56,8 +56,8 @@ VIDEO = {ROOT / "docs" / "video" / "stardistroyer.mp4": "stardistroyer.mp4",   #
 CONSOLE = ("index.html", "console.js", "console.css", "frame.js")   # (web/console/, as they are; stamped below)
 SCREENS = ("splash", "nav", "macros", "reactor", "distroy", "space", "env", "filter", "lfo", "mod", "seq", "radar", "orbit",
            "arp", "setup", "time", "sub", "lfo2", "looper", "seqb")   # (every page: CONTROLS' "The pages", 2026-11-21)
-# the demos: each one FM-1 played by one person in a single take (tools/sd_play.h's rules); the others' renders stay in
-# tests/run_sd.sh (2026-11-24, the user: only SINGULARITY and a new RANGE on the page)
+# the demos: each one FM-1 played by one person in a single take (tools/sd_play.h's rules); only SINGULARITY and RANGE
+# on the page, the others' renders stay in tests/run_sd.sh
 DEMOS = [
     {"id": "singularity", "wav": "build/audio/singularity/star_distroyer_singularity.wav", "title": "SINGULARITY",
      "about": "One take on one FM-1, nothing layered: F minor at 72 BPM, POLY throughout. AURORA's glass looped, "
@@ -256,8 +256,8 @@ def main(pkg, version, out):
     if not re.search(r'src="app/player\.js\?v=', html):
         raise SystemExit("web/index.html: the player's script not stamped")
     og = "?v=" + hashlib.sha256((HERE / "og.png").read_bytes()).hexdigest()[:10]   # the link preview by its own hash:
-    #   a chat app keeps a card by the picture's address, so a new picture gets a new one (2026-11-25, the user: the
-    #   old preview was still shown); the same picture, the same address, so a card is not fetched for nothing
+    #   a chat app keeps a card by the picture's address, so a new picture gets a new one (else the old preview
+    #   stays); the same picture, the same address, so a card is not fetched for nothing
     html, no = re.subn(r'(<meta property="og:image" content="[^"?]+/screens/og\.png)"', lambda m: m.group(1) + og + '"', html)
     if no != 1:
         raise SystemExit("web/index.html: og:image not found once")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Writes firmware/src/sd_tables.h: the VOICE operator's tables (Sound Plan v0.1 §3).
+"""Writes firmware/src/sd_tables.h: the VOICE operator's tables (Sound Plan §3).
 
     SD_SIN       1024-point sine (+1 guard), Q15: the operator's lookup, linear interpolation
     SD_TRACK     the aliasing tracking (Sound Plan §3.5), Q15 by MIDI note: 1 up to the knee, then -6 dB an octave
@@ -31,8 +31,8 @@
                  DECAY, 128 steps (+1), Q15, for a 3500-sample line: T60 0.3 .. 20 s (exponential in time); a shorter
                  SIZE rings proportionally shorter
     SD_PL_T60    SPACE's plate: its T60 by DECAY, 128 steps (+1), in ms: 0.3 .. 20 s exponential as the room before it
-                 (a patch's tail as long as it was), x (1 + 2 x^16) on top, so the last steps reach 60 s (2026-11-10,
-                 the user: "a really raw, long reverb"); FREEZE holds it for ever
+                 (a patch's tail as long as it was), x (1 + 2 x^16) on top, so the last steps reach 60 s (a really raw,
+                 long reverb); FREEZE holds it for ever
     SD_RVOWEL    the Reactor's 13 vowel presets (ee i ay e au u a aw oo ar er ir iir): four formant
                  frequencies as MIDI x 256. Textbook adult male formants (Peterson & Barney 1952 and the like for
                  F1..F3, F4 at 3.5 kHz), approximate
@@ -50,7 +50,7 @@ D_MIN, G_MIN, G_MAX = 0.012, 0.05, 12.0
 # ---- the fold law: the spec's regions (0-30 subtle, 30-65 obvious, 65-85 metallic, 85-100 extreme), gain at each edge
 FOLD_EDGES = [(0.00, 1.00), (0.30, 1.18), (0.65, 2.40), (0.85, 4.50), (1.00, 10.0)]
 # ---- aliasing tracking: gentle (the target is raw: off-series partials only 15-33 dB down, Sound Plan §3.0), from C6 up
-TRACK_KNEE = 72                                  # C5 (C6 until the user heard the FM scream up high)
+TRACK_KNEE = 72                                  # C5 (at C6 the FM screamed up high)
 # ---- the Reactor: its filters' range (a rumble to a wisp), its resonance law
 R_LO, R_HI = 16, 130                    # MIDI 16 (20.6 Hz) .. 130 (14.9 kHz)
 K_MAX, K_MIN = 2.0, 0.01

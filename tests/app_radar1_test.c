@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* RADAR 1 on MOD (2026-11-23, the user's "RADAR 1-4"), the app on the host with tests/scripts/rd1.txt: a slot from
+/* RADAR 1 on MOD (the first of RADAR 1-4), the app on the host with tests/scripts/rd1.txt: a slot from
  * RADAR 1 to REPEAT at the list's end, ON 0 on K4 (AMOUNT's sign); the lists (RADAR 1 after RADAR among the
  * sources; its six DESTs after the matrix's, RADAR's NOTES not among them); a SOURCE turned away from RADAR 1 lets go
  * of its DEST. Run by tests/run_tests.sh */

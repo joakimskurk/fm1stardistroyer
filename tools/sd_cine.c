@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* CINEMATIC, a cue: the user asked for a soundtrack, "big, mighty and alien". Original material: D minor, 84 BPM,
- * Dm Bb Gm A, ~69 s. (Remade on 2026-11-08 as four passes on one FM-1, it lost what it had, the user heard: this one,
- * the first, stays.)
+/* CINEMATIC, a cue: a soundtrack, big, mighty and alien. Original material: D minor, 84 BPM, Dm Bb Gm A, ~69 s.
+ * (Remade on 2026-11-08 as four passes on one FM-1, it lost what it had: this one, the first, stays.)
  *
  *   sd_cine OUT.wav [STEMS_DIR]
  *
@@ -14,7 +13,7 @@
  *   BRAAM 1  MONOLITH: the climax's hits, an octave under the root
  *   BRAAM 2  DISTROY: the hits an octave over, BREAK up
  *   SUB      a sine an octave under the root, from the build on: the depth under it all
- * Depth (the user: "missing a little depth"): the pad and the alien far back (MACRO 4, DROWN, high), the bass and
+ * Depth: the pad and the alien far back (MACRO 4, DROWN, high), the bass and
  * the drums dry and near; the alien an octave lower than at first (its top partials screamed)
  * Sections (bars of 4 beats, 2.86 s): 0-3 the pad and the alien; 4-7 + the ostinato and a drone; 8-15 + the bass
  * and the drums, the macros stepping up a bar at a time; 16-21 the braams on every chord; 22-23 the tails. */
@@ -109,7 +108,7 @@ static void setup(void)
     tr[T_PAD].e.mode = SD_MODE_POLY;
     tr[T_PAD].p.s_mode = SD_SP_PP;              /* NEBULA's delay FREE at 1000 ms (PP kept): its 1/4D, 1.07 s at 84
                                                    BPM, is longer than the line and synced plays at half, 1/8D (since
-                                                   2026-11-10); the cue was made with 1 s echoes, and the user kept them */
+                                                   2026-11-10); the cue was made with 1 s echoes, and keeps them */
     tr[T_PAD].p.s_time = 65535u;                /* (TIME's top) */
     tr[T_SUB].p.e1_a = 70; tr[T_SUB].p.e1_r = 80; tr[T_SUB].p.e1_s = 120;   /* the sub swells in and out */
     /* the ostinato: 16 steps of 16ths; the bass: 8 eighths; the drums: a taiko 16 of 16ths, low D */

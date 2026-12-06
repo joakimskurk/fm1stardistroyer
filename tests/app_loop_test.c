@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* The app on the host with tests/scripts/lp1.txt: the looper switched off keeps its loop (2026-11-21, the user: off
- * from HOME it crackled and the loop was gone), and its time (2026-11-23, the user: off and on again, the loop was
- * gone and out of time). At 8.6 s (off): held, the memory still lent, LOOP silent and nothing recorded (its write head
+/* The app on the host with tests/scripts/lp1.txt: the looper switched off keeps its loop (off from HOME it once
+ * crackled and lost it) and its time (off and on again, it was gone and out of time). At 8.6 s (off): held, the
+ * memory still lent, LOOP silent and nothing recorded (its write head
  * where it stopped), its head still going round as the clock goes; at 10.5 s (on again): the same loop (its end where
  * it was) playing; at 13.5 s (cleared, asked): the memory back to the delay. Run by tests/run_tests.sh */
 #define HOST_POLL_HOOK loop_poll

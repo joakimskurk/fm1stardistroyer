@@ -1,4 +1,4 @@
-# RECG (2026-11-22, the user: "record the gate's length in REC"): PLAY (12), SEQ (11), REC (13); C4 (key 7) held
+# RECG (REC records the gate's length): PLAY (12), SEQ (11), REC (13); C4 (key 7) held
 # 60 ms (half a 16th at 120 BPM): its step's GATE about half; D4 (key 9) held 280 ms: its TIEs and the last one's
 # GATE together about 2.24 steps. Then (2026-11-28) E4 (key 11) held 30 ms, let go in the pass F4 (12) goes down: E4's
 # GATE its own (about 24 %, not the step's old one); G4 (14) down while F4 is held (legato): F4's last GATE 100, up to

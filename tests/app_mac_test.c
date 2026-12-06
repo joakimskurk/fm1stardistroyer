@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* HOME's macros apart (2026-11-23, the user: "MACRO 4's place is odd, and instead of a global cutoff the synth's
- * cutoff on the front"). A patch saved before (its size less AIR and DROWN, MACRO 4 as DROWN) loads with DROWN on its
+/* HOME's macros apart (MACRO 4 out of its odd place; the synth's own cutoff on the front, not a global one). A
+ * patch saved before (its size less AIR and DROWN, MACRO 4 as DROWN) loads with DROWN on its
  * own knob, nothing on BODY, its other fields where they were. With tests/scripts/mac1.txt: MORE's BODY AIR DROWN
  * DARK turned, then MACROS' K4 the patch's own CUTOFF; the engine has them. Run by tests/run_tests.sh */
 #include <unistd.h>

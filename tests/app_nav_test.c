@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* NAV on the host with tests/scripts/nav1.txt (2026-11-26, the user: "rethink NAV so it cannot be misunderstood",
- * "what is not available greyed, and why said when you try"): SELECT on the oscillator, a grey knob that still sets
+/* NAV on the host with tests/scripts/nav1.txt (NAV made hard to misread: what is not available greyed, and why
+ * said when you try): SELECT on the oscillator, a grey knob that still sets
  * and says why, LEVEL opening an oscillator, a routing heard again, ROUND kept in the COURSE byte as EDIT steps it,
  * COURSE's point, GEN on TOOLS, an engine that is off saying so. Run by tests/run_tests.sh */
 #include <unistd.h>

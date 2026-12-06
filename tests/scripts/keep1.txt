@@ -1,4 +1,4 @@
-# KEEP1 (2026-12-04, the user: KEEP wrote over a sequence long in the making; "auto into an empty SEQ, else a choice"):
+# KEEP1 (KEEP into an empty SEQ by itself, else a choice; never over a sequence unasked):
 # ARP (10) on (EDIT, 6), C E G held; SEQ A has the boot's notes, B none. REC (13): straight into B. REC again (both
 # with notes): asked, SEQ A picked; OCT- (0): no. REC: asked; ALGO (1) right: SEQ B; other keys held (the bar REC heard
 # kept); REC again: yes, into B. REC, OCT+ (1): into A. Checked by tests/app_keepask_test.c.

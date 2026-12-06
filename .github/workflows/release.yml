@@ -1,7 +1,7 @@
 # The packages, built and signed by the Firmware Hub's shared workflow (zvenson/fm1-build@v1: the JieLi toolchain, the
 # AC79 SDK, the build, the tests, the attestation, and on a tag vX.Y the release): the hub shows "Built from source on
 # GitHub" only for packages it signed (2026-12-04; before, our own copy of Dinghy's steps, which the hub does not
-# trust). The SMK-37's three models are built as a check and not released (2026-11-25, the user: one file); a tag
+# trust). The SMK-37's three models are built as a check and not released (the release is one file); a tag
 # builds the release package (build/stardistroyer-X.Y.fwsc), then the everyday build the tests and the page use, the
 # FM-1 last, as the tests expect. Star Distroyer's: on every push to main also the page (the site job below). Run by
 # hand (workflow_dispatch) for a test build without a release.

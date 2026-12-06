@@ -365,7 +365,7 @@ addEventListener('pagehide', () => {
   if (midi && usbOn) [...midi.outputs.values()].filter((p) => PORT.test(p.name)).forEach((o) => { try { o.send(STOP); } catch (_) { /* */ } });
 });
 
-// ---- EDIT (2026-11-23, the user's "the knobs on the big screen, patches to and from the computer"): the patch as the
+// ---- EDIT (the knobs on the big screen, patches to and from the computer): the patch as the
 // FM-1's knobs leave it, written a field at a time (over USB: F0 7D 53 44 09 <offset> <n> <the bytes as nibbles> F7,
 // written into the patch and handed to the engine as a knob does; nothing in the flash until SAVE on the FM-1). The
 // fields' places are the firmware's own: its WebAssembly's table (the lab's), and the FM-1 must have the same patch

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* SINGULARITY recorded for the FM-1's demo (2026-11-19, the user: the performance as a demo song on the device):
+/* SINGULARITY recorded for the FM-1's demo (the performance as a demo song on the device):
  * tools/sd_singularity.c played once, as tests/run_sd.sh renders it, and before each render what its score did to the
  * engine, as firmware/src/sd_demo_fmt.h's events: the patch, the patterns and ORBIT handed over (the bytes that
  * changed; at render 0 all of them), the scalars, the keys, MASTER and what the player says. Writes the header the app

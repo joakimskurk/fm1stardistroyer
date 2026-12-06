@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* The button masher (2026-11-20; the user's FM-1 froze twice on fast menu clicks, EDIT and SEQ on DRUM, and the
+/* The button masher (a real FM-1 froze on fast menu clicks, EDIT and SEQ on DRUM, and the
  * watchdog restarted it). FUZZ_S simulated seconds (default 120) of random input from FUZZ_SEED (default 1), faster
  * than hands: taps of every button, held ones (GLO, HOME and the rest, for their combinations), the encoders turned
  * a few detents at a time, chords on the keys, MIDI (notes, CCs, program changes, a clock, start and stop) over USB

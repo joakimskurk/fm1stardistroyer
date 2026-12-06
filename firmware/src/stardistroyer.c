@@ -2,7 +2,7 @@
 /* Star Distroyer: a starship FM synth with a morphing resonator and multiband destruction, for the M-VAVE FM-1.
  * Built on Dinghy 0.5 (platform.c: updates, the USB rescue, MIDI, keys, knobs, LEDs, the screen, flash).
  *
- * V3 (Sound Plan v0.1 §6): four banks of four oscillators, in the sound engine
+ * V3 (Sound Plan §6): four banks of four oscillators, in the sound engine
  * (sd_engine.h, 32-frame sub-blocks), the Reactor, DISTROY, SPACE, a lowpass a voice, the matrix, the macros, two
  * sequencer tracks, the arpeggiator.
  *
@@ -16,8 +16,8 @@
  *                  LFO   LFO 1 -> LFO 2 -> RADAR -> MOD    ARP  ARP -> LOOPER   SEQ  SEQ A -> SEQ B -> ORBIT -> DRUM
  *                  (ARP's two are the player's, kept apart from the patch)
  *   K1..K4     the four values in the row under the top line, left to right as the knobs: the layer's
- *   ALGORITHM  the knobs' layer, a row of buttons on the hint line, the one the knobs do lit (2026-11-22, after SEQ's,
- *              the user: "the tidiest we have done"): the first the page's main four, MORE the rest of its settings,
+ *   ALGORITHM  the knobs' layer, a row of buttons on the hint line, the one the knobs do lit: the first the page's
+ *              main four, MORE the rest of its settings,
  *              TOOLS what acts and its switches (a turn acts; CLEAR asks, OCT+ yes); each page keeps its own; a page
  *              with one layer (SUB, RADAR, MOD) has no row
  *   GLO        what the keys do instead of playing (no knob layers since 2026-11-22): held, or a tap latches it, a
@@ -75,9 +75,7 @@
  *              The picture: the switches as the keys that work them, each its key's lamp (pic_chain): on top the
  *              chain FILT REAC DIST TIME SPAC on the black keys F#3..D#4 (B1..B5), in its order; under it the players
  *              on the white keys under them, F3..F4, two rows: ARP SEQ A SEQ B ORBIT (what plays), SUB FREEZE LOOP
- *              RADAR (what is done to the sound) (2026-11-21, the user: "what is on top of the screen on black, what
- *              is at the bottom on white"; B6..B11 and G5 before; 2026-11-27 FREEZE and SUB in, the order the user
- *              asked to make sense, eight buttons, the drums not on HOME)
+ *              RADAR (what is done to the sound): eight buttons, the drums not on HOME
  *   SETUP      the FM-1's, kept: K1 TEMPO, 40..240 BPM (a MIDI clock's while one leads; MORE's K2 CORES, K3 CLICK;
  *              MIDI (2026-11-28): K1 CLK IN, AUTO a MIDI clock leads when it comes, OFF not heard (MORE's SYNC till
  *              then), K2 CLK OUT ON / OFF, K3 CH IN ALL 1..16 OFF, K4 CH OUT 1..16 OFF, a lamp each), K2 XPOSE (IN KEY or
@@ -87,14 +85,14 @@
  *              clock into the tempo, the master's scale on an octave's keys, whose one leads; under COLOUR the CPU,
  *              a gauge, a lamp for each core: the second red once it gave up, dark if it never started; the worst
  *              since the start a mark on the gauge and MAX under it, or in red GAP n, the audio interrupts past their
- *              time, each a click (2026-11-21, the user heard clicks: so the next time tells what it was); MORE the
+ *              time, each a click (so a click heard can be told for what it was); MORE the
  *              battery's volts there). TOOLS, each asked (OCT+ yes, OCT- no): DEMO 1 (SINGULARITY), DEMO 2 (ARMADA,
  *              with the drums), CLEAR, a start from scratch (SEQ A and B empty, ORBIT off and empty, the transposes 0;
  *              the sound, the key and the scale kept; clear_all); LOG the freeze log (as SELECT)
  *   REACTOR    REACT: POS RES SLEW DRIVE; TONE: FREQ MODEL DIV MIX; STAGE, what the stage SELECT picks holds (it
  *              opens on the one POS is on; SELECT takes POS along): K1 TYPE (13 vowels, 13 chords: a list) K2 PITCH K3 WIDTH K4 LEVEL; F1-F4
  *              its four; MORE: TRACK (OFF KEY HARM KEY+H), LOW, STAGES how many it uses, 1..6 (SD_R_NST: POS's turn
- *              and the clock across those; 2026-11-21, the user's one-stage monosynths). The keys play in every layer
+ *              and the clock across those; one for a plain monosynth). The keys play in every layer
  *              (STAGES was GLO + B10 till 2026-11-22). EDIT's first time on a patch with no stages: six vowels on
  *              POS, so it sounds (react_first). The picture: the filters as peaks across the width, under them the
  *              six stages as a piano roll (the one playing red)
@@ -106,13 +104,12 @@
  *              K1 FREEZE (the player's, not saved: the plate's input closed, its tail held for ever), K2 PITCH (the
  *              player's: the frozen tail up or down, -12 .. 12 semitones, in and out over 50 ms; on the second core;
  *              0, or not frozen: the plate as ever). MORE: K1 SHIMMER (an octave up of the tail back into it,
- *              0..99, s_mode's top bits; off FREEZE's layer since 2026-11-23, the user: "it does nothing while frozen")
+ *              0..99, s_mode's top bits; not on FREEZE's layer: it does nothing while frozen)
  *   TIME       the delay: DELAY: TIME FDBK TONE D-LEVEL; MODE: K1 FREE or SYNC, K2 PING-PONG
  *   LOOPER     the looper (the player's, not the patch's; always recording what SPACE hears before the reverb):
  *              LOOPER: LOOP (it stops and plays its last LENGTH round, at its SPEED, +-12 semitones, at the level
- *              it was heard at whatever patch comes (its TRIM; 2026-11-24); into the
- *              reverb as the synth goes; the delay goes on; on this layer since 2026-11-23, the user: "LOOP on
- *              LOOPER, GLIDE can move") LENGTH (a division, synced whatever TIME's MODE) SPEED L-LEVEL; SEND:
+ *              it was heard at whatever patch comes (its TRIM); into the reverb as the synth goes; the delay goes
+ *              on) LENGTH (a division, synced whatever TIME's MODE) SPEED L-LEVEL; SEND:
  *              FILTER (a lowpass left, a highpass right, none in
  *              the middle), R-SEND, D-SEND. EDIT arms it, at any L-LEVEL (0: it records, silent), or turns it off with
  *              its loop KEPT (lp_hold: faded out, not recording, the same loop back when on; 2026-11-21). TOOLS: GLIDE
@@ -132,16 +129,14 @@
  *              (its DEST and AMOUNT here, its first slot's, till 2026-11-25, its MODE a second layer); the picture:
  *              where the matrix sends it
  *   RADAR      a loop of random steps (RADAR in the code: tur_*, SD_TUR_*), a modulation source of the patch: a
- *              loop of bits on the tempo. LFO's third tab (LFO 1, LFO 2, RADAR, MOD; for a day
- *              on 2026-11-19 MOD's ninth, by ALGORITHM: the user found it gone).
+ *              loop of bits on the tempo. LFO's third tab (LFO 1, LFO 2, RADAR, MOD: its own tab, never hidden
+ *              in MOD).
  *              K1 SEARCH (CHANGE in the code, 2 % a detent: the chance a bit flips as it comes round, SD_TUR_FLIP,
- *              the knob saying it), locked at both ends, LOCK in red there (the loop as it is: the user, "just LOCK
- *              and LOCK"); between them it drifts, most at 50 (50 %), less towards either end. K2 LENGTH (2..16
+ *              the knob saying it), locked at both ends, LOCK in red there (the loop as it is); between them it
+ *              drifts, most at 50 (50 %), less towards either end. K2 LENGTH (2..16
  *              steps, 16 at first), K3 OFFSET (its output's middle moved, as a MOD slot's OFFSET, for all it feeds),
- *              K4 DIV (its clock against the tempo, 1/32 .. 1/4; GLO + K2 until 2026-11-21). 2026-11-21, the user:
- *              "no DEST and AMOUNT on this page, rather OFFSET and the division; the lock at K1's ends, with an
- *              indicator; call it SEARCH, a little less travel". Where it goes is MOD's (2026-11-21, the user: "all of
- *              RADAR's DEST in the MOD tab; on the RADAR page the visuals"): a slot with SOURCE RADAR, its DEST a
+ *              K4 DIV (its clock against the tempo, 1/32 .. 1/4). No DEST or AMOUNT on this page: where it goes is
+ *              MOD's (this page the visuals): a slot with SOURCE RADAR, its DEST a
  *              matrix destination or one of RADAR's own three, ACCENTS, ROLLS (the drums, on a 1, AMOUNT the chance)
  *              and NOTES (SEQ A's notes moved in its scale, the pattern untouched; to PITCH quantized to SEQ A's key
  *              first, sd_tq_snap). An older patch's own RADAR DEST moves into a free slot as it loads (tur_slot).
@@ -167,7 +162,7 @@
  *              patterns play its steps fall on their grid from START (a hand under a quarter step late plays at
  *              once); stopped, from the key
  *   SEQ A, B   two tracks on the one sound, each its pattern and LENGTH (a melody and a bass line). ALGORITHM picks
- *              what the knobs do, a row of buttons on the hint line (2026-11-22, the user: no key has a job on SEQ):
+ *              what the knobs do, a row of buttons on the hint line (no key has a job on SEQ):
  *              STEP the step SELECT picks, NOTE VEL GATE TYPE (NOTE HOLD SLIDE TIE REST SKIP); MORE its RATCHET PROB, and
  *              the note heard there: MOVE (a step earlier or later: a join stays a join, another note's place never
  *              taken) LENGTH (how many steps it holds, its TIEs; sd_note_move, sd_note_resize); TRACK LENGTH DIV SWING
@@ -196,9 +191,9 @@
  *              DRUM K1..K4 the drum's sound (K4 its macro), TONE its second four; MORE the step's ROLL x1..x4 and PROB
  *              100..25 %; MIX the four's
  *              levels; KIT the drum's PAN, DUCK (the synth under the kick, 0..100 %), the ACCENT, the fourth's ENGINE;
- *              TOOLS RANDOM (the drum's row), UNDO, CLEAR (the row, asked). The keys never play the synth here
- *              (2026-11-20, the user): F3..B3 the four as pads, C4..F4 accented, F#4 G#4 A#4 C#5 MUTE (at once, not
- *              kept), REC the pads into the steps while it plays (the nearest step, on top; UNDO the pass). GLO + a
+ *              TOOLS RANDOM (the drum's row), UNDO, CLEAR (the row, asked). The keys never play the synth here:
+ *              F3..B3 the four as pads, C4..F4 accented, F#4 G#4 A#4 C#5 MUTE (at once, not kept), REC the pads
+ *              into the steps while it plays (the nearest step, on top; UNDO the pass). GLO + a
  *              white key: its step off -> ON -> ACCENT -> RADAR (plays where RADAR's newest bit is 1) -> off.
  *              PRESETS the beats D01..D16 (the first eight the factory's until saved over), SAVE to one;
  *              kept: the sounds and the beat (settings). In the matrix: KICK and SNARE as sources (a sidechain of
@@ -236,7 +231,7 @@ static inline void key_stamp(void);
 #if !defined(DINGHY_HOST) && (defined(SD_TWO_CORES) ? SD_TWO_CORES : !BOARD_SMK37)
 #define FM1_CPU1 1                              /* the second core (hal/fm1_cpu1.h): SPACE's plate runs there. The
                                                    FM-1's default; the SMK-37 one core (its stock supplies unknown).
-                                                   2026-11-18: the user's FM-1 crashed with two at the SPL's supplies
+                                                   An FM-1 crashed with two at the SPL's supplies
                                                    (1.26 / 1.40 V) and ran clean at M-VAVE's own (1.38 / 1.60 V), raised
                                                    at the boot before the second core starts (hal/fm1_sys.h; Sound Plan
                                                    6.8). SETUP (GLO K2) CORES 1: one core, the room, the supplies left.
@@ -338,10 +333,10 @@ SD_HOT static void sd_c1_plate(uint32_t b)
 }
 /* the second core's half of each sub-block (sd_engine.h's sd_c1_share: banks 3 and 4, REACTOR's resonators 3 and
  * 4, DISTROY's right channel) beside the first core's; the engine's own buffers, so no pointer is read from RAM. Busy
- * with the plate, or retired: the first core does it. ON again since 2026-11-19 (the user's FM-1, at M-VAVE's own
- * supplies: an hour of SEQ A and B, ARP, the looper and the drums in POLY, 21 million jobs, no misread, no fault;
- * 63 % where one core's half read 85). Off from 2026-11-17: the second core faulted inside it (its stack limit and a
- * bus write, in sd_bank_run, 12 s up), at the boot loader's low supplies (Sound Plan 6.8). A job each sub-block (1378
+ * with the plate, or retired: the first core does it. ON (on an FM-1 at M-VAVE's own supplies: an hour of SEQ A
+ * and B, ARP, the looper and the drums in POLY, 21 million jobs, no misread, no fault; 63 % where one core's half
+ * read 85). At the boot loader's low supplies the second core faulted inside it (its stack limit and a bus write, in
+ * sd_bank_run, 12 s up; Sound Plan 6.8). A job each sub-block (1378
  * a second, not 172) and far more of the shared RAM read: where a core that misreads now and then (fm1_cpu1.h) meets
  * a pointer. Off (DINGHY_DEFS=-DSD_C1_HALVES=0), the first core renders every bank, the same sound */
 #ifndef SD_C1_HALVES
@@ -359,15 +354,14 @@ SD_HOT static int sd_c1_hjoin(void *e)
     return r;
 }
 #endif
-/* the drums (2026-11-19, the user: "the drums only the second core's"): their next batch is the second core's too.
+/* the drums, the second core's alone: their next batch is the second core's too.
  * When the plate hands its block over in the batch's last sub-block (the usual case: both 256 frames), one job: the
  * batch's first sub-block (heard first), the plate's block (SPACE waits for it in the next sub-block: c1_plate_seen,
  * not the job's end), the batch's rest; else the batch is a job of its own at the audio block's end. The first core
  * waits for each sub-block of the batch it plays (sd_dr_wait, 1.5 ms, then the core's own timeout); a core gone, the
- * rest here (sd_engine.h). (2026-11-19: the plate's block was held back to the audio block's end too, to go with the
- * drums; when its boundary fell inside a block (after a patch, or SPACE's rest), SPACE read each block before it was
- * made, an old one in its place: the reverb went to grit, ~30 dB of it above 3 kHz, the user heard it. Now never later
- * than its boundary) */
+ * rest here (sd_engine.h). (The plate's block never later than its boundary: held back to the audio block's end to go
+ * with the drums, a boundary inside a block (after a patch, or SPACE's rest) had SPACE read each block before it was
+ * made, an old one in its place: the reverb went to grit, ~30 dB of it above 3 kHz) */
 static inline uint32_t sd_c1_drums_due(void)    /* the batch's last sub-block, and the drums sound or will */
 {
     const SdDrums *r = &eng.dr;
@@ -478,7 +472,7 @@ static uint32_t sd_ticks(void) { return 0; }
 static uint32_t sd_ticks(void) { return fm1_ticks(); }
 #define SD_TICKS_PER_US FM1_TICKS_PER_US
 #endif
-/* REC while it plays (2026-11-20, the user: "the notes often land a little behind where I expect"): how far the
+/* REC while it plays (so a note lands where it was heard, not a little behind): how far the
  * engine's clocks run ahead of the sound the player heard as they pressed, in frames. The interrupt renders the half
  * after the one playing (HALF_FRAMES), so just after it the engine stands two halves ahead of the speaker, one by the
  * next; a key counts after two scan frames and a pass sees it (~2 ms). A press is placed by what was heard, not by
@@ -507,8 +501,8 @@ static uint32_t rec_ahead(void)
 static uint32_t cpu_worst, cpu_frames;
 static volatile uint32_t cpu_permille = 0xFFFFFFFFu;   /* the worst interrupt of the last second, 0.1 % (none yet) */
 static volatile uint32_t cpu_max, cpu_over;     /* the worst since the start, 0.1 %; the interrupts past their period
-                                                   (each a gap: a click), since the start (2026-11-21: the user heard
-                                                   clicks; SETUP shows both, so the next time says what it was) */
+                                                   (each a gap: a click), since the start (SETUP shows both, so a
+                                                   click heard says what it was) */
 #ifndef DINGHY_WEB                              /* (a browser has no chip to measure) */
 static uint32_t wait_worst;
 static volatile uint32_t wait_permille, wait_max;   /* the waiting for the second core inside it: the worst of the
@@ -551,8 +545,8 @@ static void eng_setup(void)
 #endif
 }
 
-/* ---- the demos (2026-11-19, the user: SINGULARITY on the FM-1, started where it makes sense: SETUP's ALGORITHM, then
- * OCT+; 2026-11-21 a second, ARMADA, with the drums: ALGORITHM turned on, DEMO 2). A performance recorded as what it
+/* ---- the demos (SINGULARITY on the FM-1, started where it makes sense: SETUP's ALGORITHM, then OCT+; a second,
+ * ARMADA, with the drums: ALGORITHM turned on, DEMO 2). A performance recorded as what it
  * does to the engine (sd_demo.h, sd_demo2.h, tools/make_demo.sh) is played back here,
  * in the audio interrupt, each event before the render it came before: the render's sound sample for sample
  * (tests/demo_test.c), MASTER as the player turned it over the FM-1's own knob. It starts from a fresh engine and
@@ -627,7 +621,7 @@ static void demo_after(int32_t *out, uint32_t n)   /* MASTER as the player turne
     }
 }
 
-/* The brake (2026-11-20, the user's FM-1 froze, then restarted: the watchdog). Past its period the audio interrupt
+/* The brake. Past its period the audio interrupt
  * comes again at once and the main loop never runs: the screen, the keys and the watchdog's feed all stop, and 8 s
  * later the FM-1 restarts. One core (the second gave up, or CORES 1) at a heavy patch is enough: ARMADA's climax
  * read 139 % there. So after three interrupts past their period in a row, the next renders nothing (a block of
@@ -656,12 +650,11 @@ static LastRun last_run __attribute__((section(".noinit")));
 #endif
 static LastRun boot_run __attribute__((unused));                      /* the last run's, as the start found it (the USB diagnosis says it) */
 static uint32_t boot_wd __attribute__((unused));                      /* 1: the watchdog made that start */
-/* where the main loop is (last_run.at; 2026-11-22, the user: now and then a freeze at STOP after a long PLAY): kept
-   through the restart, so the diagnosis says where it stood */
+/* where the main loop is (last_run.at): kept through the restart, so the diagnosis says where it stood */
 enum { LR_INPUT = 2, LR_DRAW = 50, LR_DRAWN = 51, LR_SAVE = 20, LR_SETTINGS = 30, LR_END = 99 };
 #define LR_AT(x) (last_run.at = (x))
 static char last_said[40];                      /* (said for 8 s after the splash) */
-/* CLICK (SETUP's MORE, 2026-11-23, the user: "the drums out, so an optional metronome while I record"): a tick on
+/* CLICK (SETUP's MORE; a metronome to record to, the drums being out): a tick on
  * each beat of the master's grid (sd_arp_tick's, 48 sixteenths from START), the bar's one higher; OFF, REC (while
  * SEQ records), PLAY (whenever it plays). Added after the whole sound, once a block: never in the looper, the FX or
  * a demo, and under -15 dBFS (the master's ceiling past it is hard) */
@@ -799,8 +792,7 @@ static void accent_set(uint32_t a) { uint32_t k; for (k = 0; k < 4u; k++) c_acc[
 #define C_OFF RGB(48, 60, 70)                   /* an engine off: its knobs' names, their bars */
 #define C_GLINT c_acc[3]
 #define KEY0 53u                                /* key 0 = F3 */
-#define OCT_MAX 3                               /* OCT- OCT+: the keys -3 .. +3 octaves, F0 .. G8 (2026-11-26, the user:
-                                                   "we have +2 and -2: can we have 3?"; -2 .. +2 till then) */
+#define OCT_MAX 3                               /* OCT- OCT+: the keys -3 .. +3 octaves, F0 .. G8 */
 static int black(uint32_t note) { return (0x54Au >> (note % 12u)) & 1u; }
 
 static void cv_blend(int32_t x, int32_t y, uint16_t c, uint32_t a)   /* c over the canvas at a / 7 */
@@ -844,8 +836,8 @@ static void cv_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)   /* 
     cv_rect(x + 1, y + h - 1, w - 2, 1, c);
 }
 static void cv_edge(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)   /* cv_box's outline, a pixel off
-                                                   each corner (2026-11-23, the user: a button the same shape lit or
-                                                   not, the straighter one, as the page's tabs) */
+                                                   each corner (a button the same shape lit or not, the straighter
+                                                   one, as the page's tabs) */
 {
     if (w < 3 || h < 3) { cv_rect(x, y, w, h, c); return; }
     cv_rect(x + 1, y, w - 2, 1, c);
@@ -880,8 +872,8 @@ static void btn_text(int32_t x, int32_t y, int32_t w, const char *nm, uint16_t c
 }
 static uint8_t bk_led[11];                      /* the black keys' function lights, as keys_lit set them last: 0
                                                    dark, 1 a glow, 2 full (a blink: between the two) */
-static int32_t btn(int32_t x, int32_t y, int32_t w, const char *nm, uint32_t st)   /* a panel button (2026-11-22,
-                                                   the user's tidier pages): its name in the middle, st 0 out (an
+static int32_t btn(int32_t x, int32_t y, int32_t w, const char *nm, uint32_t st)   /* a panel button:
+                                                   its name in the middle, st 0 out (an
                                                    outline), 1 lit (red), 2 lit but its engine off (a dark red); the
                                                    x after it. 16 rows, as ALGORITHM's: the same shape lit or not */
 {
@@ -1063,8 +1055,8 @@ static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate
                                                    (2026-11-20: after the rest, so a record from before still loads).
                                                    click: SETUP's CLICK, 0 OFF, 1 REC, 2 PLAY (2026-11-23, in the
                                                    pad byte: a record from before has it OFF). rec_poly: SEQ's REC
-                                                   (TOOLS' K4), 0 MONO (the default, 2026-11-26, the user: one note a
-                                                   step, a line as before HOLD), 1 POLY (chords, HOLD, the window).
+                                                   (TOOLS' K4), 0 MONO (the default: one note a
+                                                   step, a plain line), 1 POLY (chords, HOLD, the window).
                                                    nfac: the factory's patches when it was saved (2026-11-27, SKURK
                                                    the 30th: 0 in a record from before, 29), so patch, the place it
                                                    loads, stays the same place of the player's. midi_co, midi_ci,
@@ -1072,7 +1064,7 @@ static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate
                                                    the channel notes come in on, 0 ALL, 1..16, 17 OFF; the channel the
                                                    keys go out on, 0..15 (1..16), 16 OFF (0 each: as before) */
                                                 /* kept in flash; DISTROY first: the costliest patch, so fm1-emu
-                                                   measures it. patch: the factory's SD_PATCHES, then the user's */
+                                                   measures it. patch: the factory's SD_PATCHES, then the player's */
 _Static_assert(sizeof set + STORE_FOOT <= SECTOR_MAX, "a sector holds the settings (and its copy's number)");
 
 #if FM1_CPU1
@@ -1109,7 +1101,7 @@ typedef struct {                                /* ORBIT as saved till 2026-11-1
 _Static_assert(UORB_V1 <= sizeof(UserSongs), "the old ORBITs read into the songs' place");
 #define UORB_V2 (4u + USONGS * ((uint32_t)sizeof(SdOrbit) - SD_ORB_STEPS - SD_ORB_TAIL_B))   /* (the songs before
                                                    their drums, 2026-11-19) */
-/* the drums' beats, D01..D16, in slot 4 (2026-11-19, the user: "patterns under PRESETS in drum mode"). A place never
+/* the drums' beats, D01..D16, in slot 4 (PRESETS on DRUM). A place never
  * saved holds the factory's beat (the first eight, named) or nothing */
 #define UDRUMS SD_DR_PLACES
 typedef struct { uint32_t used; SdDrumPat p[UDRUMS]; SdDrumMore m[UDRUMS]; } UserDrums;   /* (m: 2026-11-20) */
@@ -1142,15 +1134,14 @@ static UserDrums udr __attribute__((section(".pool")));
 static UserDrums udr;                           /* (the FM-1's pool is full: its RAM has room, 2026-11-20) */
 #endif
 #endif
-/* ---- ALGORITHM's row: the knobs' layers, each page's own (2026-11-22, after SEQ's: the user, "the tidiest we have
- * done; now everywhere"). The row of buttons on the hint line names them, the one the knobs do lit; ALGORITHM turns
- * it, round. The first layer the page's main four, MORE the rest of its settings, TOOLS what acts (a turn: RANDOM,
- * UNDO; CLEAR asked, OCT+ yes) and its switches. GLO hides no knobs any more: it is what the keys do instead of
- * playing (SEQ: the transposes, its key; ORBIT, DRUM: the steps; MACROS: the switches). A page keeps its layer while
- * the FM-1 runs; a page with one layer (SUB, RADAR, MOD) has no row */
+/* ---- ALGORITHM's row: the knobs' layers, each page's own, as SEQ's. The row of buttons on the hint line names
+ * them, the one the knobs do lit; ALGORITHM turns it, round. The first layer the page's main four, MORE the rest
+ * of its settings, TOOLS what acts (a turn: RANDOM, UNDO; CLEAR asked, OCT+ yes) and its switches. GLO hides no
+ * knobs any more: it is what the keys do instead of playing (SEQ: the transposes, its key; ORBIT, DRUM: the steps;
+ * MACROS: the switches). A page keeps its layer while the FM-1 runs; a page with one layer (SUB, RADAR, MOD) has no
+ * row */
 static uint8_t pg_lay[16];                      /* each page's layer (SEQ's: seq_layer) */
-enum { LN_XY, LN_BANK, LN_TONE, LN_COURSE, LN_TOOLS };   /* NAV (2026-11-26, the user: "so intuitive it cannot be
-                                                   misunderstood"; TONE X/Y ROUTE till then) */
+enum { LN_XY, LN_BANK, LN_TONE, LN_COURSE, LN_TOOLS };   /* NAV */
 enum { LR_REACT, LR_TONE, LR_STAGE, LR_FREQ, LR_MORE };   /* REACTOR */
 enum { LD_BAND, LD_SHAPE, LD_MIX, LD_LOOP };    /* DISTROY */
 enum { LF_FILT, LF_ENV, LF_MORE };              /* FILTER */
@@ -1164,8 +1155,8 @@ static uint32_t orb_cur;                        /* the step SELECT (or GLO + its
 #define orb_setup lay_is(PAGE_ORB, LO_SETUP)    /* (the song's own: LENGTH END GLIDE) */
 #define orb_more lay_is(PAGE_ORB, LO_MACRO)          /* (the step's macros) */
 #define ORB_HOLD_MS 2000u
-static uint32_t orb_hold_at;                    /* the last edit that held ORBIT's step (2026-11-17, the user: held
-                                                   only while it is edited; after it, the page shows ORBIT in time) */
+static uint32_t orb_hold_at;                    /* the last edit that held ORBIT's step (held only
+                                                   while it is edited; after it, the page shows ORBIT in time) */
 static void orb_hold_step(uint32_t s)           /* the step edited: held, heard, till ORB_HOLD_MS after the last edit */
 {
     eng.orb_hold = (uint8_t)(s + 1u);
@@ -1233,7 +1224,7 @@ static uint32_t save_places(uint32_t kind)
 static uint32_t pat_waiting;                    /* the pattern + 1 PRESETS loaded while it plays, till the one (a
                                                    song: 0x100 more) */
 
-static const char *patch_name(uint32_t i)       /* the factory's name, or the user's (the one it was saved from) */
+static const char *patch_name(uint32_t i)       /* the factory's name, or the player's (the one it was saved from) */
 {
     static char n[9];
     uint32_t k;
@@ -1275,7 +1266,7 @@ static void patch_fix(SdPatch *p)               /* a patch as loaded: one from b
     sd_patch_macros(p);                         /* (one from before HOME's MORE, 2026-11-23: its MACRO 4 to its knob) */
     if (p->f_type == SD_FT_OFF && !p->f_cut && !p->f_res && !p->f_env && !p->f_vel && !p->f_key) {   /* the filter never
                                                    set: on, at 12 kHz, as good as open (the engine runs it once it is
-                                                   heard), so its knobs work at once (2026-11-19, the user) */
+                                                   heard), so its knobs work at once */
         p->f_type = SD_FT_LP12;
         p->f_cut = SD_FCUT_OPEN;
     }
@@ -1297,7 +1288,7 @@ static uint8_t pat_init;                        /* INIT loaded (PRESETS' NEW): t
 static void push_pat(void) { sd_engine_patch(&eng, cmp_on ? &pat_ref : &pat); }   /* (the engine's: COMPARE's) */
 static void pat_took(void) { pat_ref = pat; cmp_on = 0; }
 static uint32_t pat_edited(void) { return memcmp(&pat, &pat_ref, sizeof pat) != 0; }
-static void init_sound(void)                    /* INIT (2026-11-27, the users' workshop: "a place to start"): one sine
+static void init_sound(void)                    /* INIT (a place to start): one sine
                                                    on A1 in every bank, the filter open, every engine and FX off */
 {
     pat = SD_PATCH_SINE;
@@ -1326,13 +1317,13 @@ static uint32_t fx_last = 1u, env_last = 0u, arp_last = PAGE_ARP, seq_last;   /*
 /* the screen's rows (the frame, below) */
 #define Y_NAV 24u                               /* (the patch's line on top: the logo is the splash's) */
 #ifndef UI_V2
-#define UI_V2 1                                 /* the UI round (2026-11-26, the user took it: "Bygg"): the knobs' row
+#define UI_V2 1                                 /* the UI round: the knobs' row
                                                    tighter, the picture 120 rows, every page redrawn; 0 the look
                                                    before, kept for a while to compare */
 #endif
 #if UI_V2                                       /* (the UI round: the knobs' rows tighter, the picture 16 taller) */
-#define Y_KNOB 43u                              /* (2026-11-26, the user: the same room between the tabs, a knob's
-                                                   name, its value and its bar: 5 rows each) */
+#define Y_KNOB 43u                              /* (the same room between the tabs, a knob's name, its
+                                                   value and its bar: 5 rows each) */
 #define H_KNOB 37u
 #define Y_PIC 82u
 #define H_PIC 120u
@@ -1353,14 +1344,13 @@ static uint32_t fx_last = 1u, env_last = 0u, arp_last = PAGE_ARP, seq_last;   /*
 #define Y_HINT 204u
 #define Y_STAT 222u
 #define H_LIST (Y_PIC + H_PIC - Y_KNOB)         /* PRESETS' list, a DEST's: over the knobs and the picture */
-static uint32_t dslot;                          /* the MOD slot last picked (RADAR was MOD's ninth for a day,
-                                                   2026-11-19: the user found it gone; its own tab again, LFO's third) */
+static uint32_t dslot;                          /* the MOD slot last picked (RADAR is not one: its own tab,
+                                                   LFO's third) */
 static uint32_t seq_trk;                        /* the track SEQ edits: 0 A, 1 B */
 static SdPattern seqp, seq_undo;                /* the pattern as the keys left it; the one before the last RND, CLR */
 static uint32_t seq_has_undo, seq_cur, seq_bank, seq_dseg, seq_rec, seq_clr_at;
-/* SEQ's layers (2026-11-22, the user: "we can't have G5, find something smarter", as the other pages were tidied): what
-   the knobs do, picked with ALGORITHM from a row of buttons on the hint line (ALGORITHM had been a second SELECT there).
-   No key has a job on SEQ any more: they play, and with GLO every one of them transposes */
+/* SEQ's layers: what the knobs do, picked with ALGORITHM from a row of buttons on the hint line, as on the other
+   pages. No key has a job on SEQ: they play, and with GLO every one of them transposes */
 enum { SL_STEP, SL_MORE, SL_TRACK, SL_PARTS, SL_TOOLS, SL_N };
 static const char *const SL_NAME[SL_N] = {"STEP", "MORE", "TRACK", "PARTS", "TOOLS"};
 static uint32_t seq_layer;                      /* STEP: NOTE VEL GATE TYPE; MORE: RATCHET PROB MOVE LENGTH; TRACK:
@@ -1373,7 +1363,7 @@ static uint32_t seq_roll_at, seq_back_at;       /* TOOLS: the last RANDOM, UNDO 
                                                    UNDO) */
 static uint32_t seq_rng = 0x5D5Du;
 
-/* ---- the freeze log (2026-11-22, the user: "make something that logs every freeze properly"). A freeze is the main
+/* ---- the freeze log: every freeze, kept. A freeze is the main
  * loop stopped: the screen, the keys and the watchdog's feed with it, and 8 s later the watchdog restarts the FM-1.
  * What it leaves, kept through that restart (.noinit): the last EV_N inputs (ev_ring: each button, key and knob, its
  * time and page), last_run (where the main loop stood, the page, PLAY, REC, the CPU) and, once the loop has stood a
@@ -1728,8 +1718,8 @@ static uint32_t dlist_at, dlist_enc = 0xFFu;    /* the knobs' list (draw_dlist):
 #else
 #define SD_POOLED __attribute__((section(".pool")))
 #endif
-static const char *kn_why[4];                   /* a knob greyed (2026-11-26, the user: what is not available greyed,
-                                                   and why said when you try): why it is not heard now. It still sets
+static const char *kn_why[4];                   /* a knob greyed (what is not available greyed, and why
+                                                   said when you try): why it is not heard now. It still sets
                                                    its value; a turn says why (knobs_of sets it, kgrey) */
 static char kn_said[32] SD_POOLED;              /* (what a turn said: a copy, msg keeps the pointer, knobs_of
                                                    rewrites its own) and the knob's; gone once that knob's why is
@@ -1766,15 +1756,14 @@ static int8_t sp_pitch;                         /* its PITCH (K2 there), -12 .. 
 static uint8_t lp_on, lp_rev;
 static uint8_t lp_tape;                         /* TOOLS' K4 (2026-11-25): a new TEMPO under a loop, BEATS (0: its pitch
                                                    kept, its 16ths taken on the new tempo's) or TAPE (its pitch with it) */
-static uint8_t lp_arm;                          /* armed (EDIT on LOOPER): it records, whatever L-LEVEL (2026-11-17,
-                                                   the user: a loop taken at the bottom, then faded in) */
+static uint8_t lp_arm;                          /* armed (EDIT on LOOPER): it records, whatever L-LEVEL (a
+                                                   loop taken at the bottom, then faded in) */
 static uint8_t lp_hold;                         /* switched off, its loop kept (eng.lp_hold): EDIT (or HOME's LOOP)
                                                    brings it back; TOOLS' CLEAR clears it, asked (2026-11-21) */
 static uint32_t lp_clr_at;                      /* TOOLS' CLEAR on LOOPER asked: CLEAR THE LOOP? OCT+ yes */
 static uint32_t keep_ask_at;                    /* REC on ARP, SEQ A and B both with notes: which one asked, as SAVE's
-                                                   place (draw_keep), keep_to the one picked (2026-12-04, the user: KEEP
-                                                   wrote over a sequence long in the making; "auto into an empty SEQ,
-                                                   else a choice") */
+                                                   place (draw_keep), keep_to the one picked (into an
+                                                   empty SEQ by itself, else a choice: never over a sequence unasked) */
 static uint8_t keep_to;
 static void msg(const char *t);
 static void lp_switch(void)                     /* EDIT on LOOPER, HOME's LOOP: on, or off with its loop kept */
@@ -1790,8 +1779,8 @@ static void cmp_toggle(void)                    /* GLO + SAVE: COMPARE, the save
     push_pat();
     msg(cmp_on ? "SAVED: OCT+ KEEPS, OCT- YOURS" : "COMPARE OFF: YOURS");
 }
-static void panic(void)                         /* GLO + PLAY (2026-11-27, the workshop: "everything that sounds, quiet,
-                                                   at once"): STOP, every voice and ARP's notes out, LOOP off (its loop
+static void panic(void)                         /* GLO + PLAY (everything that sounds, quiet at
+                                                   once): STOP, every voice and ARP's notes out, LOOP off (its loop
                                                    kept), FREEZE off, the echoes and the reverb out and emptied; the
                                                    sound itself as it is */
 {
@@ -1831,7 +1820,7 @@ static uint32_t msg_at;
 static uint8_t msg_long;                        /* (msg_hold: 3 s, not 1.2) */
 static void msg(const char *t) { msg_txt = t; msg_at = fm1_ms ? fm1_ms : 1u; msg_long = 0; }
 static void msg_hold(const char *t) { msg(t); msg_long = 1; }   /* a message that says where something went: 3 s
-                                                   (2026-12-04, the user: KEEP's "KEPT IN SEQ A" gone before it was read) */
+                                                   (KEEP's "KEPT IN SEQ A" long enough to read) */
 
 /* ---- DRUM, SEQ's fourth page (2026-11-19): the drums on the master's grid (sd_drums.h). The page edits set.dkit (the
  * sounds) and set.dpat (the beat), both kept; the engine has its own copies (dr_kit_push, dr_push). EDIT on / off (off
@@ -1961,8 +1950,7 @@ static const SdPattern *key_pat(void);
 static char *put_note(char *p, uint32_t n);
 /* The battery (the FM-1's divider on ADC 3, read once a second, smoothed): 0..1023, 0 not known (a computer, the
  * SMK-37: not drawn). The scale is a first guess (a 1/2 divider on 3.3 V: 640 = 4.13 V; another firmware draws its 3
- * bars from 591, 3.81 V): SETUP shows the volts, so a reading off can be told. 2026-11-16, the user: "a battery
- * indicator at the top" */
+ * bars from 591, 3.81 V): SETUP shows the volts, so a reading off can be told */
 static uint32_t batt;
 static void batt_poll(void)
 {
@@ -1986,9 +1974,9 @@ static void batt_icon(int32_t x, int32_t y)     /* a cell with its nub, three ba
     cv_rect(x + 15, y + 3, 2, 3, c);
     for (k = 0; k < n; k++) cv_rect(x + 2 + (int32_t)k * 4, y + 2, 3, 5, n == 1u ? C_RED : C_ICE);
 }
-/* the CPU's warning (2026-11-21, the user: "a warning somewhere, I'd hate it to freeze and lose what I make"; B of a
-   sheet, the top): from 90 % the worst interrupt of the last second, red, in the patch's place (P03) on the top line;
-   at 100 % and over (the sound skipping blocks) it blinks. 0: none */
+/* the CPU's warning (before a freeze could lose what is being made): from 90 % the worst interrupt of the last
+   second, red, in the patch's place (P03) on the top line; at 100 % and over (the sound skipping blocks) it
+   blinks. 0: none */
 static uint32_t cpu_warn(void)
 {
 #ifdef SD_CPU_FAKE
@@ -2445,11 +2433,9 @@ static uint32_t dl_lim(void)                    /* the delay's longest: half its
 static uint32_t div_turn(uint32_t d, int32_t e, uint32_t n, uint32_t lim)   /* a synced TIME (or LENGTH: n its
                                                    divisions) turned e detents, from the division it plays now: up
                                                    the next longer, down the next shorter, never one its line has no room
-                                                   for (2026-11-17, the user: "the divisions jump"; 2026-11-23: "still
-                                                   not rising, it jumps between divisions that are quite different": one
-                                                   set before the looper armed, or at a faster tempo, plays halved,
-                                                   sd_space_sync_q8, and a turn down from it went to longer ones, halved
-                                                   too; now it starts where it plays, and up stops at the longest that
+                                                   for (one set before the looper armed, or at a faster tempo, plays
+                                                   halved, sd_space_sync_q8: a turn starts where it plays, so it never
+                                                   jumps between divisions far apart, and up stops at the longest that
                                                    fits) */
 {
     uint32_t f, k;
@@ -2499,7 +2485,7 @@ static uint32_t chop_n(void)                    /* CHOP: how far back RADAR's st
     int32_t a = k < SD_MODS ? pat.mod[k].amt : 0;
     return a > 0 ? ((uint32_t)a * 64u + 16383u) / 32767u : 0u;
 }
-static void chop_turn(int32_t e)                /* SLICE's K3 (2026-11-27, the user: "CHOP is fine, on the grid"): RADAR to
+static void chop_turn(int32_t e)                /* SLICE's K3 (CHOP, on the grid): RADAR to
                                                    START in a MOD slot of its own, up only (OFFSET 100), 1 .. 16 16ths;
                                                    RADAR on with it; 0 takes the slot out. The matrix's START is whole
                                                    16ths always, so the chops land on the grid */
@@ -2529,7 +2515,7 @@ static char *put_start(char *p)                 /* SLICE's START: 0, -3/16 (GRID
     return put(put_u(p, (uint32_t)(((uint64_t)v * (eng.seq_len_q8 >> 8) * 10u + 42336u) / 84672u)), "ms");   /* (a 16th
                                                    in samples, x 256; 192nds; 44.1 a ms) */
 }
-static char *put_len(char *p)                   /* LENGTH: a division, whatever TIME's MODE (2026-11-24, the user) */
+static char *put_len(char *p)                   /* LENGTH: a division, whatever TIME's MODE */
 {
     return put(p, DIV_NAME[sd_lp_div(lp_len)]);
 }
@@ -2565,8 +2551,8 @@ static char *put_note(char *p, uint32_t n)      /* A2, C#4 */
 }
 static void seq_push(void) { sd_engine_pattern_to(&eng, seq_trk, &seqp); }
 static void root_own(SdPattern *p)              /* the key's root its own, from what it was (step 1's note): a step
-                                                   written later no longer moves the key (2026-11-16, the user: "it says
-                                                   C MAJOR, I am in A minor": a line begun on C had made it C) */
+                                                   written later no longer moves the key (a line in A minor begun on
+                                                   C would read C MAJOR) */
 {
     if (!(p->root & SD_ROOT_SET)) p->root = (uint8_t)(SD_ROOT_SET | p->step[0].note % 12u);
 }
@@ -2623,16 +2609,15 @@ static uint32_t seq_next_step(uint32_t k)       /* the next step in the pattern 
     return k;
 }
 static const SdStep *seq_heard(const SdPattern *p, uint32_t i)   /* the step whose note is heard at step i: a TIE's
-                                                   note, back round the loop's end as it plays (2026-11-17, the user:
-                                                   B showed A's notes: a TIE kept the note field B's empty pattern had,
-                                                   the default's, and was drawn and named by it); else step i */
+                                                   note, back round the loop's end as it plays (never the TIE's own
+                                                   note field: an empty pattern's default); else step i */
 {
     uint32_t n = p->len < 1u ? 1u : p->len > SD_PSTEPS ? SD_PSTEPS : p->len, k;
     i %= n;
     for (k = 0; k < n && p->step[i].type == SD_ST_TIE; k++) i = (i + n - 1u) % n;
     return &p->step[i];
 }
-/* REC's times (2026-11-28, the user: "what I play is seldom recorded as I meant, the places and the lengths"): each
+/* REC's times (so the places and the lengths are recorded as played): each
  * key's last change, stamped where the scan flips it (the timer, 10 kHz), not where a pass of the main loop gets to
  * it (4 to 32 ms later in strict with every engine on, a release 11 to 49: a key a little late went to the next step,
  * a length grew). REC places and measures by these (rec_now). 16 bits of fm1_ms each; in the pool (RAM had 36 B) */
@@ -2676,14 +2661,13 @@ static uint32_t rec_key_time(uint32_t k, uint32_t up)   /* key k's change, as fm
 static uint32_t rec_at = 0xFFu, rec_n;         /* REC: the step the held keys write, its notes so far */
 static uint32_t rec_tie_at = 0xFFu;             /* REC, playing: the last step a held key wrote (its NOTE or a TIE) */
 #define REC_CHORD_MS 70u                        /* REC: keys within this of the chord's first are its chord, whatever
-                                                   step the clock has come to (2026-11-25, the user: a chord split over
-                                                   two steps, its first key before a step's middle, the rest after) */
+                                                   step the clock has come to (else a chord splits over two steps,
+                                                   its first key before a step's middle, the rest after) */
 static uint8_t rec_hr[4], rec_hn;               /* REC: the keys held, as written (a HOLD writes what is still held) */
 static uint32_t rec_hr_ms[4];                   /* ... and when each went down */
 #define REC_TRIM_MS 100u                        /* REC POLY: a key held from before (REC_CHORD_MS or more before the new
                                                    one) let go within this of a new key is a change, not a chord: it
-                                                   leaves the new key's step (2026-11-26, the user: "trim a tiny overlap
-                                                   as you change") */
+                                                   leaves the new key's step (a tiny overlap trimmed) */
 static uint8_t rec_trim_at = 0xFFu, rec_trim_new; /* REC: the step a key while others were held went to, that key */
 static uint32_t rec_trim_ms;                    /* ... when it went down */
 static uint8_t rec_pend[4], rec_pend_n, rec_pend_v, rec_pend_from, rec_pend_trk, rec_pend_hold, rec_pend_leg;   /* REC, playing: the
@@ -2828,10 +2812,9 @@ static void rec_hold_write(uint32_t vel, uint32_t tie, uint32_t newn, uint32_t m
     seq_push();
 }
 static void rec_close(uint32_t legato)          /* REC, playing: the note the keys wrote, done: its last step's GATE
-                                                   as long as the key was held, from its own times (2026-11-22, the
-                                                   user: "record the gate's length in REC"); held past it: 100, on to
-                                                   the next note; legato (held as the next went down): 100, up to it
-                                                   (2026-11-28: it kept the step's old GATE) */
+                                                   as long as the key was held, from its own times; held past it: 100,
+                                                   on to the next note; legato (held as the next went down): 100, up
+                                                   to it (never the step's old GATE) */
 {
     uint32_t last, len, ms, d, done, g;
     int32_t held;
@@ -2925,9 +2908,8 @@ static void rec_live(uint32_t note, uint32_t vel, uint32_t others)   /* REC: a k
 /* KEEP (REC on ARP): what ARP just played, the last bars at its RATE (sd_arp_keep_len: 1/16 a bar of 16), as a SEQ
  * track's pattern at that DIV, the bar that ended if REC comes on the one. Into SEQ A if it has no notes, else SEQ B
  * if it has none; both with notes, the player picks which it replaces, as SAVE's place (arp_keep_ask, draw_keep),
- * ARP's ring held meanwhile (arp_hfrz: what REC heard is what is kept). 2026-12-04, the user: "auto into an empty
- * SEQ, else a choice" (before: B while A played, never asked). The track on, the steps as heard (sd_seq_rec_note),
- * its gates ARP's GATE. UNDO on SEQ takes it back; SAVE there keeps it */
+ * ARP's ring held meanwhile (arp_hfrz: what REC heard is what is kept). The track on, the steps as heard
+ * (sd_seq_rec_note), its gates ARP's GATE. UNDO on SEQ takes it back; SAVE there keeps it */
 static uint32_t arp_keep_auto(void)             /* where REC's KEEP goes: 0 SEQ A, 1 SEQ B (the first empty), 2 asked */
 {
     return !trk_has_notes(0) ? 0u : !trk_has_notes(1) ? 1u : 2u;
@@ -2996,7 +2978,7 @@ static void seq_clear(void)                     /* CLR: every step a rest (UNDO 
     seq_clr_at = 0;
 }
 
-/* SEQ stopped, REC off: the step picked sounds (the user: "I must hear the notes I edit"): a white key, SELECT or
+/* SEQ stopped, REC off: the step picked sounds (so a note edited is heard): a white key, SELECT or
  * ALGORITHM to a step, its NOTE turned. The note heard there (a TIE: the note it holds, sd_note_at), its chord, as the
  * track plays it (sd_seq_xn), at its velocity; while the key is held, else AUD_MS. On the keys' voices */
 #define AUD_MS 300u
@@ -3033,7 +3015,7 @@ static void aud_step(uint32_t s, uint32_t key)  /* key: the key that holds it, o
 /* SETUP's CLEAR ALL (ALGORITHM, then OCT+): a start from scratch. SEQ A and B every step a rest (each its LENGTH,
  * DIV, segments as new; the key and the scale kept), ORBIT off and empty, the drums off and their beat empty (their
  * sounds kept), the transposes back to 0 at the one; the
- * movement (2026-11-17, the user: "MOD destinations, RADAR and so on" stayed): the eight MOD slots empty (the LFOs'
+ * movement: the eight MOD slots empty (the LFOs'
  * routes with them), RADAR off as new, the macros at 0 (the patch as made), COURSE off; the player's tools: ARP off,
  * the looper's LOOP and REVERSE off, disarmed, its SPEED 0, FREEZE off. The sound itself (the banks, the envelopes,
  * the filter, the FX's settings) stays. Saved patterns and patches stay as saved (SAVE writes these) */
@@ -3096,9 +3078,9 @@ static void clear_all(void)
 }
 
 static void dr_perc_set(uint32_t pc);
-/* SELECT: which one, where a page has them in a row (the user: "where something is chosen horizontally: steps,
- * segments"): SEQ's step (SEGMENTS: the part), ORBIT's step, REACTOR's stage in STAGES, DISTROY's band, MOD's slot,
- * SAVE's place. Elsewhere nothing (the tempo is SETUP's K1). Returns 1 when the patch changed */
+/* SELECT: which one, where a page has them in a row (steps, segments): SEQ's step (SEGMENTS: the part), ORBIT's
+ * step, REACTOR's stage in STAGES, DISTROY's band, MOD's slot, SAVE's place. Elsewhere nothing (the tempo is
+ * SETUP's K1). Returns 1 when the patch changed */
 static uint32_t select_turn(int32_t e)
 {
     if (save_mode) {
@@ -3178,8 +3160,7 @@ static void rec_toggle(void)                    /* REC: recording into the track
 }
 static void seq_roll(void)                      /* RANDOM: a new line in the scale, now; IN KEY on the track that is not
                                                    the master in the master's key, root and scale, as it plays there
-                                                   (2026-11-19, the user: B did not follow A's: it took its own, never
-                                                   set) */
+                                                   (not its own, never set) */
 {
     if (!set.xchrom && key_trk() != seq_trk) {
         const SdPattern *kp = key_pat();
@@ -3346,8 +3327,7 @@ static void orb_knobs(void)
             int32_t v = *x + e;
             orb_hold_step(s);
             *x = (int8_t)(v < -24 ? -24 : v > 24 ? 24 : v);
-        } else if (l == LO_PITCH) {             /* LOOP, FREEZE: the loop's and the frozen tail's pitch, -12..12 (the
-                                                   user, 2026-11-22: "I miss pitch on the loop and FREEZE in ORBIT") */
+        } else if (l == LO_PITCH) {             /* LOOP, FREEZE: the loop's and the frozen tail's pitch, -12..12 */
             orb_hold_step(s);
             sd_orb_tail_set(&orbp, k - 2u, s, sd_orb_tail(&orbp, k - 2u, s) + e);
         } else if (l == LO_LANE && !(k & 1u)) { /* DEST 1, DEST 2: where each lane goes (its list) */
@@ -3686,17 +3666,15 @@ static void save_commit(void)
         pat_took();                             /* (COMPARE's from now: this one) */
     }
     save_pending |= save_mode == 4u ? 8u : save_mode == 3u ? 4u : save_mode;   /* (into the flash once PLAY stops and the sound is quiet: an
-                                                   erase stalls the sound; 2026-11-19, the user: saving takes time.
-                                                   It no longer stops the sequencer) */
+                                                   erase stalls the sound. It never stops the sequencer) */
     save_kind = save_mode;
     save_at = saved_at = fm1_ms ? fm1_ms : 1u;
     save_mode = 0;
 }
 
 /* nothing heard: the voices silent and every tail at rest (REACTOR, DISTROY, SPACE: its delay, plate or room and the
- * looper), so a flash erase's stall (~50 ms, the audio held) is not heard. 2026-11-19, the user: a click right after
- * STOP; the settings changed while playing were written once the seq stopped and the voices were silent, under the
- * tails still ringing */
+ * looper), so a flash erase's stall (~50 ms, the audio held) is not heard (silent voices are not enough: under the
+ * tails still ringing after STOP it was a click) */
 static int out_quiet(void)
 {
     return sd_engine_silent(&eng) && (!eng.r.on || eng.r.rest) && (!eng.d.on || eng.d.rest) && (!eng.sp.on || eng.sp.rest) &&
@@ -3890,8 +3868,8 @@ static uint32_t edit_toggle(void)               /* EDIT: what this page shows, o
                 pat.mod[i] = (SdModSlot){SD_MS_TUR, SD_MD_XM, (int16_t)(30 * 32767 / 99)};
                 pat.mod_off[i] = 0;
                 *put_u(put(s, "RADAR TO XM: MOD SLOT "), i + 1u) = 0;
-                if (!UI_V2) msg(s);             /* (the UI round, 2026-11-26, the user: "RADAR needs no text saying
-                                                   where it goes: the room to the radar") */
+                if (!UI_V2) msg(s);             /* (the UI round: no text saying where RADAR goes,
+                                                   the room to the radar) */
             } else msg("MOD FULL: RADAR GOES NOWHERE");
         }
         return 1;
@@ -3923,13 +3901,12 @@ static uint32_t edit_toggle(void)               /* EDIT: what this page shows, o
     return 0;
 }
 
-/* MACROS, GLO + the keys F3..F4: on and off from HOME, as EDIT on each one's page (2026-11-19, the user: "HOME
- * with the macros has become a battledeck, but I miss switching things on and off"): the chain's five in its order
- * (FILTER REACTOR DISTROY TIME SPACE) on the black keys; on the white, two rows of four as the screen has them
- * (2026-11-27, the user: FREEZE and SUB in, "an order that makes sense", eight buttons, no drums): what plays the
- * notes, in the panel's order (the ARP button, then SEQ's pages), ARP SEQ A SEQ B ORBIT; then what is done to the
- * sound, SUB (on the voice), FREEZE (SPACE's tail; beside SPACE's key), LOOP (all of it, recorded), RADAR (what
- * moves it). The drums (a test build's) are not on HOME: their own page's EDIT. The keys lit where it is on */
+/* MACROS, GLO + the keys F3..F4: on and off from HOME, as EDIT on each one's page: the chain's five in its order
+ * (FILTER REACTOR DISTROY TIME SPACE) on the black keys; on the white, two rows of four as the screen has them (eight
+ * buttons, no drums): what plays the notes, in the panel's order (the ARP button, then SEQ's pages), ARP SEQ A SEQ B
+ * ORBIT; then what is done to the sound, SUB (on the voice), FREEZE (SPACE's tail; beside SPACE's key), LOOP (all
+ * of it, recorded), RADAR (what moves it). The drums (a test build's) are not on HOME: their own page's EDIT. The
+ * keys lit where it is on */
 #define HOME_N 13u                              /* MACROS' switches: the chain's five on the black keys B1..B5
                                                    (F#3..D#4), the players' eight on the white keys under them (F3..F4);
                                                    the rest of the keys play (2026-11-21: the drums had come on G5, the
@@ -4330,8 +4307,8 @@ static void knobs_of(void)
     case PAGE_LOOP:                             /* LOOPER: LOOP LENGTH SPEED L-LEVEL; SLICE: START GRID; SEND: FILTER
                                                    R-SEND D-SEND; TOOLS: GLIDE REV CLEAR TEMPO (the octave GLO + OCT again
                                                    since 2026-11-25) */
-        if (l == LL_SLICE) {                    /* (2026-11-26, the user: "where in the sample the loop is, a little off
-                                                   at times; on the grid the default") */
+        if (l == LL_SLICE) {                    /* (where in the sample the loop is: on the grid by
+                                                   default, a little off it when wanted) */
             *put_start(t) = 0; kx(0, "START", t, (uint32_t)lp_start * 99u / (64u * 192u));
             kn[0].hot = eng.sp.pon && lp_on && lp_start > eng.lp_dmx;   /* (red: further back than its memory
                                                    holds: it plays as far as it goes) */
@@ -4417,8 +4394,8 @@ static void knobs_of(void)
             if (SD_TUR_ON(&pat) && !src_used(SD_MS_TUR) && !src_used(SD_MS_TUR1) &&
                 SD_LM_TRIG(pat.lfo_mode[0]) != 3u && SD_LM_TRIG(pat.lfo_mode[1]) != 3u)
                 for (ch = 0; ch < 4u; ch++) kgrey(ch, NOT_ROUTED);   /* (on, but nothing hears it) */
-        } else if (dmod >= SD_MODS) {           /* an LFO: SHAPE RATE, CLOCK CYCLE (its MODE; where it goes is MOD's,
-                                                   2026-11-25, the user: "no DEST and AMOUNT of its own here") */
+        } else if (dmod >= SD_MODS) {           /* an LFO: SHAPE RATE, CLOCK CYCLE (its MODE; where it goes is MOD's:
+                                                   no DEST and AMOUNT of its own here) */
             uint32_t k = dmod - SD_MODS, m = lmode_of(pat.lfo_mode[k]);   /* (CLOCK: FREE or SYNC; CYCLE: when it
                                                    starts) */
             kt(0, "SHAPE", LSHAPE_NAME[pat.lfo_shape[k] % SD_LSHAPES]);
@@ -4629,7 +4606,7 @@ static void draw_knobs(void)
         uint32_t g = off || kn_why[i];          /* (an engine off, or this knob not heard now: grey) */
         cn = g ? C_OFF : C_ICE_D; cv = g ? C_ICE_D : C_ICE; cb = g ? C_OFF : C_ICE;
         enum { VY = UI_V2 ? 15 : 17, TY = UI_V2 ? 29 : 42, LY = UI_V2 ? 32 : 45, PY = UI_V2 ? 27 : 37, PH = UI_V2 ? 6 : 9,
-               BAR = UI_V2 ? 32 : 0 };      /* (UI_V2: the scale a bar, 2 rows: dark off, light on; 2026-11-26, the user) */
+               BAR = UI_V2 ? 32 : 0 };      /* (UI_V2: the scale a bar, 2 rows: dark off, light on) */
         if (i) cv_line(x, UI_V2 ? 15 : 18, x, (int32_t)H_KNOB - (UI_V2 ? 2 : 4), C_GRID);   /* (under the names: seven
                                                    letters fit) */
         if (!k->nm) continue;                  /* (no knob there: nothing) */
@@ -4700,8 +4677,8 @@ static char *put_secs(char *p, uint32_t ms)     /* "40 MS", "1.5 S" */
     p = put_u(p, ms / 1000u); *p++ = '.'; *p++ = (char)('0' + ms % 1000u / 100u);
     return put(p, " S");
 }
-/* ROUTING and GEN that always play (2026-11-26, the user: "on NAV it often goes silent, or hardly a sound"; 13 of 29
- * patches have XM at 0 and 66 of 116 banks an oscillator at 0): each detent works from the bank as the list found it
+/* ROUTING and GEN that always play (else NAV often goes silent, or hardly a sound: 13 of 29 patches have XM at 0
+ * and 66 of 116 banks an oscillator at 0): each detent works from the bank as the list found it
  * (rt_snap: turning back gives it back, nothing drifts); the carriers keep its power (a routing that leaves one
  * carrier where there were four plays it as loud; one at 0 gets its share), a modulator at 0 opens at 30, and XM at
  * 0 comes up to 30 when there are modulators to hear; a set of harmonics (ALL .. the chords) opens the ones at 0 */
@@ -4719,9 +4696,9 @@ static uint32_t rt_hash(void)
 }
 static uint32_t rt_valid(void) { return rt_snap_b == ebank && rt_hash() == rt_sum; }
 static void rt_take(uint32_t kind)              /* a detent: from the snapshot while nothing else has changed the bank
-                                                   or XM since the last one, the list closed or not (2026-11-26, the
-                                                   user turned back and never got the sound again: XM stayed at 30);
-                                                   else from the bank as it is now */
+                                                   or XM since the last one, the list closed or not (so turning back
+                                                   gives the sound back, XM not left at 30); else from the bank as it
+                                                   is now */
 {
     if (rt_kind == kind && rt_valid()) return;
     rt_snap = pat.bank[ebank & 3u]; rt_snap_b = ebank; rt_xm = pat.xm; rt_kind = (uint8_t)kind;
@@ -4902,18 +4879,17 @@ static void cv_poly(const int32_t *px, const int32_t *py, uint32_t n, uint16_t c
         cv_line(px[i - 1u], py[i - 1u], px[i], py[i], c);
     }
 }
-/* NAV's picture (2026-11-26, the user: "cooler, more starship meets synth"; "the square bigger, it is an important
- * element: rethink the whole layout"). Left, the field as a scope, the picture's whole height: the four banks'
+/* NAV's picture (a starship's screen meets a synth, the field its main element). Left, the field as a scope, the
+ * picture's whole height: the four banks'
  * diamond, its edges bearing scales, the half dotted, a crosshair, HUD corners, X and Y read out; the banks' mix in it
  * (POLY: the quarter of the bank the next note gets), COURSE's points and its way (arrows), X / Y a reticle with its
  * trail; A..D beacons on the corners, lit red in play, an outline if they can sound, dark if silent, the edited one
  * framed, a lamp by each a voice playing it. Right, the edited bank's four oscillators as rows, the one SELECT is on
  * framed: its role a key (a carrier heard lit), the harmonic, the level's lamps on a scale, the fine tune; on the
- * left what modulates what as circuit traces (2026-11-26, the user: "small curved cables, not lines off the axis that
- * cross", then "more a circuit board", "no crossings where they meet"): each its own, straight with 2 px bends, out
- * of a row's lower pad into its own way in on the side of what it feeds (the shortest highest), the longer further
- * out, none joining or crossing, one feeding nothing to an open pad; the carriers into a trunk (a via each) to /// and OUT, a slanted tab (lit: it sounds; dark red: not in play now; out: silent). COURSE's
- * layer: its round in time there instead */
+ * left what modulates what as circuit traces: each its own, straight with 2 px bends, out of a row's lower pad
+ * into its own way in on the side of what it feeds (the shortest highest), the longer further out, none joining or
+ * crossing, one feeding nothing to an open pad; the carriers into a trunk (a via each) to /// and OUT, a slanted
+ * tab (lit: it sounds; dark red: not in play now; out: silent). COURSE's layer: its round in time there instead */
 static void pic_nav(void)
 {
     enum { FB = UI_V2 ? 120 : 104, CX = FB / 2, CY = FB / 2, R = UI_V2 ? 51 : 43, RX = UI_V2 ? 136 : 121,
@@ -5043,9 +5019,9 @@ static void pic_nav(void)
             tg[k] = (uint8_t)t; tc[k] = c;
         }
     }
-    for (k = 0; k < SD_OPS; k++) {              /* the traces (2026-11-26, the user: "a circuit board"; "no lump, not so
-                                                   near B"; "no crossings where they meet"): each its own, never joining
-                                                   another: out of its row's pad, a ring low on the left, 2 px bends,
+    for (k = 0; k < SD_OPS; k++) {              /* the traces (a circuit board: no lump, clear of B, no
+                                                   crossings where they meet): each its own, never joining another:
+                                                   out of its row's pad, a ring low on the left, 2 px bends,
                                                    down its lane (the longer the further out), into the row it feeds
                                                    with a head, at its own way in (the shortest highest, so a longer
                                                    one passes under where the shorter ended: none cross). One feeding
@@ -5076,9 +5052,8 @@ static void pic_nav(void)
         uint16_t bc = heard[ebank] ? C_ICE : C_OFF, hc = st == 1u ? C_RED : st ? C_RED_D : C_GRID;   /* (///'s) */
         int32_t r, j;
         if (first != 99u) cv_line(BUS, (int32_t)first, BUS, OY - 1, bc);
-        /* OUT a tab, its left end slanted as the patch tab's (8 px over its 16 rows), /// before it at the same slant
-           (2026-11-26, the user's pick from a sheet of three): lit red, it sounds; dark red, it would, not in play
-           now; an outline and the /// dark, it is silent */
+        /* OUT a tab, its left end slanted as the patch tab's (8 px over its 16 rows), /// before it at the same slant:
+           lit red, it sounds; dark red, it would, not in play now; an outline and the /// dark, it is silent */
         for (j = 0; j < 3; j++) for (r = 0; r < 16; r++) cv_rect(180 + j * 6 + (15 - r) * 8 / 16, OY + r, 3, 1, hc);
         for (r = 0; r < 16; r++) {
             int32_t x0 = 198 + (15 - r) * 8 / 16;
@@ -5094,8 +5069,7 @@ static void pic_nav(void)
 static void pic_reactor_old(void);
 static void pic_dest_old(void);
 #if UI_V2
-/* ---- the UI round, its second pass (2026-11-26, the user: "I expected more extreme improvements; SPACE and TIME
- * are very good"): MACROS a circuit board, REACTOR a core, DISTROY a heat chamber */
+/* ---- the UI round, its second pass: MACROS a circuit board, REACTOR a core, DISTROY a heat chamber */
 static void cv_ring(int32_t cx, int32_t cy, int32_t r, uint16_t c, uint32_t a)   /* a circle; a: blended (0 solid) */
 {
     uint32_t i, n = 8u + 7u * (uint32_t)(r < 1 ? 1 : r);   /* (a point a pixel of its rim: solid) */
@@ -5133,7 +5107,7 @@ static void pic_chain_v2(void)                  /* MACROS as a circuit board: th
             cv_edge(x + 3, MY + 3, 7, 7, C_OFF);
             cv_text(x + (MW - text_w(&FONT_S, NM[chain_at(k)])) / 2, MY + 13, &FONT_S, NM[chain_at(k)], C_OFF);
             if (!k || on[k - 1u]) {             /* (round it: the bypass, one over a run of them, dotted, the trace's
-                                                   own colour, its dots meeting the legs; 2026-11-27, the user) */
+                                                   own colour, its dots meeting the legs) */
                 uint32_t e = k;
                 int32_t i, x1;
                 while (e < 4u && !on[e + 1u]) e++;
@@ -5145,9 +5119,9 @@ static void pic_chain_v2(void)                  /* MACROS as a circuit board: th
         }
         if (k < 4u && (on[k] || on[k + 1u])) cv_line(x + MW + (on[k] ? 0 : 2), TY, xn - (on[k + 1u] ? 1 : 4), TY, C_ICE);
     }
-    {                                           /* the end: down into OUT, NAV's tab and /// (2026-11-27, the user's
-                                                   pick): the frame's corner, the trace into its top (off: the bypass's
-                                                   leg on down) */
+    {                                           /* the end: down into OUT, NAV's tab and ///: the
+                                                   frame's corner, the trace into its top (off: the bypass's leg on
+                                                   down) */
         enum { OT = 46 };
         int32_t j, r, xe = mx[4] + MW + (on[4] ? 0 : 2), rx = on[4] ? 233 : xe;
         cv_line(xe, TY, rx, TY, C_ICE); cv_line(rx, TY, rx, OT - 1, C_ICE);
@@ -5171,12 +5145,12 @@ static void cv_half(int32_t cx, int32_t cy, int32_t r, uint16_t c, uint32_t a)  
         if (a) cv_blend(x, y, c, a); else cv_pset(x, y, c);
     }
 }
-static void pic_reactor_v2(void)                /* REACTOR (the UI round, 2026-11-26; the user: "the circle a half arc,
-                                                   and the old EQ line too"): top left the core as a half dial, the four
+static void pic_reactor_v2(void)                /* REACTOR (the UI round): top left the core as a
+                                                   half dial, the four
                                                    filters as half rings out from the middle as their pitch, bright as
                                                    their level (a glow with RES), the stages along the arc, the one
-                                                   playing lit, POS a needle; top right the stages as the piano roll the
-                                                   user chose (2026-11-16); under them, the width's, the filters now as
+                                                   playing lit, POS a needle; top right the stages as a piano roll;
+                                                   under them, the width's, the filters now as
                                                    peaks on the frequency scale (100, 1K, 10K) */
 {
     enum { CX = 60, CY = 58, RD = 52, EX = 6, EW = 228, EY = 70, EB = 103 };
@@ -5296,8 +5270,8 @@ static void pic_dest_v2(void)                   /* DISTROY as a heat chamber: th
     if (d_loop) { cv_box(X0 + W - 44, 0, 44, 16, C_RED); cv_text(X0 + W - 40, 1, &FONT_S, "LOOP", C_BG); }
 }
 #endif
-static void pic_chain(void)                     /* MACROS (2026-11-21, B of two; 2026-11-22 as lit panel buttons, the
-                                                   user took the sheet): the chain in its order on top (the black keys
+static void pic_chain(void)                     /* MACROS (as lit panel buttons): the chain in its
+                                                   order on top (the black keys
                                                    B1..B5 with GLO), a line between them; the players under it in the
                                                    knobs' columns (the white keys F3..F4); lit on, blinking in at the
                                                    one, an outline off */
@@ -5570,11 +5544,11 @@ static void pic_time(void)                      /* TIME: the echoes falling by F
 }
 
 #endif
-/* LOOPER (2026-11-17, the user: "how a loop is taken must show more: now it feels random and off the grid, though it
- * locks"): a tape running past its head on the right, what it records drawn as it comes (each column the loudest of
- * its samples, read from the looper's memory a frame's new ones at a time), the grid it locks to over it (while the
- * tracks play, synced: the master's bars bright, the beats dim), the LENGTH LOOP takes framed with its ends on that
- * grid (the last whole one; the one coming dim). LOOP: the tape stops, the loop it holds red, its head running
+/* LOOPER (how a loop is taken, so it shows that it locks to the grid): a tape running past its head on the right,
+ * what it records drawn as it comes (each column the loudest of its samples, read from the looper's memory a
+ * frame's new ones at a time), the grid it locks to over it (while the tracks play, synced: the master's bars
+ * bright, the beats dim), the LENGTH LOOP takes framed with its ends on that grid (the last whole one; the one
+ * coming dim). LOOP: the tape stops, the loop it holds red, its head running
  * through. Stopped: no grid, LOOP takes the last LENGTH where it is pressed, a second a mark */
 #define LP_COLS 228u
 #if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
@@ -5643,8 +5617,7 @@ static void pic_loop(void)
             xe = X0 + W - 1 - (ahead < n / 2u ? 0 : (int32_t)((n - ahead) / spc));   /* (its end past the last
                                                    column: at the head. The columns lag the write head by up to one,
                                                    and LOOP taken on a line ahead ends right at it: taken as all the
-                                                   tape back, the window went off the left, a 4 px sliver there;
-                                                   2026-11-25, the user: "the marked loop suddenly super thin") */
+                                                   tape back, the window went off the left, a 4 px sliver there) */
             xe -= (int32_t)(dd / spc);
             xs = xe - (int32_t)(pl / spc);
         } else if (sync) {                      /* the last whole one on its grid (the loop's lines, a bar at most) */
@@ -5893,8 +5866,8 @@ static void pic_filt(void)                      /* the response; ENV 3 (its laye
 
 /* SUB: its cycle at SHAPE (as the engine makes it: a triangle bent toward a sine), its level the wave's height; right,
  * what it follows as three lamps, and the note it plays now under the one it follows */
-static void pic_sub(void)                       /* its shape in a frame, the width's (2026-11-22, the user took the
-                                                   sheet); under it FOLLOWS as buttons (ALGORITHM picks), the note it
+static void pic_sub(void)                       /* its shape in a frame, the width's; under it
+                                                   FOLLOWS as buttons (ALGORITHM picks), the note it
                                                    follows, then the one it plays (its OCTAVE from it) */
 {
     enum { X0 = 8, W = 224, Y0 = 4, H = 76 };
@@ -5950,8 +5923,8 @@ static void pic_sub(void)                       /* its shape in a frame, the wid
     }
 }
 
-static void pic_lfo(uint32_t k)                 /* its cycle in a frame, the width's (2026-11-22, the user took the
-                                                   sheet), the dot where it is; under it where the matrix sends it */
+static void pic_lfo(uint32_t k)                 /* its cycle in a frame, the width's, the dot where
+                                                   it is; under it where the matrix sends it */
 {
     uint32_t i, n = 0;
     int32_t x = 30;
@@ -5980,21 +5953,18 @@ static void pic_lfo(uint32_t k)                 /* its cycle in a frame, the wid
     if (!n) cv_text(30, 88, &FONT_S, "NOTHING: MOD SENDS IT", C_ICE_D);   /* (its DEST is MOD's since 2026-11-25) */
 }
 
-/* RADAR, in two (2026-11-21, the user: "on the RADAR page the visuals, in two: the radar first,
- * as it was but bigger; beside it the 1010 row, a matrix, room for the longest LENGTH"). Left the scope (a
- * starship's): LENGTH places round it, clockwise from the top, each step's value a blip's distance from the middle
- * (the dotted ring 0, outward up), held over its arc with a hard jump to the next (as it sounds; faint), no edge
- * ring but its bearings ticked, the sweep turning through each step with a trail fading behind it (2026-11-23, the
- * user: "more like a real radar"), the newest blip red, the older dimmer as they age. Since 2026-11-23 (the user: "RADAR
- * feels squeezed: the little meter between the matrix and the radar out, the radar as big as it goes in between; the
- * trail a little fainter; the lines between the dots seen better again"): no gauge, the scope 120 across in the
- * middle of the space left of the readout, down into the hint line's rows (a message drawn over its foot while it
- * shows: draw_frame), the trail fainter, the lines between the blips ICE_D while it runs.
+/* RADAR, in two: the radar first, as big as it goes; beside it the loop's bits as a matrix, room for the longest
+ * LENGTH. Left the scope (a starship's): LENGTH places round it, clockwise from the top, each step's value a blip's
+ * distance from the middle (the dotted ring 0, outward up), held over its arc with a hard jump to the next (as it
+ * sounds; faint), no edge ring but its bearings ticked, the sweep turning through each step with a trail fading
+ * behind it, the newest blip red, the older dimmer as they age. No gauge between the two: the scope 120 across in
+ * the middle of the space left of the readout, down into the hint line's rows (a message drawn over its foot while
+ * it shows: draw_frame), the trail faint, the lines between the blips ICE_D while it runs.
  * Right the loop's bits, its 16 places in rows of TG_C (the 1 top left, as the scope's at 12), a small readout in
- * a starship's frame, low in contrast so the scope leads (2026-11-21, the user: "less white, a little more sci-fi";
- * "the digits take all the focus: draw a 1 and a 0 smaller"): each place a small cell, its bit a 3 x 5 digit, a 1 a
- * dim lamp behind it, a 0 the digit alone; the place now red, its row's pointer red at the left; past LENGTH a dot;
- * a bit SEARCH flipped as it came round a dark red point till the sweep is back. Where it goes is MOD's: not here */
+ * a starship's frame, low in contrast so the scope leads (small digits, not the focus): each place a small cell,
+ * its bit a 3 x 5 digit, a 1 a dim lamp behind it, a 0 the digit alone; the place now red, its row's pointer red
+ * at the left; past LENGTH a dot; a bit SEARCH flipped as it came round a dark red point till the sweep is back.
+ * Where it goes is MOD's: not here */
 enum { TG_C = 4, TG_X = 154, TG_Y = UI_V2 ? 42 : 34, TG_P = 15, TG_W = 11 };   /* (the matrix: 4 x 4 cells of 11, 15 apart, beside
                                                    the scope's middle) */
 enum { TUR_CX = 72, TUR_CY = UI_V2 ? 70 : 61, TUR_RO = UI_V2 ? 68 : 60 }; /* (the scope: its middle and its radius in the picture of H_PIC_TUR) */
@@ -6047,8 +6017,8 @@ static void pic_tur(void)
         int32_t xa, ya;
         tur_pt(i, 48u, RZ, &xa, &ya); cv_pset(xa, ya, C_ICE_D);
     }
-    for (i = 0; i < 36u; i++) {                 /* no edge ring (2026-11-23, the user: "more like a real radar", from
-                                                   a sheet of four): its bearings, a tick each 10 degrees, longer each 30 */
+    for (i = 0; i < 36u; i++) {                 /* no edge ring (more like a real radar): its
+                                                   bearings, a tick each 10 degrees, longer each 30 */
         int32_t xa, ya, xb, yb;
         tur_pt(i, 36u, RO, &xa, &ya); tur_pt(i, 36u, RO - (i % 3u ? 2 : 5), &xb, &yb);
         cv_line(xa, ya, xb, yb, i % 3u ? C_GRID : on ? C_ICE_D : C_GRID);
@@ -6056,8 +6026,8 @@ static void pic_tur(void)
     cv_line(CX - RO + 6, CY, CX + RO - 6, CY, C_GRID);   /* the crosshair */
     cv_line(CX, CY - RO + 6, CX, CY + RO - 6, C_GRID);
     cv_rect(CX - 1, CY - 1, 3, 3, C_ICE_D);
-    cv_rect(CX - 1, CY - RO, 3, 7, on ? C_ICE : C_ICE_D);   /* the loop's 1, at 12 o'clock: a mark (its number gone,
-                                                   2026-11-25, the user) */
+    cv_rect(CX - 1, CY - RO, 3, 7, on ? C_ICE : C_ICE_D);   /* the loop's 1, at 12 o'clock: a mark (no
+                                                   number) */
     if (on) {                                   /* the sweep turning through the step (where RADAR's clock is in it),
                                                    its trail fading behind it over 36 degrees */
         static const uint8_t TR[20] = {0, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3};   /* (fainter:
@@ -6126,8 +6096,8 @@ static void pic_tur(void)
     }
 }
 
-/* The pages drawn over the knobs' row and the picture at once (2026-11-22, the user took a sheet of tidier pages:
- * "the picture is the knobs", what a knob sets in one place): MOD's slots as a patch bay, SETUP's choices as panel
+/* The pages drawn over the knobs' row and the picture at once (the picture is the knobs: what a knob sets in one
+ * place): MOD's slots as a patch bay, SETUP's choices as panel
  * buttons. 0 .. H_LIST from the knobs' top, in two strips as the lists (draw_frame) */
 static uint32_t page_full(void) { return (page == 4u && dmod < SD_MODS) || page == PAGE_SETUP; }
 #define MOD_ROWS 8u                             /* (MOD's table: the rows the screen holds) */
@@ -6301,7 +6271,7 @@ static void pic_frz(void)                       /* SETUP, SELECT: a freeze (or a
 static void pic_setup_full(void)                /* SETUP: each knob's choices as buttons under its name, the one lit
                                                    the setting (GLO: SYNC over TEMPO's, CORES over XPOSE's); TEMPO
                                                    its number and scale (a MIDI clock leading: its tempo, CLK); COLOUR
-                                                   its name (the user: not the colours, they break the design); the
+                                                   its name (not the colours: they break the design); the
                                                    CPU a strip of its own under them: the cores' lamps, the worst
                                                    interrupt of the last second as a gauge (red from half, Dinghy's
                                                    rule), the worst since the start a mark on it, MAX or the GAPs (GLO:
@@ -6320,8 +6290,8 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
     char s[16], *p;
     for (k = 0; k < 4u; k++) {
         const char *nm = tl ? TN[k] : ml ? MN[k] : !l2 ? NM[k] : k == 1u ? (cores ? "CORES" : 0) :
-                         k == 2u ? "CLICK" : 0;   /* (CLICK's name over its buttons: 2026-11-25, the user: "nothing
-                                                   above them says what they choose") */
+                         k == 2u ? "CLICK" : 0;   /* (CLICK's name over its buttons, so they say what
+                                                   they choose) */
         if (k) cv_line((int32_t)k * 60, 18, (int32_t)k * 60, 90, C_GRID);
         if (nm) cv_text(30 + (int32_t)k * 60 - text_w(&FONT_S, nm) / 2, 0, &FONT_S, nm, C_ICE_D);
     }
@@ -6332,8 +6302,8 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
         btn(124, 17, 52, "ALL", clr_all_at && setup_ask == 1u);
         if (frz_n) *put_u(s, frz_n) = 0; else *put(s, "NONE") = 0;
         btn(184, 17, 52, s, frz_n ? 2u : 0u);
-    } else if (ml) {                            /* MIDI (2026-11-28, the user: a drum machine on USB would not sync):
-                                                   each knob's choices, and under each a lamp for what goes by now */
+    } else if (ml) {                            /* MIDI: each knob's choices, and under each a lamp
+                                                   for what goes by now */
         uint32_t now = fm1_ms, beat = eng.clk_on || set.midi_co ? 0u : co_beat_at && now - co_beat_at < 80u;
         btn(4, 20, 52, "AUTO", !set.sync_int);  /* CLK IN: AUTO, a MIDI clock leads when it comes; OFF: not heard */
         btn(4, 42, 52, "OFF", set.sync_int);
@@ -6438,10 +6408,9 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
         else *s = 0;
         if (*s) cv_text(80, 128, &FONT_S, s, cpu_over ? C_RED : C_ICE_D);
 #if defined(FELUCCA_UAC) && FELUCCA_UAC && !defined(DINGHY_HOST) && !defined(DINGHY_WEB)
-        if (uac.starts) {                       /* USB audio, once a computer or an iPad has recorded (2026-11-25, the
-                                                   user: "recording from the iPad distorts a little"): the rate it
-                                                   took, and the stream's gaps since the start in red (a ring empty or
-                                                   full, a frame with no packet) */
+        if (uac.starts) {                       /* USB audio, once a computer or an iPad has recorded: the
+                                                   rate it took, and the stream's gaps since the start in red (a ring
+                                                   empty or full, a frame with no packet) */
             uint32_t g = uac.underruns + uac.overruns + uac.missed;
             p = put(s, uac.r48 ? "USB 48K" : "USB 44K");
             if (g) { *p++ = ' '; p = put_u(p, g > 999u ? 999u : g); }
@@ -6551,9 +6520,8 @@ static uint32_t seq_notes_of(const SdStep *st, uint8_t *ns)   /* a step's notes 
     return n;
 }
 enum { SQ_LY = UI_V2 ? 100 : 86, SQ_PY = UI_V2 ? 80 : 68 };   /* SEQ's line under the notes, and PARTS' PLAYS:
-                                                   in the middle of the rows the notes leave (86 and 68 sat on the
-                                                   notes' last line once the picture had 120 rows, 2026-11-26, the
-                                                   user) */
+                                                   in the middle of the rows the notes leave (86 and 68 would sit on
+                                                   the notes' last line in the picture's 120 rows) */
 static void pic_seq(void)                       /* SEQ, RADAR: the pattern, the bank's steps as lines, the keys */
 {
     uint8_t bd[SD_SEGS + 1u];
@@ -6579,7 +6547,7 @@ static void pic_seq(void)                       /* SEQ, RADAR: the pattern, the 
     if (hi < lo) lo = hi = 45;
     lo = lo > 0u ? lo - 1u : 0u; hi = hi < 125u ? hi + 2u : 127u;
     if (hi - lo < 12u) { uint32_t m = (lo + hi) / 2u; lo = m > 6u ? m - 6u : 0u; hi = lo + 12u; }
-    {                                           /* (2026-11-22, the user took the sheet: the line under only when it
+    {                                           /* (the line under only when it
                                                    says something, REC, GLO, TOOLS, a lock, CLR; else the notes take
                                                    its room) */
         uint32_t line = seq_rec || shift() || lock || seq_clr_at;
@@ -6587,7 +6555,7 @@ static void pic_seq(void)                       /* SEQ, RADAR: the pattern, the 
         ts = seq_segmode ? 24u : line ? 40u : 56u;
         if (UI_V2) { tb += 16; ts += 16u; }     /* (the UI round: the picture's 16 more rows to the notes) */
     }
-    {   /* The notes as lines (2026-11-25, the user picked the sheet's C3: "much cooler", no keyboard: it spans octaves):
+    {   /* The notes as lines (no keyboard: it spans octaves):
          * each note a line at its pitch, as long as it sounds (its GATE, or on into a TIE or a HOLD that keeps it), lit
          * where it starts, fading as it is held; the step's note ice, a chord's red, a soft step dimmer. Behind them the
          * key's notes as faint lanes, its root's brighter. Playing: the step that plays lit, the rest dimmer, a red line
@@ -6736,10 +6704,9 @@ static void pic_seq(void)                       /* SEQ, RADAR: the pattern, the 
     cv_text(6, SQ_LY, &FONT_S, s, lc);
 }
 
-/* ORBIT, the song, as its knobs are. Its layers as every page's (2026-11-19, night: the user found the row of tabs over
- * the song odd, a black key's job up there): GLO's red on the knobs (LANES), and with GLO (or a layer open) a line at
- * the bottom, as SEQ's, with the black keys' jobs, MACRO (B4) and SETUP (B10), lit where one is open. The picture a
- * timeline (2026-11-22, the user picked A of a sheet, "ORBIT rethought"): the song left to right, each step a block as
+/* ORBIT, the song, as its knobs are. Its layers as every page's (no row of tabs over the song): GLO's red on the
+ * knobs (LANES), and with GLO (or a layer open) a line at the bottom, as SEQ's, with the black keys' jobs, MACRO (B4)
+ * and SETUP (B10), lit where one is open. The picture a timeline: the song left to right, each step a block as
  * wide as its LOOPS (how long it lasts), a row each for SEQ A's pattern, SEQ B's ("--": as it plays, a line) and the
  * drums' beat (a crossed box: off there), the pattern's number in the block where it fits; the steps' ticks and
  * numbers under them; under those the changes as curves over the whole song (a step's value held, or with GLIDE a
@@ -6853,8 +6820,8 @@ static void pic_orbit(void)
     }
 }
 
-/* DRUM: the four drums' rows of 16 steps (in fours, as the white keys), 17 rows apart (2026-11-22, the user took the
- * sheet of tidier pages: more air), the drum edited's name red with a bar at the left, a muted one's name and steps
+/* DRUM: the four drums' rows of 16 steps (in fours, as the white keys), 17 rows apart (more air),
+ * the drum edited's name red with a bar at the left, a muted one's name and steps
  * dark (its MUTE key's state: the line of MUTE lamps under them gone). Each step a button, square, a pixel off each
  * corner as the panel's boxes: off dark, ON lit dim, ACCENT lit full, RADAR dark with its lamp (red: RADAR on); the
  * step SELECT picked framed red, the one playing a red pip under its column. Under them RADAR's loop, a lamp a place
@@ -6944,8 +6911,8 @@ static void pic(void)
    key, REC, OCT). GLO held: ALGORITHM's second job on the left, its name red as the knobs'. A toggle has a lamp, as
    the top line's. A message, OFF: EDIT TURNS IT ON, a length the line cannot hold: the whole line */
 #define HINT_R 126                              /* (the right place: the longest left, 2>3>4 1>4, ends at 118) */
-/* each page's line the first time it opens since power-on (2026-11-23, "HOME more customizable?": what a page is, 2.5 s
-   in the hint's place); MOD and RADAR apart from the LFOs on their page (help_id) */
+/* each page's line the first time it opens since power-on (what a page is, 2.5 s in the hint's place); MOD and
+   RADAR apart from the LFOs on their page (help_id) */
 static const char *const HELP[18] = {"NAV: THE VOICE ON X/Y", "REACTOR: A RINGING BODY", "DISTROY: BANDS DESTROYED",
     "SPACE: PLATE AND FREEZE", "LFO: A WAVE FOR MOD", "MACROS: FOUR BIG KNOBS", "SEQ: STEPS CHORDS PARTS",
     "ENV: THE SHAPE OF A NOTE", "FILTER: CUTOFF RES ENV 3", "ARP: HELD NOTES IN TURN", "ORBIT: THE SONG IN STEPS",
@@ -7075,8 +7042,7 @@ static void hint_body(void)                     /* the hint into the canvas, its
                 else if (off) hint_two("OFF:", "EDIT ON");
                 break;
             }
-            case PAGE_ARP:                      /* REC: KEEP, and where it goes (2026-12-04, the user: "I have no
-                                                   idea where the arp ends up") */
+            case PAGE_ARP:                      /* REC: KEEP, and where it goes */
                 if (off) hint_two("OFF:", "EDIT ON");
                 else { uint32_t t = arp_keep_auto(); hint_two("REC", t > 1u ? "KEEP A/B?" : t ? "KEEP IN B" : "KEEP IN A"); }
                 break;
@@ -7127,10 +7093,10 @@ static void draw_status(void)
     if (set.ahold) { cv_text(hold_end, 1, &FONT_S, "HOLD", C_RED); hold_end += text_w(&FONT_S, "HOLD") + 6; }   /* HOLD
                                                    on (GLO + SEL) */
     {                                           /* the mode (the CPU is SETUP's), then the voices, a box each
-                                                   (2026-11-22, the user: how many are used, how many left): lit with
-                                                   who holds it, A B the tracks, R ARP; an empty frame the keys' (free).
-                                                   The mode gives way to HOLD where both cannot fit (POLY's four
-                                                   boxes: 2026-12-05, the video read HOLIPOLY) */
+                                                   (how many are used, how many left): lit with who holds it, A B the
+                                                   tracks, R ARP; an empty frame the keys' (free). The mode gives way
+                                                   to HOLD where both cannot fit (POLY's four boxes: the two words
+                                                   would run together) */
         uint32_t k, i, n = 0, x;
         static const char L[4] = {'-', 'A', 'B', 'R'};
         static const uint8_t ORD[4] = {SD_SRC_A, SD_SRC_B, SD_SRC_ARP, SD_SRC_HAND};
@@ -7310,9 +7276,9 @@ static void draw_frame(void)
             cv_begin(240, H_PIC_TUR - CV_MAX / 240u, C_BG);
             cv_oy = -(int32_t)(CV_MAX / 240u);
             if (save_mode || saved_at) draw_save(); else pic();
-            if (hint_on) {                      /* the hint in the foot's canvas, sent once with it (2026-12-04,
-                                                   the user on 0.5-beta: "OFF: EDIT TURNS IT ON" flickered: the foot
-                                                   and then the hint were sent every frame, the row showed both) */
+            if (hint_on) {                      /* the hint in the foot's canvas, sent once with it (the
+                                                   foot and then the hint sent each frame, the row would flicker
+                                                   between the two) */
                 cv_oy = (int32_t)(Y_HINT - Y_PIC - CV_MAX / 240u);
                 cv_rect(0, 0, 240, 16, C_BG);
                 hint_body();
@@ -7498,7 +7464,7 @@ static void midi_in(void)
 }
 #include "sd_console.h"                         /* the site's CONSOLE (W1): the state a frame at a time */
 #if !defined(DINGHY_HOST)
-/* ---- the diagnosis over USB (2026-11-17, the user: "can you read what happens in the FM-1 while it is connected?").
+/* ---- the diagnosis over USB: what happens in the FM-1 while it is connected.
  * F0 7D 53 44 01 F7 ("SD", 7D the non-commercial ID: never the installer's 00 59) asks; the reply is
  * F0 7D 53 44 02 <n> <n words, 8 nibbles each, high first> F7. It only reads: nothing written, no flash. The words
  * (tools/fm1_diag.c names them): its version 1; the build; uptime ms; the CPU (0.1 %); mode | PLAY << 8 | page << 16;
@@ -7691,10 +7657,10 @@ static void sd_diag_service(void)
 #endif
 /* MIDI out over USB: the keys' notes and the clock (the engine's clko_*: 24 a quarter while the FM-1 keeps the
  * tempo): a START before the pulse it came with, the pulses (after a stall at most 4), a STOP as PLAY stops
- * (2026-11-19, the user: no sync over USB; a computer follows now). Sent from the timer's USB poll (platform.c's
- * APP_USB_TICK: 2026-11-28, from the main loop the pulses came 0 to 76 ms apart on the user's FM-1 at 120 BPM, 21
- * due, and a drum machine following them could not; then as the render counted them, on the blocks' 5.8 ms, and a
- * computer took play and stop but not the tempo, 2026-12-06). Now each when the speaker plays its frame (co_due),
+ * (so a computer follows). Sent from the timer's USB poll (platform.c's APP_USB_TICK: from the main loop the pulses
+ * came 0 to 76 ms apart on an FM-1 at 120 BPM, 21 due, too ragged for a drum machine to follow; counted by the
+ * render, on the blocks' 5.8 ms, a computer took play and stop but not the tempo). Now each when the speaker
+ * plays its frame (co_due),
  * the poll nested in a render too: 0.5 ms steps. The main loop's notes go through mo_app to it, so one producer fills USB's ring. On the host and
  * in the browser (no timer) the main loop calls it. SETUP's MIDI CLK OUT OFF: none, a STOP if it was playing */
 #define MO_APP 16u                              /* (the notes a pass sends: plenty; the pool is full) */
@@ -8029,7 +7995,7 @@ static void app_main(void)
         push_pat();
     }
 #endif
-#ifdef SD_CPU_USER                              /* a measure, never shipped (2026-11-23, the user's dropouts on the FM-1:
+#ifdef SD_CPU_USER                              /* a measure, never shipped (dropouts on an FM-1:
                                                    DINGHY_DEFS="-DSD_CPU_USER=1 -DSD_PATCH_WORST=SD_P_SIGNAL"): the boot
                                                    patch as it is, POLY, both tracks (B the default in fifths), the drums */
     {
@@ -8134,10 +8100,10 @@ static void app_main(void)
             keys = down = up = tap = 0;
         }
         if (demo_st == DEMO_RESTORE) demo_restore();
-        sq = seq_page() && !seq_rec && shift();   /* SEQ: the keys play (2026-11-17, the user: SELECT picks the step,
-                                                   so the keys try a line before REC); GLO there every one transposes */
+        sq = seq_page() && !seq_rec && shift();   /* SEQ: the keys play (SELECT picks the step, so the
+                                                   keys try a line before REC); GLO there every one transposes */
         oq = page == PAGE_ORB && !seq_rec && shift();   /* ORBIT: the same, GLO its steps */
-        if (page == PAGE_DRUM) {                /* DRUM (2026-11-20, the user: "no synth on the drums"): the pads and
+        if (page == PAGE_DRUM) {                /* DRUM (no synth on the keys): the pads and
                                                    the MUTE keys; GLO the steps */
             if (down && (fm1_in.buttons >> BTN_GLO & 1u)) gl_used = 1;
             if (shift()) dr_keys(down); else dr_pads(down);
@@ -8263,8 +8229,8 @@ static void app_main(void)
         if (seq_rec && eng.seq_run && rec_at != 0xFFu && (keys || midi_hn)) {   /* REC, playing: a key still held
                                                    as the steps go on, a TIE each (the note as long as it is held):
                                                    held past the middle of the next step, not a key let go a little
-                                                   late; and never round the loop over its own note (2026-11-18, the
-                                                   user: TIEs everywhere, nothing but the keys pressed) */
+                                                   late; and never round the loop over its own note (else TIEs fill
+                                                   the loop, more than the keys pressed) */
             const SdSeqT *tt = &eng.t[seq_trk];
             uint32_t at = tt->seq_shown;
             if (at == rec_at && rec_tie_at != rec_at) rec_tie_at = 0xFEu;   /* (round to its note: no more) */
@@ -8348,8 +8314,8 @@ static void app_main(void)
                     if (eng.seq_run) { eng.orb_wait = 1; pat_waiting = 0x100u | (browse_to + 1u); }
                     set.song = (uint8_t)browse_to;
                     orb_load(browse_to);
-                } else if (browse_kind == 2u) { /* a pattern while it plays: at the one, from step 1 (2026-11-19,
-                                                   the user: seamless at the next one) */
+                } else if (browse_kind == 2u) { /* a pattern while it plays: at the one, from step 1
+                                                   (seamless) */
                     if (eng.seq_run) { eng.t[seq_trk].pat_wait = 1; pat_waiting = browse_to + 1u; }
                     pattern_take(browse_to);
                 }
@@ -8385,9 +8351,9 @@ static void app_main(void)
                 if (eng.lp_on && lp_arm) msg(eng.seq_run ? "LOOP BACK ON THE ONE" : "LOOP WAITS FOR PLAY");
             }
         }
-        if ((b & (1u << BTN_SEL)) && (fm1_in.buttons >> BTN_GLO & 1u)) {   /* GLO + SEL: HOLD (2026-11-27, the
-                                                   user: HOLD in free play too; one HOLD, ARP's TOOLS' the same): the
-                                                   notes go on after the keys lift, the next hand starts anew */
+        if ((b & (1u << BTN_SEL)) && (fm1_in.buttons >> BTN_GLO & 1u)) {   /* GLO + SEL: HOLD (in free
+                                                   play too; one HOLD, ARP's TOOLS' the same): the notes go on after
+                                                   the keys lift, the next hand starts anew */
             set.ahold = (uint8_t)!set.ahold;      /* (the engine's: with the player's ARP settings, below) */
             msg(set.ahold ? "HOLD ON" : "HOLD OFF");
             dirty = 1;
@@ -8441,8 +8407,8 @@ static void app_main(void)
             b &= ~(1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN);
         }
         if (b & (1u << BTN_REC)) {
-            if (seq_rec) { rec_toggle(); msg("REC OFF"); }   /* SEQ recording: REC ends it on any page (2026-11-22,
-                                                   the user: REC left on SEQ was stuck elsewhere, DRUM's REC its own) */
+            if (seq_rec) { rec_toggle(); msg("REC OFF"); }   /* SEQ recording: REC ends it on any page (never
+                                                   stuck on elsewhere; DRUM's REC its own) */
             else if (page == PAGE_ARP) arp_keep_ask();   /* on ARP: KEEP what it played (over notes: asked) */
             else if (page == PAGE_DRUM) {       /* on DRUM: the pads into the steps (UNDO: the beat before) */
                 dr_rec = !dr_rec;
@@ -8474,9 +8440,8 @@ static void app_main(void)
             if (b & (1u << BTN_FX))             /* the chain in its order: REACTOR, DISTROY, TIME, SPACE (the delay into the
                                                    reverb; from elsewhere: the one it showed last) */
                 page = page == 1u ? 2u : page == 2u ? PAGE_TIME : page == PAGE_TIME ? 3u : page == 3u ? 1u : fx_last;
-            if (b & (1u << BTN_ENV))            /* the voice in its order: NAV, FILTER, ENV, SUB (2026-11-21, the user: "HOME
-                                                   to make more sense"; NAV was HOME's second; SUB the same day; then "the
-                                                   pages in the right order": the filter before the amp) */
+            if (b & (1u << BTN_ENV))            /* the voice in its order: NAV, FILTER, ENV, SUB (the filter
+                                                   before the amp) */
                 page = page == 0u ? PAGE_FILT : page == PAGE_FILT ? PAGE_ENV : page == PAGE_ENV ? PAGE_SUB : page == PAGE_SUB ? 0u :
                        env_last;
             if (b & (1u << BTN_LFO)) {          /* LFO 1, LFO 2, RADAR, MOD (the slot picked last); from elsewhere
@@ -8487,8 +8452,8 @@ static void app_main(void)
             }
             if (b & (1u << BTN_ARP)) page = page == PAGE_ARP ? PAGE_LOOP : page == PAGE_LOOP ? PAGE_ARP : arp_last;
             if (b & (1u << BTN_HOME | 1u << BTN_FX | 1u << BTN_ENV | 1u << BTN_LFO | 1u << BTN_ARP | 1u << BTN_SEQ))
-                gl_latch = 0;                   /* a page button: a latched GLO let go (2026-11-17, the user: the new
-                                                   page starts on its first layer; held, it is still held) */
+                gl_latch = 0;                   /* a page button: a latched GLO let go (the new page
+                                                   starts on its first layer; held, it is still held) */
             if (page == 1u || page == 2u || page == 3u || page == PAGE_TIME) fx_last = page;
             if (page == PAGE_ARP || page == PAGE_LOOP) arp_last = page;
             if (page == 0u || page == PAGE_ENV || page == PAGE_FILT || page == PAGE_SUB) env_last = page;
@@ -8513,8 +8478,7 @@ static void app_main(void)
             b &= ~(1u << BTN_OCT_DOWN | 1u << BTN_OCT_UP);
         }
         if (page == PAGE_LOOP && shift() && b & (1u << BTN_OCT_DOWN | 1u << BTN_OCT_UP)) {   /* GLO + OCT on LOOPER:
-                                                   SPEED to the next octave (2026-11-25, the user: "I can't use GLO +
-                                                   OCT any more"), over GLIDE, on the loop's grid */
+                                                   SPEED to the next octave, over GLIDE, on the loop's grid */
             lp_octave((b & (1u << BTN_OCT_UP)) != 0u);
             b &= ~(1u << BTN_OCT_DOWN | 1u << BTN_OCT_UP);
         }
@@ -8605,7 +8569,7 @@ static void app_main(void)
                     pat.sub_shape = (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v);
                     changed = 1;
                 }
-                if ((e = enc_take(ENC_KNOB2)) != 0) {   /* (2026-11-21, the user: "choose the octave, +/- 3") */
+                if ((e = enc_take(ENC_KNOB2)) != 0) {   /* (the octave, -3 .. +3) */
                     int32_t v = (int32_t)pat.sub_oct + e;
                     pat.sub_oct = (int8_t)(v < -2 ? -2 : v > 4 ? 4 : v);
                     changed = 1;
@@ -8702,8 +8666,8 @@ static void app_main(void)
                     eng.bpm = set.bpm;
                     dirty = 1;
                     if (eng.sp.pon) msg(lp_tape ? "LOOP PITCH FOLLOWS TEMPO" : "LOOP KEEPS ITS PITCH: BEATS");   /* (a
-                                                   loop playing follows a new TEMPO as LOOPER's TOOLS say, 2026-11-25,
-                                                   the user: "say so on SETUP") */
+                                                   loop playing follows a new TEMPO as LOOPER's TOOLS say: SETUP says
+                                                   so) */
                 }
                 if ((e = enc_take(ENC_KNOB2)) != 0 && set.xchrom != (v = (uint8_t)(e > 0))) set.xchrom = v, dirty = 1;
                 if ((e = enc_take(ENC_KNOB3)) != 0 && set.master != (v = (uint8_t)(e > 0))) set.master = v, dirty = 1;
@@ -8838,8 +8802,7 @@ static void app_main(void)
                 }
             } else if (page == PAGE_LOOP && l == LL_TOOLS) {   /* LOOPER's TOOLS: GLIDE (how long a new SPEED
                                                    takes), REV (it plays it backwards), CLEAR (asked, OCT+ yes), TEMPO
-                                                   (BEATS or TAPE); a turn right on, left off. The octave: GLO + OCT (TOOLS' K3 from 2026-11-23
-                                                   till 25: "pitch and octave both on it, and GLO + OCT gone") */
+                                                   (BEATS or TAPE); a turn right on, left off. The octave: GLO + OCT */
                 if ((e = enc_take(ENC_KNOB1)) != 0) lp_glide_turn(e);
                 if ((e = enc_take(ENC_KNOB2)) != 0 && lp_rev != (uint8_t)(e > 0)) {
                     lp_rev = (uint8_t)(e > 0);
@@ -8898,12 +8861,12 @@ static void app_main(void)
                         msg(lp_on ? (lp_arm ? "LOOP: THE LAST LENGTH HELD" : "LOOP: LOOPER OFF, EDIT ARMS") : "LOOP OFF");
                     }
                     if ((e = enc_take(ENC_KNOB2)) != 0) {   /* LENGTH: a division a detent, synced whatever
-                                                   TIME's MODE (2026-11-24, the user: a FREE patch made 2 BAR 868 ms) */
+                                                   TIME's MODE (else a FREE patch made 2 BAR 868 ms) */
                         uint32_t d = div_turn(sd_lp_div(lp_len), e, SD_LP_NDIV, lp_lim());
                         lp_len = (uint16_t)(d * 65536u / SD_LP_NDIV + 100u);
                     }
-                    if ((e = enc_take(ENC_KNOB3)) != 0) {   /* SPEED: a semitone a detent (2026-11-17, the user: "in
-                                                   semitones, not cents"), -12 .. +12 */
+                    if ((e = enc_take(ENC_KNOB3)) != 0) {   /* SPEED: a semitone a detent (not
+                                                   cents), -12 .. +12 */
                         int32_t s = (lp_speed + (lp_speed < 0 ? -128 : 128)) / 256 + e;
                         s = s < -12 ? -12 : s > 12 ? 12 : s;
                         lp_speed = (int16_t)(s * 256);
@@ -9002,8 +8965,8 @@ static void app_main(void)
                     if ((e = enc_take(ENC_KNOB4)) != 0) rst_level(st, enc_far(e, 99u)), dlist_at = 0, changed = 1;
                 }
             } else if (page == 1u && l == LR_MORE) {   /* the Reactor's MORE: TRACK (OFF KEY HARM KEY+H), LOW, how
-                                                   many STAGES, 1..6 (2026-11-21, the user's one-stage monosynths:
-                                                   POS's turn and the clock across those) */
+                                                   many STAGES, 1..6 (POS's turn and the clock across those; one
+                                                   for a plain monosynth) */
                 if ((e = enc_take(ENC_KNOB1)) != 0) {
                     pat.r_track = (uint8_t)((pat.r_track & ~3u) | step_lim(pat.r_track & 3u, e, 4u));
                     changed = 1;

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* ORBIT's LOOP and FREEZE pitch at each step (2026-11-22, the user: "I miss pitch on the loop and FREEZE in ORBIT").
+/* ORBIT's LOOP and FREEZE pitch at each step.
  * Packed five bits a value (sd_orb_tail): every step's either value set to every pitch reads back, the others
  * untouched. The songs saved before it (their size less SD_ORB_TAIL_B) load as they were, with no pitch. With
  * tests/scripts/ot1.txt: on ORBIT's PITCH layer a step's LOOP +5 and FREEZE -7, while the song plays the engine takes

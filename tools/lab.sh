@@ -7,7 +7,7 @@
 #   LAB_NOBUILD=1 tools/lab.sh   from the player last built (build/web/stardistroyer.wasm)
 #   LAB_NOOPEN=1 tools/lab.sh    do not open it
 # The build needs a clang that has the wasm32 target, and wasm-ld: Homebrew's (brew install llvm lld), a Linux's
-# (apt install clang lld), or Docker with an image that has both (LAB_DOCKER=IMAGE; roboseq-dev:latest if it is there).
+# (apt install clang lld), or Docker with an image that has both (LAB_DOCKER=IMAGE).
 set -e
 cd "$(dirname "$0")/.."
 WASM=build/web/stardistroyer.wasm
@@ -27,8 +27,8 @@ if [ -z "$LAB_NOBUILD" ]; then
         done
         CC_WASM="$CC" sh web/app/build.sh "$WASM"
     else
-        IMG="${LAB_DOCKER:-roboseq-dev:latest}"
-        if command -v docker >/dev/null 2>&1 && docker image inspect "$IMG" >/dev/null 2>&1; then
+        IMG="$LAB_DOCKER"
+        if [ -n "$IMG" ] && command -v docker >/dev/null 2>&1 && docker image inspect "$IMG" >/dev/null 2>&1; then
             docker run --rm -v "$PWD":/w -w /w "$IMG" sh web/app/build.sh "$WASM"
         else
             echo "tools/lab.sh: no clang with the wasm32 target here (brew install llvm lld, or LAB_DOCKER=IMAGE)" >&2

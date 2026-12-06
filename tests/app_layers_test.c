@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
 /* The app on the host with tests/scripts/lay1.txt (2026-11-22: the knobs' layers on ALGORITHM on every page, GLO's
- * hidden ones gone; the user: "make sure no function disappears"): every page, every layer ALGORITHM gives it, each
+ * hidden ones gone; no function lost): every page, every layer ALGORITHM gives it, each
  * knob a detent up and back. Fails where a layer was never shown or a knob it names never moved what it shows (its
  * value, its bar, its lamp). Run by tests/run_tests.sh */
 #include <unistd.h>

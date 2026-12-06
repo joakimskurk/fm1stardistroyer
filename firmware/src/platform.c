@@ -99,8 +99,8 @@ static void fm1_led_key_glow(uint32_t id, int on)   /* as fm1_led_key, the dim l
 #endif
 
 bootguard_t bootguard __attribute__((section(".noinit")));
-/* What the last starts did, for the USB rescue's screen (2026-12-06: a user's FM-1 went there after installs over
- * another firmware, and nothing said why). Kept through restarts as the boot guard is, and through the FM-1's own
+/* What the last starts did, for the USB rescue's screen (an FM-1 can land there after installs over another
+ * firmware, and nothing else says why). Kept through restarts as the boot guard is, and through the FM-1's own
  * off and on, which keeps the RAM too: each start's reset cause (P3_RST_SRC, fm1_sys.h's 7 bits) and how far it
  * came (BS_*), 10 bits a start, the newest lowest, three starts. 8 bytes: what NOINIT had left */
 #define BOOT_TRAIL_MAGIC 0x31525442u            /* "BTR1" */
@@ -543,8 +543,8 @@ void fm1_cstart(void)
     fm1_input_init();
     fm1_adc_init();
     if (recovery_key(recovery_seen + 4)) {      /* OCT- held: a second look, with the LCD and the inputs as they play
-                                                   (2026-11-25, a user's FM-1 started as ever with OCT- held at
-                                                   power-on); before the second core, the audio and USB */
+                                                   (an FM-1 has started as ever with OCT- held at power-on);
+                                                   before the second core, the audio and USB */
         recovery_why = RW_KEY2;
         recovery_main();
     }
@@ -560,7 +560,7 @@ void fm1_cstart(void)
         fm1_cpu1_gave_up = FM1_CPU1_OFF;
     } else {                                    /* two: the core's supplies to the stock firmware's first
                                                    (hal/fm1_sys.h: at the SPL's a second core corrupted the first's
-                                                   stack on the user's FM-1, 2026-11-18), the second core then, before
+                                                   stack on a real FM-1), the second core then, before
                                                    the audio and the timers (its start that works); barred (it failed
                                                    since power-on) it stays held */
         fm1_supply_stock();

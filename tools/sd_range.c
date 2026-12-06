@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* RANGE: the span of one FM-1 running Star Distroyer, in one take (2026-11-24, the user: "only SINGULARITY and a new
- * RANGE on the page, a much better RANGE"; the first, 2026-11-07: "much more versatile, showing the instrument's span;
- * not a long cinematic piece but something that evolves through everything this machine can do; nothing that the
- * synth on the FM-1 cannot do itself"). The first played seven scenes with a stop between each, on the patches of
- * then; this one never stops, and plays the factory collection as the FM-1 has it now (sd_patches.h).
+/* RANGE: the span of one FM-1 running Star Distroyer, in one take: not a long cinematic piece but something that
+ * evolves through everything the synth on the FM-1 can do itself. The first played seven scenes with a stop between
+ * each, on the patches of then; this one never stops, and plays the factory collection as the FM-1 has it now
+ * (sd_patches.h).
  *
  *   sd_range OUT.wav
  *

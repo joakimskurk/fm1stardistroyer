@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* The drums' kit and pattern (2026-11-19, the user: "the drums are just a bonus", always off at the start; a macro
- * each; the kick a sidechain source in MOD; a deeper snare, synthwave, a sci-fi soundtrack, cinematic). The sounds
- * were tuned on the drum lab's page (claude.ai Drum Lab, its SYNTHWAVE kit); sd_drums.h makes them. Each drum has
- * eight values, K1..K4 (K4 its macro, -100..100: 0 as set) and GLO's four, then its level and pan (MIX):
+/* The drums' kit and pattern (a bonus, always off at the start; a macro each; the kick a sidechain source in MOD; a
+ * deeper snare, synthwave, a sci-fi soundtrack, cinematic). The sounds were tuned by ear in a browser prototype (its
+ * SYNTHWAVE kit); sd_drums.h makes them. Each drum has eight values, K1..K4 (K4 its macro, -100..100: 0 as set)
+ * and GLO's four, then its level and pan (MIX):
  *   KICK   TUNE DECAY PUNCH BOOM  | SWEEP CLICK DRIVE SUB
  *   SNARE  TUNE DECAY SNAPPY SIZE | N DECAY TONE BODY ROOM
  *   HAT    TONE DECAY OPEN AIR    | METAL RES DRIVE THIN    (an accent opens it; a hit chokes the last)
@@ -11,9 +11,8 @@
  * A pitch is a MIDI note, a time an index of the envelopes' times (SD_ENV_MS: 1 ms .. 10 s, to -40 dB), the rest
  * percent. A step: 0 off, 1 on, 2 accent, 3 RADAR (it plays where RADAR's newest bit is 1); its second layer (MORE,
  * 2026-11-20): ROLL x1..x4 and PROB 100 75 50 25 %, beside the beat (SdDrumMore). The fourth drum has an ENGINE
- * (2026-11-20, the user: "the clap swappable with other engines, RADAR can play it"): CLAP, TOM, DATA, SONAR, ZAP,
- * SWELL (2026-11-22: RIM and COW gone), its eight values each its own (SD_PC_*), its TUNE a matrix destination (PERC
- * TUNE: RADAR plays it in semitones). */
+ * (the clap swappable with other engines): CLAP, TOM, DATA, SONAR, ZAP, SWELL (2026-11-22: RIM and COW gone), its
+ * eight values each its own (SD_PC_*), its TUNE a matrix destination (PERC TUNE: RADAR plays it in semitones). */
 #ifndef SD_DRUMKIT_H
 #define SD_DRUMKIT_H
 
@@ -72,11 +71,11 @@ static const char *const SD_DR_PNAME[SD_DRS][8] = {
     {"TONE", "DECAY", "SPREAD", "CROWD", "BURSTS", "RES", "TAIL", "ROOM"}};
 
 /* the fourth drum's engines (SD_PC_CLAP: the clap above): each its eight values, ranges, names and its sound as
-   chosen (an engine picked: these, its level and pan kept). Since 2026-11-22 (the user: "more experimental than a
-   typical cowbell"): CLAP and TOM, then four of the ship's own. DATA: a burst of blips, each a new pitch SPREAD
-   round TUNE (the same burst each hit), RATE a division of the step; SONAR: a ping and its REPEATS, TIME apart (a
-   division), each STEP semitones on and FALL quieter; ZAP: a laser; SWELL: noise and a tone swelling for STEPS steps,
-   their band rising with it (SWEEP), cut at the peak (TAIL): a hit played backwards, its peak on the beat STEPS on */
+   chosen (an engine picked: these, its level and pan kept): CLAP and TOM, then four more experimental ones of the
+   ship's own. DATA: a burst of blips, each a new pitch SPREAD round TUNE (the same burst each hit), RATE a division
+   of the step; SONAR: a ping and its REPEATS, TIME apart (a division), each STEP semitones on and FALL quieter; ZAP:
+   a laser; SWELL: noise and a tone swelling for STEPS steps, their band rising with it (SWEEP), cut at the peak
+   (TAIL): a hit played backwards, its peak on the beat STEPS on */
 enum { SD_PC_CLAP, SD_PC_TOM, SD_PC_DATA, SD_PC_SONAR, SD_PC_ZAP, SD_PC_SWELL, SD_PCS };
 static const char *const SD_PC_NAME[SD_PCS] = {"CLAP", "TOM", "DATA", "SONAR", "ZAP", "SWELL"};
 static const char *const SD_PC_SHORT[SD_PCS] = {"CLP", "TOM", "DAT", "SON", "ZAP", "SWL"};

@@ -1,4 +1,4 @@
-# OT1 (2026-11-22, the user: "I miss pitch on the loop and FREEZE in ORBIT"): S01, saved before it (its size less the
+# OT1 (ORBIT's pitch for the loop and FREEZE): S01, saved before it (its size less the
 # pitches: on, 2 steps, D03 on step 1, XPOS A +4 on step 2), loads at the start with no pitch. SEQ (11) three times:
 # ORBIT; PLAY (12); ALGORITHM (1) +1: PITCH; K3 (4) +5: LOOP +5, K4 (5) -7: FREEZE -7 on step 1 (shot 3200).
 # tests/app_tail_test.c checks the engine took them (the loop's speed, the frozen tail's pitch).

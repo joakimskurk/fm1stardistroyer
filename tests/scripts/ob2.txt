@@ -1,4 +1,4 @@
-# OB2 (2026-11-21): ORBIT's lanes and their destinations where they are (the user could not find them in SETUP). SEQ
+# OB2: ORBIT's lanes and their destinations where they are (not in SETUP). SEQ
 # (11) three times: ORBIT; ALGORITHM (1) +2: LANE (2026-11-22: DEST 1, LANE 1, DEST 2, LANE 2). K2 (encoder 3, LANE 1)
 # +2 with no destination: nothing but K1 FIRST; K1 (2, DEST 1) +3: the list, a destination picked (shot 2400); 1.8 s
 # still, K2 +5: the lane's amount at the step. Checked by tests/app_lane_test.c.

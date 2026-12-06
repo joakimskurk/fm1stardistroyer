@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* The app on the host with tests/scripts/rec3.txt: SEQ's REC ends from any page (2026-11-22, the user: left on, it was
- * stuck away from SEQ: DRUM's REC was its own, and ENV and LFO wrote a TIE and a REST wherever you were). At 2.0 s ENV
+/* The app on the host with tests/scripts/rec3.txt: SEQ's REC ends from any page (left on, it was stuck away
+ * from SEQ: DRUM's REC was its own, and ENV and LFO wrote a TIE and a REST wherever you were). At 2.0 s ENV
  * took you to its page (no TIE written); at the end, on DRUM, REC ended SEQ's recording and left the drums' off. Run by
  * tests/run_tests.sh */
 #define HOST_POLL_HOOK recoff_poll

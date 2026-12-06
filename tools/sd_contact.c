@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* FIRST CONTACT, a cue (2026-11-22, the user: "a demo where we think anew, not bound to run on the device as a demo";
- * of the ideas, "First contact is good"). A signal from far away, a ship that answers, a pulse, the contact, and what
+/* FIRST CONTACT, a cue (not bound to run on the device as a demo). A signal from far away, a ship that answers, a
+ * pulse, the contact, and what
  * is left after it. Original material: D minor with the stranger's G sharp (E over D), 72 BPM, 64 bars, ~3:35.
  *
  *   sd_contact OUT.wav [STEMS_DIR]
@@ -26,7 +26,7 @@
  *   41-52  CONTACT  the big chords, a hit on each, the drums driving; the call and the answer as one
  *   53-64  AFTER    one last hit; the pad's plate frozen; the signal answers in the ship's words; out
  * The macros step a bar at a time (a stepped walk, its range rising with the cue); the far parts DROWN high, the
- * eighths, the drums and the sine dry and near; the top kept down (the user's cinematic rule: ~-21 dB over 5 kHz). */
+ * eighths, the drums and the sine dry and near; the top kept down (the cinematic rule: ~-21 dB over 5 kHz). */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

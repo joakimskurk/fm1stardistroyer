@@ -1,4 +1,4 @@
-# FLICK1 (2026-12-04, the user on 0.5-beta: "OFF: EDIT TURNS IT ON" on the RADAR page flickers): LFO (5) three times:
+# FLICK1 ("OFF: EDIT TURNS IT ON" on the RADAR page flickered in 0.5-beta): LFO (5) three times:
 # RADAR, off; its help line gone at 4400; from 5000 to 6000 nothing changes. Checked by tests/app_flick_test.c.
 1700 btn 5
 1800 btn 5

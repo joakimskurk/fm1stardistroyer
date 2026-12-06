@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* GAIN: the level each knob that shapes the sound moves (2026-11-21, the user: "huge differences in level when some
- * parameters change; it is heard in the volume, and as extreme ducking on the master").
+/* GAIN: the level each knob that shapes the sound moves (a big jump in level is heard in the volume, and as hard
+ * ducking on the master).
  *
  *   sd_gain [PATCH|all] [PARAM]     a table: for each patch and knob, the loudness at five settings across the knob's
  *                                   range (0 25 50 75 100 %), the level span, and what the limiters took

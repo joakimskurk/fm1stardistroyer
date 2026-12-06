@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* REC on ARP: KEEP into an empty SEQ track by itself, else asked which (2026-12-04, the user: KEEP wrote over a
- * sequence long in the making; "auto into an empty SEQ, else a choice"). On the host with tests/scripts/keep1.txt:
+/* REC on ARP: KEEP into an empty SEQ track by itself, else asked which (never over a sequence unasked).
+ * On the host with tests/scripts/keep1.txt:
  * REC with B empty keeps in B at once; with both full it asks (draw_keep, SEQ A picked), OCT- says no and leaves the
  * octave; ALGO picks B without moving the layer; the bar REC heard is held while asked (other keys meanwhile); REC
  * again keeps in B, OCT+ in A, UNDO with the one before. Run by tests/run_tests.sh */

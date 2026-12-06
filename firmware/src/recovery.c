@@ -42,7 +42,7 @@ static void recovery_step(void)
 }
 
 static uint32_t recovery_seen[8];              /* what the two looks for OCT- read, for the diagnosis over USB
-                                                   (2026-11-25, a user's FM-1 started as ever with OCT- held): each the
+                                                   (an FM-1 has started as ever with OCT- held): each the
                                                    buttons, the rows seen in the OCT keys' columns (0 | 1 << 8) and the
                                                    key rows of any (<< 16), the frames, TIMER4 at its start */
 static int recovery_key(uint32_t *rec)
@@ -64,8 +64,8 @@ static int recovery_key(uint32_t *rec)
     return bootguard_manual(fm1_in.buttons);
 }
 
-/* The rescue's screen says why it started (2026-12-06: a user's FM-1 went there after installs over another firmware,
- * and nothing said why; a photo of it is the report). Each earlier start: how far it came (platform.c's BS_*), then
+/* The rescue's screen says why it started (an FM-1 can land there after installs over another firmware; a photo of
+ * it is the report). Each earlier start: how far it came (platform.c's BS_*), then
  * what ended it, the next start's reset cause (fm1_sys.h's P3_RST_SRC bits, in hex too) */
 static char *rw_put(char *d, const char *s)
 {

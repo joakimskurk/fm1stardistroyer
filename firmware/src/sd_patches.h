@@ -56,16 +56,15 @@ static const SdPatch SD_PATCH_SINE = {
 #define SD_SPMS(ms) ((uint16_t)((ms) >= 1000u ? 65535u : ((ms) - 1u) * 65535u / 999u + 1u))   /* (1000 ms: TIME's top,
                                                    65535, not 65536) */
 
-/* The collection (2026-11-22, the user: the stepping on the beat was in too many; keep the most important, build a
- * wide set: pads, leads, basses, film; big, sci-fi, epic). DISTROY and VOYAGE first, then the basses, the leads,
- * the pads, the plucks and the film. Eight from before (DISTROY, VOYAGE, GROWL, AURORA, NEBULA, STRINGS, PULSAR,
- * BRAAM); the sixteen new ones each have four banks of their own, moved through inside the note (COURSE, the
- * envelopes) or by the hands (the wheel, aftertouch, velocity), the Reactor swept inside the note, a snap at the
- * attack and grit in the mids, and no S&H: steps on the beat come from MOVE and RADAR when the player wants them.
- * The film's and FX's last five (2026-11-23): COLOSSUS RISER DRONE TICKER WARP. SKURK last (2026-11-27): the
- * user's own, played on their FM-1 and read over USB. The
- * demos play the set as it was before (tools/sd_demo_patches.h). The code names a patch by SD_P_*, never by number:
- * tests/sd_test.c checks each against SD_PATCH_NAME */
+/* The collection (the most important kept, then a wide set: pads, leads, basses, film; big, sci-fi, epic; few
+ * stepping on the beat). DISTROY and VOYAGE first, then the basses, the leads, the pads, the plucks and the film.
+ * Eight from before (DISTROY, VOYAGE, GROWL, AURORA, NEBULA, STRINGS, PULSAR, BRAAM); the sixteen new ones each have
+ * four banks of their own, moved through inside the note (COURSE, the envelopes) or by the hands (the wheel,
+ * aftertouch, velocity), the Reactor swept inside the note, a snap at the attack and grit in the mids, and no S&H:
+ * steps on the beat come from MOVE and RADAR when the player wants them. The film's and FX's last five (2026-11-23):
+ * COLOSSUS RISER DRONE TICKER WARP. SKURK last: played on an FM-1 and read over USB. The demos play the set as it
+ * was before (tools/sd_demo_patches.h). The code names a patch by SD_P_*, never by number: tests/sd_test.c checks
+ * each against SD_PATCH_NAME */
 enum {
     SD_P_DISTROY, SD_P_VOYAGE, SD_P_GROWL, SD_P_GRAVITY, SD_P_CHROME, SD_P_ABYSS, SD_P_NEON, SD_P_CORE, SD_P_NOVA,
     SD_P_SOLAR, SD_P_LASER, SD_P_SIGNAL, SD_P_AURORA, SD_P_NEBULA, SD_P_MASS, SD_P_OVERTONE, SD_P_HORIZON, SD_P_CHOIR,
@@ -769,7 +768,7 @@ static const SdPatch SD_PATCH[SD_PATCHES] = {
         .lfo_shape = {SD_LS_SIN, SD_LS_RAMP}, .lfo_mode = {0, SD_LM_SYNC | SD_LM_KEY | SD_LM_ONE},
         .lfo_rate = {19853 /* 0.2 Hz */, SD_LDIV(7)},
         .mac4 = SD_M4_AIR},
-    {   /* SKURK (2026-11-27, the user's own: played on their FM-1 and read over USB as the knobs left it; SAVE there
+    {   /* SKURK (played on an FM-1 and read over USB as the knobs left it; SAVE there
          * names a place after the patch it came from, so its name is the factory's). A an FM stack (6 8 9 12) over
          * three plain banks (C toward the triangle, D toward the pulse); COURSE round and round at the top of Y; LP24
          * with RES, ENV3 opening it; the Reactor's KP combs driven hard and keyed; DISTROY LAST, after SPACE (the

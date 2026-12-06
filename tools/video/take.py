@@ -547,7 +547,7 @@ def singularity_live():
     glo(b(26, 2.0), "n0")               # ARP off
     # --- FREEZE: the plate frozen as the wall stands, the rest off; the loop falls; BEACON (U04), one C, its echoes up;
     # the loop's two rounds two octaves down, whole (bars 30-32 and 32-34: its head on the grid), then LOOP off in the
-    # last round's gap (2026-12-05, the user: faded out over its round, it stopped before the round was through);
+    # last round's gap (faded out over its round, it stopped before the round was through);
     # PLAY off; FREEZE let go, MASTER down
     glo(b(27) - 200, "n9", "n2", "n4", "n6", "n5", gap=240)
     tap(b(27, 2.5), "ARP")              # ARP

@@ -154,8 +154,8 @@ static void test_drums(void)
         for (i = SD_FS; i < n; i++) { nd += (double)a[2u * i] * a[2u * i]; du += (double)b[2u * i] * b[2u * i]; }
         CHECK(nd > 1e9 && du < nd * 0.7, "DUCK: %.2f of the synth's energy (want under 0.7)", nd > 0 ? du / nd : 0.0);
     }
-    {                                           /* DUCK's depth and length (2026-11-20, the user: "not deep enough";
-                                                   it had followed the kick's envelope, -12 dB at 100 %): 50 % about
+    {                                           /* DUCK's depth and length (too shallow when it
+                                                   followed the kick's envelope, -12 dB at 100 %): 50 % about
                                                    -12 dB at each kick, under -6 dB a fifth of the time */
         uint32_t t, lo = 32768, under = 0, n = 0;
         dr_setup(&e1, 0);
@@ -576,7 +576,7 @@ static void test_routing(void)
     }
 }
 
-/* NAV's picture and ROUTING's list (2026-11-26, the user: "often it just goes silent"): sd_bank_live says what the
+/* NAV's picture and ROUTING's list (why a patch goes silent): sd_bank_live says what the
  * engine plays. Every factory patch, each bank alone (MONO at its corner, nothing moving X / Y), under every
  * routing: its oscillators silent (the sound as with all their levels 0) exactly when it says no carrier is heard; each modulator with a level changes the sound exactly
  * when it says it is live (its level taken away: the same sound, sample for sample, when it is not) */
@@ -699,7 +699,7 @@ static void test_nav(void)                   /* the weights: corners, centre, DU
     CHECK(w[0] == w[3] && w[0] > 23170 - 120 && w[0] < 23170 + 120, "POLY at the centre: %d", w[0]);
 }
 
-/* ROUND (2026-11-26, the user: "it does one round and stays; is there no tempo on it?"): VOYAGE's round (three legs
+/* ROUND (a round's length in bars, on the tempo): VOYAGE's round (three legs
  * of 1.5 s) FREE as before; ROUND 1 BAR at 120 BPM a round of 2 s, at 60 BPM 4 s, at 120 BPM 4 BARS 8 s; its legs
  * keep their shares (NOVA's 250 / 2500 / 4000 ms) */
 static uint32_t k_panic;
@@ -1752,7 +1752,7 @@ static void test_space_mode(uint32_t one)       /* one: the delay and the room o
     }
     space_one = 0;
 }
-/* TIME's and SPACE's LOW CUT (2026-11-26, the user: "I miss a low cut on the delay and the reverb"): a sine 0.2 s, then
+/* TIME's and SPACE's LOW CUT: a sine 0.2 s, then
    what rings on 0.3 .. 1 s. The delay's in its loop (FDBK 0.6): at 1 kHz the 100 Hz echoes far down, 4 kHz kept; the
    reverb's at 2 kHz takes its 150 Hz tail down, at 20 Hz lets more of it through than its 200 Hz (0, as before) */
 static double lc_tail(uint32_t delay, uint8_t dlow, int8_t rlow, double hz)
@@ -2128,8 +2128,8 @@ static void lb_feed(uint32_t ms, double arm_at, double imp_at, double sine_amp, 
         sd_space_run(&e1, in, lb_out + 2u * b * SD_SUB, SD_SUB, 0);
     }
 }
-/* SLICE's START (2026-11-26, the user: "where in the sample the loop is, a little off at times; on the grid the
- * default"; and RADAR on it "chops"): a 440 Hz sine rising 1000 .. 11000 over its first second, LOOP at 1 s (1/8:
+/* SLICE's START (where in the sample the loop is, on the grid by default; RADAR on it chops): a 440 Hz sine
+ * rising 1000 .. 11000 over its first second, LOOP at 1 s (1/8:
  * 250 ms at 120 BPM). START 0 plays its last 250 ms; turned to 2/16 at 1.5 s the loop is the 250 ms before that,
  * as loud as the ramp was there, through a crossfade (no step past the sine's own); the matrix's on START (6/64 of a
  * full source, GRID: 6 16ths) the ramp's first 250 ms */
@@ -2246,7 +2246,7 @@ static void test_looper_wishes(void)
            "a lowpass shut %.0f dB, a highpass high %.0f dB on a 440 Hz loop; R-SEND %+.1f dB, D-SEND %+.1f dB\n",
            armed0, none, quiet, 20 * log10(lp / off), 20 * log10(hp / off), 20 * log10(r1 / r0), 20 * log10(d1 / d0));
 }
-/* the looper and the transport (the user: "the loop stops when I stop playback, and starts again in sync"): START
+/* the looper and the transport (the loop stops with playback and starts again in sync): START
  * at 0.1 s, LOOP at 1.03 s (off any beat: 0.93 s, 2563 ticks, after START), STOP at 2.0 s: it fades out and waits
  * (its memory kept), START again at 2.6 s: its head where it stood against the master's one (-T round the loop, to
  * the sample), it sounds as before, no step bigger than the sine's own; let go of PLAY a second time and LOOP off,
@@ -2322,7 +2322,7 @@ static void test_looper_borrow_mode(uint32_t one)
     CHECK(sw <= 3u * s0 / 2u, "arming the looper clicks: %u (its own %u)", sw, s0);
     CHECK(snr < -30, "the mu-law loop's noise %.1f dB under it", snr);
     CHECK(sd_lp_total(&e1) > 5u * 22050u, "the looper's memory %u samples", sd_lp_total(&e1));
-    lb_clr_at = 2.0;                            /* CLEAR as the loop plays (2026-11-26, the user: "a loud click"): out
+    lb_clr_at = 2.0;                            /* CLEAR as the loop plays (no click): out
                                                    through LOOP's own fade, then the memory back */
     lb_feed(300u, 0, -1, 12000, 1.0, 3u * F);
     lb_clr_at = 99;
@@ -2431,8 +2431,7 @@ static void test_looper_lock_mode(uint32_t one)
     CHECK(lq_b == press && lq_back == 0u, "stopped: not where it was pressed");
     space_one = 0;
 }
-/* The loop in time with the master's clock (2026-11-23, the user: "it comes out of sync, out of time; and the
- * waveform is gone when I switch it off and on again later; then it should be in sync too"). A bar's LOOP, synced,
+/* The loop in time with the master's clock, kept and in sync through the looper off and on. A bar's LOOP, synced,
  * the transport running; the clock is a MIDI clock's (clk_adv a sub-block, jittered), the 16th as the tracks hold it
  * (seq_len_q8, 120 BPM). The head (LOOP's own, x 1) against where the clock puts it (its bars since LOOP round the
  * loop): a clock 0.2 % fast (a MIDI clock read a little off) stays within 6 samples; LOOPER off (held) 1.5 s and on:
@@ -2528,8 +2527,8 @@ static void test_looper_clock_mode(uint32_t one)
     CHECK(e_fast < 0.13 * ln / 256.0 && e_fast_last < 0.13 * ln / 256.0, "10 %% fast: %.0f samples off (a bar's 10 %%: %.0f)", e_fast, 0.1 * ln / 256.0);
     CHECK(still == 2u && e_still < 20.0, "from a still tape: %u, the head %.1f samples off", still, e_still);
 }
-/* SEQ A as a MOD source with its track OFF (2026-11-23, the user: "struggling with pitching from SEQ to FREEZE
- * PITCH"; a track switched off kept time silent, but its note as a source stood still): the steps' notes still lead
+/* SEQ A as a MOD source with its track OFF (FREEZE PITCH pitched from SEQ; a track switched off kept time
+ * silent, but its note as a source stood still): the steps' notes still lead
  * FRZ PITCH, a semitone a semitone, and no voice plays */
 static void test_seq_src_off(void)
 {
@@ -2565,7 +2564,7 @@ static void test_seq_src_off(void)
     CHECK(seen >= 16u && !bad, "SEQ A OFF to FRZ PITCH: %u of %u steps wrong", bad, seen);
     CHECK(!loud, "SEQ A OFF: a voice played");
 }
-/* The looper and FREEZE held over a patch change (2026-11-24, the user: "it falls out of its system"). The output's
+/* The looper and FREEZE held over a patch change. The output's
  * limiter carries each patch's TRIM, and the looper and the reverb come before it: a loop taken under STARDUST (+8.5
  * dB) fell 19 dB as GRAVITY (-10.5 dB, its TIME FREE) loaded, and its 1 BAR became 868 ms. Held over that change,
  * at 120 BPM with the transport running: the loop keeps its level (within 0.5 dB), its length, and no blip where the
@@ -2749,7 +2748,7 @@ static double pl_band(uint32_t f0, uint32_t f1, double hz)   /* the wet's left: 
     }
     return e;
 }
-/* A frozen tail holds (2026-11-26, the user: "even a frozen reverb slowly dies"): a chord at -37 dBFS into the plate,
+/* A frozen tail holds: a chord at -37 dBFS into the plate,
  * FREEZE at 1.5 s; its level at 4-5 s and at 30-31 s within 1 dB (rounded toward zero in the tank it lost 4 dB by 30
  * s and was gone in 1.5 min; quieter ones in seconds); let go at 31 s, it dies as before */
 static void test_freeze_quiet(void)
@@ -2805,8 +2804,8 @@ static void test_freeze_room(void)
            "none without; let go, the room off once quiet; never frozen, the plate bit for bit\n", with - without,
            at440 - with);
 }
-/* the room beside the frozen plate rings as the plate would (2026-11-23, the user: "the reverb that takes over when
- * I freeze is not as intense"; at DECAY 90 its tail was 12 dB under the plate's 3 s on, at a small SIZE five times
+/* the room beside the frozen plate rings as the plate would (at DECAY 90 its tail was 12 dB under the plate's 3 s
+ * on, at a small SIZE five times
  * shorter): 50 ms of noise into the plate, and into the room beside it (frozen empty, from the start), at four
  * DECAYs and SIZEs: its T60 (Schroeder, -5 .. -25 dB, x 3) within x 0.7 .. 1.5 of the plate's, its first 300 ms
  * within 3 dB */
@@ -2826,8 +2825,8 @@ static double pl_t60(uint32_t f0, uint32_t n, double *early)
     }
     return t5 >= 0 && t25 >= 0 ? 3 * (t25 - t5) : -1;
 }
-/* the frozen tail into the room beside it (2026-11-23, the user: "the freeze should go into the reverb that takes
- * over"): 440 Hz into the plate, FREEZE at 1.2 s, nothing played over it: with the room beside, the held 440 also
+/* the frozen tail into the room beside it, the reverb that takes over:
+ * 440 Hz into the plate, FREEZE at 1.2 s, nothing played over it: with the room beside, the held 440 also
  * comes out of the room (what the room adds, at 440, within 15 dB of the tail itself), the whole up 2 dB at most */
 static void test_freeze_into_room(void)
 {
@@ -3641,7 +3640,7 @@ static void test_mod(void)
         sd_mod_restore(&e1);
         CHECK(!memcmp(&e1.patch, &e1.base, sizeof e1.patch), "every macro and DARK at full: the restore misses a field");
     }
-    {   /* DARK (HOME's MORE, the user's FILTER of 2026-11-19): every cutoff down together; at 0 the FILTER open and
+    {   /* DARK (HOME's MORE): every cutoff down together; at 0 the FILTER open and
            not run */
         uint32_t m;
         for (m = 0; m < 2u; m++) {
@@ -3760,7 +3759,7 @@ static void test_note_move(void)
     np_set(&p, "-NTT-T");
     CHECK(sd_note_at(&p, 1) == 1 && sd_note_at(&p, 3) == 1 && sd_note_len(&p, 1) == 3, "note at: its first step, 3 long");
     CHECK(sd_note_at(&p, 0) < 0 && sd_note_at(&p, 5) < 0, "note at: a rest, a tie after a rest: none");
-    /* the user's case: C held 1-3, D one step late at 4 held to 5, E at 6. MOVE D earlier: the change a step sooner,
+    /* the case in point: C held 1-3, D one step late at 4 held to 5, E at 6. MOVE D earlier: the change a step sooner,
        C shorter, D ends where it did (legato into E) */
     np_set(&p, "NTTNTN");
     CHECK(sd_note_move(&p, 3, -1) == 2 && np_is(&p, "NTNTTN") && p.step[2].note == 43, "MOVE earlier, legato: %d", 0);
@@ -3851,7 +3850,7 @@ static void test_seq(void)
     p.step[0].type = SD_ST_NOTE; p.step[0].note = 45;
     seq_trace(&e1, &p, 6, tr, 0);
     CHECK(e1.voice[0].gate && e1.voice[0].note == 45, "TIE: the note is not held (gate %u)", e1.voice[0].gate);
-    /* GATE 100 % (2026-11-22, the user: no more past 100; at 100 right up to the next step): the whole step, off as a
+    /* GATE 100 % (no more past 100; at 100 right up to the next step): the whole step, off as a
        REST after it starts, as 50 is; an older save's 200 reads as 100 */
     {
         static int32_t o[2u * 2048u];
@@ -4043,7 +4042,7 @@ static void test_seq_hold(void)
           e1.t[0].seq_shown);
 }
 
-/* Headroom (2026-11-16, the user: "never clipping anywhere, even with everything on"): every factory patch, as made
+/* Headroom (never clipping anywhere, even with everything on): every factory patch, as made
  * and with everything on at full (all the FX, the Reactor's DRIVE, DISTROY +36 dB with feedback and BIAS, SPACE and
  * TIME at their tops, SHIMMER, FREEZE with PITCH, the filter at 90 % RES, the macros, all eight MOD slots, the wheel),
  * MONO and POLY, loud chords low and high, a fast line. Each ceiling is soft by construction (sd_soft: never flat);
@@ -4952,7 +4951,7 @@ static void test_pat_one(void)
     printf("pattern at the one: A 72 72 | 81 79 (the new and its ORBIT from the one), B from its step 1 there\n");
 }
 
-/* A LENGTH changed while it plays (2026-12-04, the user: "the sequences do not resync when I change their length"):
+/* A LENGTH changed while it plays (the tracks resync):
  * the master's loop goes back on its LENGTH's grid from START, the other track to the master's next one, from its
  * step 1. A and B at 4: B to 3 for a while and back, then A to 3 and back: after each, the two in step again, and A's
  * step 1 on a multiple of 4 steps from START */
@@ -5283,7 +5282,7 @@ static void test_arp_grid(void)
            worst, first_now, first_wait, a_hits, a_steps);
 }
 
-/* ARP with A's steps through tempo changes (2026-11-19, the user: ARP out of time till STOP and START): the grid
+/* ARP with A's steps through tempo changes: the grid
  * counted samples, so a tempo that moved left it off A's steps for good; now the master sets it at each pair. 1/16
  * both, TEMPO 120 -> 97 at 7.3 s -> 133 at 15.1 s -> 104.5 (a MIDI clock's drift, as it were) at 22.9 s: A's steps
  * from a second after each change, ARP's note in the same sub-block */
@@ -5321,7 +5320,7 @@ static void test_arp_tempo(void)
     printf("arp tempo: through 120 -> 97 -> 133 -> 104 BPM, %u of A's %u steps with ARP's note\n", hits, steps);
 }
 
-/* RADAR switched on while it plays (2026-11-25, the user: "not quite on the grid"): its place in the step was where
+/* RADAR switched on while it plays: its place in the step was where
  * it had stopped; now it takes the master's grid, each of its 16ths with SEQ A's step, in the same sub-block */
 static void test_radar_on_in_play(void)
 {
@@ -5349,8 +5348,8 @@ static void test_radar_on_in_play(void)
     printf("radar on in play: %u of A's %u steps with RADAR's, none between\n", hits, steps);
 }
 
-/* The looper with the tempo moved and LENGTH turned while it loops (2026-11-25, the user: "4 BAR, but the head plays
- * a small part of the marked area; the looper must be fixed once and for all"): the clock set its grid back at each
+/* The looper with the tempo moved and LENGTH turned while it loops (at 4 BAR the head played a small part of the
+ * marked area): the clock set its grid back at each
  * line while the head went on at its own pace, so a loop taken at another tempo played a piece of each bar. Now a loop
  * taken at 120 BPM (LENGTH 4 bars: 8 s, halved to 2 to fit its memory) follows 224 as a tape (pitch with it): its head
  * never jumps, round in the clock's two bars; LENGTH turned to a bar while it loops takes it at once */
@@ -5398,7 +5397,7 @@ static void test_looper_tempo(void)
            "turned to a bar: half the two bars (%u of %u), %u .. %u a look\n", smin, smax, wraps, ln1, ln2, smin1, smax1);
 }
 
-/* BEATS and TAPE (LOOPER's TOOLS K4, 2026-11-25, the user: "the loop's pitch changes with the BPM"): a bar's loop taken
+/* BEATS and TAPE (LOOPER's TOOLS K4: the loop's pitch with the BPM or not): a bar's loop taken
  * at 120, the tempo then 90. BEATS: the head at its own speed (its pitch), taken to the grid at each of the loop's 16ths,
  * never more than a third of one off it (120 / 90 - 1), round with the clock (and at 160: a quarter, 1 - 120 / 160);
  * TAPE: the head at 3/4 of its speed, on the grid all the while */
@@ -5451,7 +5450,7 @@ static void test_looper_beats(void)
            jumps[0], far[0] * 100u / sl[0], rounds[0], rounds[1], jumps[2], far[2] * 100u / sl[2], rounds[2]);
 }
 
-/* DISTROY's loop let go when nothing plays (2026-11-25, the user: "overtones are sometimes left feeding in DIST"): its
+/* DISTROY's loop let go when nothing plays (overtones left feeding in DIST): its
  * FDBK at the top on COLOSSUS (driven bands, PHAT) rings on by itself; a second after the last voice it is gone, and the
  * next note has the loop back */
 static int32_t dl_peak(SdEngine *e, uint32_t ms)  /* the output's largest |sample| over the next ms */
@@ -5485,7 +5484,7 @@ static void test_distroy_letgo(void)
     printf("distroy let go: the loop %d just after the last voice, %d a second on, its FB back with a note\n", ring, gone);
 }
 
-/* DISTROY after SPACE (2026-11-27, the user: "sometimes I'd want DIST after SPACE"): with SPACE off where it stands
+/* DISTROY after SPACE: with SPACE off where it stands
  * changes nothing, bit for bit; with SPACE on the reverb goes into it (another sound); after the release it never rests
  * while SPACE's tail sounds (its input), and both rest in the end */
 static uint32_t dlp_next, dlp_bad;
@@ -5544,7 +5543,7 @@ static void test_distroy_last(void)
            "DISTROY never before SPACE\n", 10 * log10(dif / tot + 1e-12), t * SD_SUB / (double)SD_FS);
 }
 
-/* STOP stops ARP (2026-11-25, the user: "the ARP must stop with STOP: it went on playing"): a held list silent while
+/* STOP stops ARP (it went on playing): a held list silent while
  * stopped, again at START; a key put down while stopped plays it */
 static uint32_t arp_ons(SdEngine *e, uint32_t ms)  /* ARP's notes begun in the next ms */
 {
@@ -5719,7 +5718,7 @@ static void test_orbit(void)
            "step's; the pattern untouched\n");
 }
 
-/* SUB (2026-11-21, the user: "a sub osc that follows A, B or the root, always an octave under"): off, the engine as it
+/* SUB (a sub oscillator that follows A, B or the root, an octave under): off, the engine as it
  * was, sample for sample; on, a tone an octave under the note (and none at the note's own octave from it); under a
  * chord its lowest note; ROOT the key's root under the note; B silent where only A plays; it dies away with the note;
  * SHAPE TRI adds its third harmonic; clean after the FX */
@@ -5776,8 +5775,8 @@ static void test_sub(void)
     sd_engine_init(&e1); sd_engine_patch(&e1, &p); sd_engine_note(&e1, 60, 100); run(&e1, b, n, 256);
     bsil = sub_bin(b + SD_FS / 4u, n / 2u, f60 / 2.0);
     CHECK(bsil < off + 3.0, "SUB on B sounds under the keys' note: %.1f dBFS", bsil);
-    {                                           /* who SUB follows (2026-11-25, the user: "SUB on A lay under all I
-                                                   played on the keys"): A while SEQ A plays its notes only (and the
+    {                                           /* who SUB follows (SUB on A lay under the
+                                                   keys' notes too): A while SEQ A plays its notes only (and the
                                                    keys REC writes into it), stopped the keys too; KEYS, ARP */
         SdVoice v;
         uint32_t ok = 1;
@@ -5799,7 +5798,7 @@ static void test_sub(void)
     sd_engine_note(&e1, 60, 0); run_ms(&e1, 2000); run(&e1, b, n / 4u, 256);
     tail = sub_bin(b, n / 4u, f60 / 2.0);
     CHECK(tail < on - 40.0, "SUB 2 s after its note: %.1f dBFS (on %.1f)", tail, on);
-    {                                           /* OCTAVE (2026-11-21, the user: "choose the octave, +/- 3"): three
+    {                                           /* OCTAVE (+/- 3): three
                                                    under, one over; past 4 kHz down till it is not */
         double d3, u1, u0, hi, hi0;
         p.sub_oct = -2;
@@ -5824,8 +5823,8 @@ static void test_sub(void)
            "chord's lowest, ROOT, B silent under A, gone with its note\n", on, tri3 - sin3);
 }
 
-/* REACTOR's stage count (2026-11-21, the user: "choose the number of steps on REACTOR; I often make monosynths locked
- * to one step and must copy the same step to all of them"): at one stage POS and the stage clock change nothing; at
+/* REACTOR's stage count (a sound locked to one stage without copying it to all six): at one stage POS and the
+ * stage clock change nothing; at
  * two POS's whole turn spans stages 1 and 2 (its top end is stage 2, not 6) */
 static void test_reactor_stages(void)
 {
@@ -5858,8 +5857,8 @@ static void test_reactor_stages(void)
     printf("reactor stages: one stage, POS and the clock change nothing; two, POS's top is stage 2; six as before\n");
 }
 
-/* The gain staging (2026-11-21, the user: "huge differences in level as some parameters shape the sound, heard in the
- * volume and as extreme ducking on the master", then "keep the rise in intensity"), on tools/sd_loud.h's phrase and
+/* The gain staging (no big jumps in level as knobs shape the sound, nor hard ducking on the master, the rise in
+ * intensity kept), on tools/sd_loud.h's phrase and
  * meter (tools/sd_gain.c: every knob on every patch). DISTROY's DRIVE adds a little, never a jump (+7 .. +15 dB before);
  * the Reactor's DRIVE past 1x and BP6's RES likewise; a patch from before moved onto the make-ups sounds as it did; the
  * factory patches as loud as each other (their loudest 400 ms at -11 LUFS; the percussive three, PLUCKS, STARDUST
@@ -6059,7 +6058,7 @@ static void test_radar(void)
         for (k = 8; k < 40u; k++) same &= vals[k] == vals[k - 5u];
         CHECK(same, "CHANGE 100: not locked, a loop of 5");
     }
-    /* locked, STOP and PLAY: from START the same loop from its 1 again (2026-11-22, the user: LOCK let go after STOP
+    /* locked, STOP and PLAY: from START the same loop from its 1 again (LOCK let go after STOP
        and PLAY; it came round from wherever it had stopped) */
     {
         int32_t v1[10], v2[10];
@@ -6133,7 +6132,7 @@ static void test_radar(void)
            "the pattern untouched\n", xmin, xmax);
 }
 
-/* RADAR 1 (2026-11-23, the user's "RADAR 1-4"): the bit as a source; its own DESTs on its 1s (AMOUNT +) or 0s (-):
+/* RADAR 1 (the first of RADAR 1-4): the bit as a source; its own DESTs on its 1s (AMOUNT +) or 0s (-):
    RESTART, NEXT, SEQ A/B and ARP playing only there, the looper's REPEAT */
 static void radar1_run(SdEngine *e1, const SdPatch *pt, const SdPattern *p, uint32_t arp)
 {

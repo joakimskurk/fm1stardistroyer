@@ -1,10 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DERELICT, an overture (2026-11-08, the user, once four patches had gone: a new demo, "2 minutes with the patches,
- * at most 3-4 overlapping tracks; a little noisy, a little cinematic, a little staccato, a little flowing, a little
- * beautiful, a little melancholic; use all the banks; the app's tools, not the typical classic FM things; nothing the
- * firmware could not do on an FM-1". Heard: "a beautiful sound, but only two parts. More an overture, its themes
- * closer together; the lead with much more reverb and delay, and lower"; then "one place a little disharmonic; it
- * can be shorter, less repetition": the breach's G7 under its Phrygian pedal went, and so did the repeats).
+/* DERELICT, an overture (2 minutes with the patches, at most four tracks at once; a little noisy, cinematic,
+ * staccato, flowing, beautiful and melancholic; all the banks; the app's tools, not classic FM; nothing the firmware
+ * could not do on an FM-1; its themes close together, the lead far back in reverb and delay, and low).
  *
  *   sd_derelict OUT.wav [STEMS_DIR]
  *
@@ -55,7 +52,7 @@ static const Chord *const HARM[7][4] = {
     {&EB, &BB, &CM, &AB},                       /* 3 theme III */
     {&CM, &AB, &FM, &G7},                       /* 4 I over II */
     {&FM, &DB, &AB, &FM},                       /* 5 theme IV: all in C Phrygian, the pedal's scale (a G7 here
-                                                   clashed with it, the user heard) */
+                                                   clashed with it) */
     {&AB, &BB, &CM, &CM}};                      /* 6 the coda (its second half: C minor held) */
 
 /* ---- the patterns (saved before: PRESETS on SEQ loads them; each loaded inside its section's last step) */
@@ -191,7 +188,7 @@ static void patterns(void)
     U01.s_size = u99(90); U01.s_decay = u99(84); U01.s_rlevel = u99(56); U01.s_rtone = u99(36);
     /* U02, U03: AURORA and BEACON, each with its SPACE MODE turned to FREE (PP kept) and TIME to 1000 ms, saved. Their
        1/4D is 1.07 s at 84 BPM, longer than the line: synced it plays at half, 1/8D (since 2026-11-10). DERELICT was
-       made with 1 s echoes there, and the user, hearing both, kept them */
+       made with 1 s echoes there, and keeps them */
     U02 = SD_DPATCH[SD_D_AURORA];
     U02.s_mode = SD_SP_PP; U02.s_time = 65535u;
     U03 = SD_DPATCH[SD_D_BEACON];

@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A song, played on one FM-1 by one person (2026-11-07, the user, after RANGE: "can we make it into a song; never
- * more than one patch at a time; no layering").
+/* A song, played on one FM-1 by one person (after RANGE: never more than one patch at a time, no layering).
  *
  *   sd_song OUT.wav
  *

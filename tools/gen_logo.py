@@ -4,8 +4,8 @@
 docs/readme/banner.png, the README's banner, docs/readme/slash.png, its "///" for the headings, and
 docs/readme/logo_line.png, the banner's line alone on nothing (the page's, web/: its stars move).
 
-The logo is "/// STAR DISTROYER": the letters set in Orbitron Black (assets/fonts, SIL OFL 1.1: the user's choice,
-2026-11-09, over a tracing of the first mockup, whose letters kept the picture's pixel errors), leaning 10 degrees
+The logo is "/// STAR DISTROYER": the letters set in Orbitron Black (assets/fonts, SIL OFL 1.1: chosen over a
+tracing of the first mockup, whose letters kept the picture's pixel errors), leaning 10 degrees
 (0.175 across a row, the mockup's slant), after three red slashes with the mockup's own proportions. Each size is
 drawn at 8 x 8 samples a pixel and boxed down, its cap height on whole pixels, so a letter is solid C_ICE and a slash
 solid C_RED, the screen's own colours, their slanted edges smoothed.

@@ -1,4 +1,4 @@
-# LAY1 (2026-11-22, the knobs' layers on ALGORITHM everywhere; the user: "make sure no function disappears"): every
+# LAY1 (2026-11-22, the knobs' layers on ALGORITHM everywhere; no function lost): every
 # page (SEQ (11) A, B, ORBIT, DRUM; HOME (8) MACROS, SETUP; FX (2) x4 (SPACE three layers since 2026-11-23); ENV (4) x4; LFO (5) x4; ARP (10) ARP, LOOPER (four layers since 2026-11-26: SLICE)),
 # every layer ALGORITHM (1) gives it (round, back to its first; NAV five since 2026-11-26), each of K1..K4 (2..5) a detent up and back, then
 # three down and up (a value shown coarser than a detent). SEQ A first saves P01 (SAVE (9) twice) for ORBIT's SEQ A

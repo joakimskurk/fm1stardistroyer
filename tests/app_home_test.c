@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
 /* The app on the host, then a look at what tests/scripts/home1.txt left: MACROS' switches on the keys as the screen
- * draws them (2026-11-21, the user: "what is on top of the screen on black, what is at the bottom on white";
- * 2026-11-27 the white keys ARP SEQ A SEQ B ORBIT, then SUB FREEZE LOOP RADAR): GLO + F3 ARP on, GLO + F#3 the FILTER
+ * draws them (the screen's top row on the black keys, its bottom row on the white: ARP SEQ A SEQ B ORBIT, then
+ * SUB FREEZE LOOP RADAR): GLO + F3 ARP on, GLO + F#3 the FILTER
  * off, GLO + D#4 SPACE off, GLO + C4 SUB on, GLO + D4 FREEZE on (SPACE off: kept), GLO + F4 RADAR on; G4 plays, and
  * F#5 and G5, RADAR's and the drums' keys before, switch nothing. Run by tests/run_tests.sh */
 #include <unistd.h>

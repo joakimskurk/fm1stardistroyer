@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* The demo's recording (2026-11-19, the user: SINGULARITY as a demo song on the FM-1). tools/sd_demo_rec.c writes it
+/* The demo's recording (SINGULARITY as a demo song on the FM-1). tools/sd_demo_rec.c writes it
  * into firmware/src/sd_demo.h (tools/make_demo.sh); the app plays it back from SETUP; tests/demo_test.c checks the
  * playback is the performance's render sample for sample. A performance (tools/sd_play.h: one FM-1 played by one
  * person) as what it does to the engine, render by render: a stream of events, each

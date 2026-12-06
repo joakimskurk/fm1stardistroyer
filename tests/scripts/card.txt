@@ -1,5 +1,5 @@
 # The Firmware Hub's card (docs/card.png, fmhub.json): the splash, its shooting star on the way (as the README's
-# screen_splash.png; the NAV page with the loop playing till 2026-11-25, the user: "the splash as the card").
+# screen_splash.png; the NAV page with the loop playing till 2026-11-25).
 # tools/make_card.sh turns the last shot into the 240x240 PNG.
 700 shot
 900 end

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* The hint over RADAR's picture (2026-12-04, the user on 0.5-beta: "OFF: EDIT TURNS IT ON" on the RADAR page
- * flickers): the picture's foot and the hint were sent one after the other every frame, so the hint's row showed the
+/* The hint over RADAR's picture ("OFF: EDIT TURNS IT ON" on the RADAR page flickered in 0.5-beta): the picture's
+ * foot and the hint were sent one after the other every frame, so the hint's row showed the
  * one, then the other. On the host with tests/scripts/flick1.txt (the RADAR page, RADAR off): while nothing changes
  * the hint's row holds still, and what it shows is the hint. Run by tests/run_tests.sh */
 #include <unistd.h>

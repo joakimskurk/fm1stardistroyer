@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* REC while it plays (2026-11-20, the user: "the notes often land a little behind where I expect"): a key, or a pad,
+/* REC while it plays (notes land where they were heard, not a little behind): a key, or a pad,
  * goes to the step nearest where the player heard it, the engine's place less how far it runs ahead of the speaker
  * (rec_ahead); one past the middle into the next step, written as that step begins (it sounds once).
  *   tests/scripts/rec1.txt  SEQ A: 16 keys round the steps twice; steps 4 and 15 keep what they had (their keys came

@@ -1,10 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* HELIOPAUSE, a cue (2026-11-11, the user: "write a new 1-2 min cinematic thing that uses everything that is in RANGE,
- * and use the looping tape and so on as texture where it fits"; RADAR "at least one place"; then, having heard the
- * first: "not extreme enough in the sound image at the climax; the acid bass is off key; the part from one minute a
- * little too intense; I want to hear more of the plate and the delay, and both FREEZE, an octave down and an octave
- * up; it can be shorter, and more ambient before it gets intense"): where the sun's wind gives way to the dark
- * between the stars.
+/* HELIOPAUSE, a cue (everything in RANGE, the looping tape as texture, RADAR at least once; more of the plate and
+ * the delay, FREEZE an octave down and an octave up, ambient before it gets intense, extreme at the climax): where
+ * the sun's wind gives way to the dark between the stars.
  *
  *   sd_heliopause OUT.wav [STEMS_DIR]
  *

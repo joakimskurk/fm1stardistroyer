@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* ARMADA: one take with the drums (2026-11-21, the user: "a demo much more worked out musically, using more of the
- * functions, incredibly melodic and big and massive and sci-fi epic; the drums in it too"; then: "it must run as a
- * demo on the FM-1 too"). The FM-1's second demo (SETUP's ALGORITHM), recorded as SINGULARITY is.
+/* ARMADA: one take with the drums (worked out musically, more of the functions, melodic, big, sci-fi epic). The
+ * FM-1's second demo (SETUP's ALGORITHM), recorded as SINGULARITY is.
  *
  *   sd_armada OUT.wav
  *

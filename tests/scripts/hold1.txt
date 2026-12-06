@@ -1,5 +1,5 @@
-# HOLD (2026-11-25, the user: "I hold a chord and change a note: the others stop where it stops"; "recording chords is
-# hard"). POLY (SEL 3 twice), SEQ A (11); TOOLS (ALGORITHM +4), REC POLY (K4 +1, from MONO), CLEAR (K3) and OCT+ (1): empty; TRACK (ALGORITHM -2),
+# HOLD (a chord held while one of its notes changes: the others go on, not stopping with it; chords easy to
+# record). POLY (SEL 3 twice), SEQ A (11); TOOLS (ALGORITHM +4), REC POLY (K4 +1, from MONO), CLEAR (K3) and OCT+ (1): empty; TRACK (ALGORITHM -2),
 # LENGTH 64 (K1); STEP (ALGORITHM -2). PLAY (12), REC (13). C4 E4 G4 (keys 7, 11, 14) held half a second, then G4 up and
 # A4 (16) down together, held, all up: a NOTE C E G, its TIEs, then a HOLD C E A. Four times C4 then E4 60 ms after it,
 # each at another place in the step: a chord C E each time (the chord window), never E alone. C E G, then G up: a HOLD

@@ -111,7 +111,7 @@ answers the hub's updater like every firmware there. Installing firmware is at y
   USB rescue by itself. The rescue's screen says why it is there: OCT- held, or two starts that ended within 30 s,
   each with how far it came and what ended it (WATCHDOG: it hung; RESTART: a crash, its PC under them; else the
   power: how the chip saw it, its cause in hex). An FM-1's own off and on can keep that count (one went from the
-  rescue to the chip's ROM mode that way, 2026-12-06), so switching off twice in the first 30 s may do it too.
+  rescue to the chip's ROM mode that way), so switching off twice in the first 30 s may do it too.
 - **It won't start at all:** hold **OCT-** while switching on: the USB rescue, no sound, only the updater. Install
   a working build (or another firmware from the hub) from there.
 - **The build refuses:** it checks for a 64-bit division, a call into the chip ROM, too much RAM, a register touched

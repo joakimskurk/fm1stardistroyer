@@ -1,15 +1,14 @@
 # Star Distroyer — Sound Plan
 
-**Status:** Plan v0.1, 2026-11-02. Companion to *FM1 Design & Feasibility v0.1*, sections 2–4, 13–15, and to *Star Distroyer — Sequencer Plan v0.2*.
-**Priority:** sound is the current focus. This plan covers VOICE, REACTOR and DISTROY: how each is built on Dinghy,
-in what order, and how we know it sounds right.
-**Platform:** Dinghy (decided 2026-11-02).
+**Status:** the plan the firmware was built from; where the two differ, the code is the final word. Its companion: the [Sequencer Plan](Star_Distroyer_FM1_Sequencer_Plan.md).
+**Platform:** Dinghy. This plan covers VOICE, REACTOR and DISTROY: how each is built on Dinghy, in what order, and how
+we know it sounds right.
 
 ---
 
 ## 0. What Dinghy changes in the feasibility spec
 
-The feasibility spec was written against the FM-1 in general (stock firmware map, fm1_open). Dinghy sets
+The feasibility spec (an earlier study of the FM-1, not in this repo) was written against the FM-1 in general (stock firmware map, fm1_open). Dinghy sets
 harder and more concrete limits. These override the spec where they disagree.
 
 | Spec assumed | Dinghy reality (docs/API.md, docs/RULES.md, app.ld) | Consequence |
@@ -49,7 +48,7 @@ dsp/*.c  (fixed point, no float, no 64-bit div)
   heard A/B against the last good version. Golden renders catch accidental changes.
 - **Laws are data:** warp, fold, resonance, drive and PHAT/SHARP curves are generated tables (`tools/gen_*.py`),
   so tuning a curve is editing a script and re-rendering.
-- **Sound decisions are written down** in `docs/DECISIONS.md` with the date and what was heard.
+- **Sound decisions are written down** in this plan, with what was heard.
 
 ---
 
@@ -88,7 +87,7 @@ to be (XIP cache), no loops whose length depends on a parameter.
 
 ### 3.0 The voice's design (decided 2026-11-03)
 
-The user's rule: when a choice is open, follow this design. What it settles:
+When a choice is open, this design decides it. What it settles:
 
 | What | Here |
 |---|---|
@@ -103,7 +102,7 @@ The user's rule: when a choice is open, follow this design. What it settles:
 | DT spreads the four oscillators' tuning | the four at −21/−7/+7/+21 cents at 99 |
 | No feedback operator | none: V1's feedback is gone |
 | Generators: ALL, ODD, RND, CLUST, CHRD (14 chords), CPY TO | the generator list of §3.7 |
-| Modes: one voice with all banks on the nav, POLY (bank A on four voices), a bank a voice | §3.6; DUO is the user's addition |
+| Modes: one voice with all banks on the nav, POLY (bank A on four voices), a bank a voice | §3.6; DUO added here |
 | Per bank: AM, FM, XM, WP, HM (harmonic shift of modulators), DT, PN (pan), FD, BF/LF (harmonic band/low filter) | modulation destinations for C1; BF/LF are the harmonic mask |
 
 Decided here as well:
@@ -195,7 +194,7 @@ between "digital and harsh" and "digital and good" on this hardware, and it is t
   | **POLY** | 4 × 4 | the one MONO weighs most (A in the middle) | none inside a voice: its bank at its note |
   | **POLY8** (candidate) | 8 × 2 | A, operators 1–2 | none: a 2-op pair; kept only if it sounds like more than a toy |
 
-  *The same sound in every mode* (2026-11-16, the user: a switch "had enormous changes in sound and volume"; until
+  *The same sound in every mode* (2026-11-16: a switch changed the sound and the level a great deal; until
   then DUO played A ↔ B by X and POLY bank A, always, at −6 dB): DUO and POLY follow MONO's mix at X / Y, its motion
   too (COURSE runs in every mode now, MOVE, the matrix). At a note a silent voice takes its banks (`sd_voice_banks`):
   the one, or two, MONO weighs most; a bank must weigh 5/4 of an earlier one to win, so in the middle POLY plays A and
@@ -206,7 +205,7 @@ between "digital and harsh" and "digital and good" on this hardware, and it is t
   (29 patches): POLY within 0..−2.7 dB (it was −3.5..−7.5), DUO's colour on the X/Y patches near MONO's (VOYAGE
   7.6 → 0.6 dB a band off); POLY's on VOYAGE, PULSAR, BEACON still apart (≈10 dB a band: one bank cannot play a
   four-bank blend or COURSE inside a note; each new note takes the bank COURSE is at). MONO: bit for bit as before.
-  *The voice's lowpass, its ceiling* (FILTER, `sd_fsat`; 2026-11-16, after the user heard crackle with every FX
+  *The voice's lowpass, its ceiling* (FILTER, `sd_fsat`; 2026-11-16, after a crackle with every FX
   off): a bank's sum must stay under 4 x full scale (x its gain it fits 32 bits). It was cut there; from 75 % RES with
   loud notes that cut flat tops (in 6 of 29 patches at 75 %, 24 at 90 %; no other place clips: no wrap anywhere,
   under UBSan, and the output limiter keeps under its shoulder). Now it is as it was to 3 x and rounds off toward
@@ -222,11 +221,11 @@ between "digital and harsh" and "digital and good" on this hardware, and it is t
   voice and switches once all are quiet. The sequencer's notes go through the same allocator. Built in V3; POLY8 is
   not built.
 - **COURSE** (every mode; EDIT on NAV: OFF, ON, LOOP): the nav travels its four cells, a time between each two. ON: from
-  each note, once round, held on the fourth (VOYAGE's from the gate). LOOP (the user: VOYAGE stepped as if sampled
+  each note, once round, held on the fourth (VOYAGE's from the gate). LOOP (VOYAGE stepped as if sampled
   and held, every note taking it back to A): round and round on its own, the fourth back to the first as long as
   the first leg, never from a note; the master's START takes it to the first cell, in time with the tracks. The
   byte that held ON holds LOOP (2): the patch's size, and every patch saved, as they were. `test_course`.
-  **ROUND** (2026-11-26, the user: "it does one round and stays still; no tempo on it?"): the same byte's bits 4..6,
+  **ROUND** (2026-11-26: it went one round and stood still, with no tempo): the same byte's bits 4..6,
   FREE (0, every patch before: cell_ms as they are) or ½, 1, 2, 4, 8 bars; a round (three legs, LOOP four) that long
   at the tempo (a MIDI clock's when it leads), the legs in cell_ms's proportions (`sd_course_ms`), a new tempo from
   the next leg. NAV's COURSE layer edits the points and their times on the FM-1. `test_course_round`.
@@ -243,7 +242,7 @@ Generators, the list of §3.0 first: ALL, ODD, RND, CLUST, CHRD (14 chords), CPY
 main loop when pressed and write harmonics, levels and roles, at no audio cost. The spec's EVEN, SPREAD, METAL and
 BELL come after them, if they are wanted. The harmonic mask is a per-operator weight from its harmonic number (tilt and
 odd/even emphasis), applied at control rate on operator levels — it shapes which building blocks contribute, never the
-audio after the bank (spec §2.6).
+audio after the bank.
 
 ### 3.8 Envelopes and LFOs
 
@@ -300,7 +299,7 @@ make a wide image of their own. Whether the dry path should stay stereo or also 
 
 - A soft saturator (table) inside each resonator's feedback path: high resonance rings and pings but cannot run away,
   and drive pushes the rings into saturation — the Reactor's own nonlinear layer before DISTROY.
-- Level law: clean → drive → saturation in the upper range (spec §3.8), one generated table.
+- Level law: clean → drive → saturation in the upper range, one generated table.
 - Gain compensation per model so switching BPF ↔ COMB does not jump in level.
 
 ---
@@ -316,8 +315,8 @@ make a wide image of their own. Whether the dry path should stay stereo or also 
 - BIAS, a DC offset before the distortion; per band a GAIN, a type, an ALT and a mode
 - feedback per band
 
-Here: the four bands and that order. Dynamics (PHAT↔SHARP, BODY) come in D2 and feedback in D3; M/S is deferred
-(spec §4.8). NONE is a type with no distortion. The crossover type is decided by measurement
+Here: the four bands and that order. Dynamics (PHAT↔SHARP, BODY) come in D2 and feedback in D3; M/S is deferred.
+NONE is a type with no distortion. The crossover type is decided by measurement
 below.
 
 ### 5.1 Crossover: complementary by construction
@@ -351,7 +350,7 @@ band ─► DYNAMICS: PHAT ↔ SHARP (SHAPE) and its threshold (BODY), a gain fr
 - The follower runs per sample (one-pole on |x|, cheap); the gain curves are read at control rate and ramped.
 - **V1 shapers and their ALT:** SOFT (asymmetric tanh table, ALT = hardness), HARD (clip, ALT = knee), FOLD (closed form
   as §3.4, ALT = spacing), CRUSH (mask bits, ALT = depth). One `switch` per band per sub-block.
-- **2x in the upper bands** (2026-11-19, the user: "cleaner DISTROY"; the spec's Tier 2 cut taken back where it
+- **2x in the upper bands** (2026-11-19, a cleaner DISTROY; the spec's Tier 2 cut taken back where it
   counts). LOW and LO-MID stay at the rate: their crossover bounds what they make. HI-MID and TOP go up through a
   19-tap half-band (Q15, symmetric: z[2i] the filter, z[2i+1] the middle tap), are shaped there and come down
   through it, 9 frames late; NONE, CRUSH and the dry are delayed to match, so the bands sum as before. CRUSH stays
@@ -366,11 +365,11 @@ band ─► DYNAMICS: PHAT ↔ SHARP (SHAPE) and its threshold (BODY), a gain fr
 ```
 
 FB is bounded below 1.0 in the table; a DC blocker and the soft clip sit inside the loop; a safety limiter after
-TAME stays inaudible until the system is already unstable (spec §4.7). Memory: 2 × 882 × 2 B ≈ 3.5 KB.
+TAME stays inaudible until the system is already unstable. Memory: 2 × 882 × 2 B ≈ 3.5 KB.
 
 FB below 1 does not hold the loop's gain below 1: a band's DRIVE and PHAT's lift of a quiet tail multiply it, and for
-a small signal the loop could pass unity and ring on by itself with no note (2026-11-25, the user: "overtones are
-sometimes left feeding in DIST, on other patches too, and my own with much distortion"; over USB, COLOSSUS: a tone on
+a small signal the loop could pass unity and ring on by itself with no note (2026-11-25: overtones were
+sometimes left feeding in DISTROY, on factory patches and heavily distorted ones; over USB, COLOSSUS: a tone on
 the right at -34 dBFS and growing, no voice). So the loop lets go when nothing plays: once no voice has sounded for
 `SD_DQ_HOLD` sub-blocks (0.74 s) its FB fades to 0 over `SD_DQ_FADE` (0.37 s), whatever the patch; the next note has
 it back at once (`test_distroy_letgo`: FDBK at the top on COLOSSUS rang at -7 dBFS a second on, now silent).
@@ -380,9 +379,9 @@ it back at once (`test_distroy_letgo`: FDBK at the top on COLOSSUS rang at -7 dB
 Bypass at zero, then a tilt toward a 2-pole lowpass with a little resonance at the top of the range. One SVF per
 channel.
 
-### 5.4.1 AFTER: where DISTROY stands (2026-11-27, the user)
+### 5.4.1 AFTER: where DISTROY stands
 
-"Sometimes I'd want DIST after SPACE": DISTROY's MIX layer, K4 **AFTER**, REACTOR (as always: before TIME and SPACE)
+DISTROY may also stand after SPACE: its MIX layer's K4 **AFTER**, REACTOR (as always: before TIME and SPACE)
 or SPACE (last: voice → REACTOR → TIME → SPACE → DISTROY → out, so the echoes, the reverb, the looper and FREEZE are
 destroyed too). In the patch, bit 1 of `d_xover` (`SD_DX_LAST`), 0 in every save before. The same work in either
 order, but the second core is busy with the plate's job from the block's end: handed over there (inside SPACE),
@@ -392,10 +391,10 @@ input (not proven). Last, DISTROY rests only after SPACE has (its tails are its 
 tick; SPACE no longer waits for it. HOME draws it last and the
 black key under its box takes it. Between TIME and SPACE it cannot stand: the delay and the plate are one loop.
 
-### 5.5 SPACE: a delay into a reverb (decided by the user)
+### 5.5 SPACE: a delay into a reverb
 
-The spec keeps a large-reverb SPACE optional: "if Space compromises any of [the core] … Space is removed". The user's
-decision: a delay inside the reverb, one block, called SPACE, last in the chain.
+The spec kept a large reverb optional, to be dropped if it compromised the core. Decided: a delay inside the reverb,
+one block, called SPACE, last in the chain.
 
 ```text
 DISTROY out (L/R) ──┬─► dry ─────────────────────────────────────────────┐
@@ -411,7 +410,7 @@ half rate, its four lines up to 2048 half-rate samples (92 ms): the room, now th
 The memory is in the pool: the app lends it to the engine. It rests when nothing comes in and its tails are under the
 floor. Both levels at 0: no SPACE.
 
-#### 5.5.1 The plate (decided by the user)
+#### 5.5.1 The plate
 
 A raw, long reverb, chosen by ear against the room. It takes the room's place and its four fields (SIZE, DECAY, TONE,
 R-LEVEL keep their meaning, so a saved patch loads as it was); the room plays where the second core cannot (§5.5.2).
@@ -469,7 +468,7 @@ in (the dry + the echoes, mono) ─► half-band ↓2 ─► lowpass ─► 4 di
   looper's part first (the half-bands in, the looper, the plate's way in) and marks it (`sp.lpq`), then the plate:
   the next interrupt waits only for that mark (`lp_join`) and hears the looper a block late, the plate two blocks
   late (`SD_PL_LAT`, 11.6 ms on the wet); the whole job is joined (`pl_join`) before the next is handed over. (Until
-  2026-11-25 SPACE waited for the whole job: on the user's FM-1 the job takes ~1.4 ms, and the first core waited
+  2026-11-25 SPACE waited for the whole job: on the device the job takes ~1.4 ms, and the first core waited
   9-19 % of every interrupt at a heavy load, 98-105 % with skipped blocks; now under 1 %, 85-93 %.) Run later or at
   once (a computer: the
   host, the page's player): the same sound bit for bit (`test_plate_jobs`). On the FM-1 the plate never runs on core
@@ -489,7 +488,7 @@ in (the dry + the echoes, mono) ─► half-band ↓2 ─► lowpass ─► 4 di
   too big blew the tank up for its whole T60: in `test_plate_jobs`, 86 words read wrong in 0.5 s left the tail
   +22..30 dB over the clean one's, for good; kept in range, -0.1 dB). A line's sample read wrong is off by 32 at most.
 
-#### 5.5.3 TIME: the delay on its own page, and a looper (S4, decided by the user)
+#### 5.5.3 TIME: the delay on its own page, and a looper (S4)
 
 The delay stays §5.5's (every subdivision, its 1 s, on core 0, bit for bit as before), on a page of its own, TIME,
 beside SPACE under FX. The looper is separate: it loops and pitches what SPACE hears, into the reverb as the synth
@@ -519,7 +518,7 @@ core 0:  dry ──────────────────────�
   recording and its last LENGTH goes round from its start, faded in over 12 ms, crossfaded where it comes round (the
   10 ms before its start fade in: they run on into it), at its SPEED (-12 .. +12 semitones, an eighth a detent: the
   pitch and the length together, a tape's, gliding), held; off, it fades out over 46 ms and records again. LENGTH
-  always synced, whatever TIME's MODE (2026-11-24, the user: a patch with TIME FREE turned a held 2 BAR into 868 ms;
+  always synced, whatever TIME's MODE (2026-11-24: a patch with TIME FREE turned a held 2 BAR into 868 ms;
   free ms is gone from it), 1/32 .. 1/2 and 1, 2 and 4 bars, halved until it fits its memory (red, and the hint says
   what plays). L-LEVEL is its level out; it goes into the reverb's way in as the synth goes (mono, the same share), so
   R-LEVEL is its send too. Its level is the one it was heard at, whatever patch comes (2026-11-24): the output's
@@ -530,13 +529,13 @@ core 0:  dry ──────────────────────�
   once it is let go, till SPACE rests) at the inverse. REVERSE (GLO + ALGORITHM, now on LOOPER) turns its head
   round: it plays the loop backwards, before it loops or while it does, round
   its start through the same crossfade (one curve either way). The player's, not saved (as FREEZE).
-- *The tempo and LENGTH while it loops* (2026-11-25, the user: "4 BAR, but the head plays a small part of the marked
-  area; the looper must be fixed once and for all"; over USB: 224 BPM, the head round 0.6 .. 0.8 of the loop and back
+- *The tempo and LENGTH while it loops* (2026-11-25: at 4 BAR the head played a small part of the marked
+  area; over USB: 224 BPM, the head round 0.6 .. 0.8 of the loop and back
   each bar): the clock led the grid at the tempo of the moment while the head went on at the pace it was taken at, so
   after a new TEMPO the grid was set back on its line at each bar, and the head with it. Now the tape follows the
   tempo: the head's way and the grid's are scaled by the 16th then over the 16th now (`pU0`, x 0.25 .. 4; past that
   it plays as it is, not led), its pitch with it, as a tape on a clock: **TAPE** (LOOPER's TOOLS, K4). **BEATS** (the
-  first, 2026-11-25, the user: "the loop's pitch changes with the BPM"): the grid follows the tempo the same way, the
+  first, 2026-11-25: the loop's pitch moved with the BPM): the grid follows the tempo the same way, the
   head keeps its own speed (its pitch), and at an octave each 16th of the loop the grid comes into (`pbi`, of its
   LENGTH's) takes the head to it over ~12 ms (as RADAR's REPEAT): slower, a little of each 16th's start twice;
   faster, each one's end cut; another SPEED plays free, as it would at any tempo (`test_looper_beats`). LENGTH's knob turned while it loops (its
@@ -555,28 +554,28 @@ core 0:  dry ──────────────────────�
   grid's next 16th of the loop (both heads on its beats then), REVERSE's turn for its next 64th (on them too).
   Between the octaves it runs free. The octaves are exact (the glide reaches x 1 and x 2: nothing drifts off the
   beat).
-- *The transport* (the user: "the loop stops when I stop playback, and starts again in sync"): STOP (PLAY, a MIDI
+- *The transport* (the loop stops with playback and starts again in sync): STOP (PLAY, a MIDI
   clock's) parks a playing loop: it fades out as LOOP off does, but stays held (its memory kept, nothing recorded),
   silent. START plays it again where it stood against the master's one: looped T after START, its grid at the new
   START is where it would be T before LOOP (−T round the loop, at x 0.5, 1 and 2; `sd_lp_sync`), so in sync with
   the sequencer as it was; looped while stopped, from its start on the one. Silent, it is there at once and fades
   in; playing, it crossfades there (~12 ms), or, in its place already, nudges. A loop carries alone with the tracks
   OFF (EDIT) or cleared (CLR), PLAY running on. `test_looper_transport`.
-- *The clock leads* (2026-11-23, the user: "it comes out of sync, out of time"; a MIDI clock's tempo read a little
+- *The clock leads* (2026-11-23: it came out of sync, out of time; a MIDI clock's tempo read a little
   off as LOOP took its LENGTH drifted it ~1 ms a bar): a LOOP taken synced has its LENGTH in 192nds of a 16th too,
   and from then on the master's clock (its 192nds a tick, the remainders kept) says where its grid should be; the
   grid slides there (16 a tick at most: 0.4 %, the head following it as it follows the grid), or, more than 64
   samples off (a new TEMPO), is set there at its next line (the loop's start, or a bar of a longer one) and the
   head crossfades. Within 2 samples nothing moves: at a steady tempo the loop is bit for bit as it was. START puts
   it where the master's 16ths since LOOP put it (the same after a new TEMPO). `test_looper_clock`.
-- *LOOPER off, its loop kept* (2026-11-23, the user: "the waveform is gone when I switch it off and on again later;
-  then it should be in sync too"; on again it recorded while it waited for its line and looped what it had then,
+- *LOOPER off, its loop kept* (2026-11-23: off and on again later, the loop was gone, and it
+  should be in sync too; on again it recorded while it waited for its line and looped what it had then,
   half old, half new, out of time): held, LOOP fades to silence but its head goes on round (nothing recorded), so on
   again it fades in where it is, the same loop. A LOOP taken from a still tape (LOOPER off) takes its last LENGTH at
   once, where its end would have come round to by now. SPACE never rests while the looper records or plays (resting,
   its tape stood still and a loop taken after it held two moments).
-- *The lock on the grid* (the user: "it can go to the nearest line, with some weighting toward what makes most sense
-  musically"): synced, while the tracks play, LOOP locks on a line (`sd_lp_snap`). The lines are the loop's LENGTH
+- *The lock on the grid* (the nearest line, weighted toward what makes most sense
+  musically): synced, while the tracks play, LOOP locks on a line (`sd_lp_snap`). The lines are the loop's LENGTH
   under a bar, else the bars, from the master's one (the grid's clock time); with a shorter LENGTH the half bars and
   the bars among them too. The press means the nearest, weighted: a line passed counts 2/3 of one ahead (a press
   comes a little late, and one ahead holds the loop back), a bar line half and a half bar 3/4 of an ordinary one, so
@@ -671,7 +670,7 @@ listening rounds are in the git history.
 - *R4, the Reactor fills instead of replacing* (it sounded like a ring modulator): MIX keeps the dry whole to its
   middle and adds the wet (`SD_RMIX`, the loudness held); the lows under `r_low` skip it; HARM snaps each filter to the
   nearest harmonic of the note (its level x 0.59). A POLY voice is −6 dB.
-- *Bit:* a shift's floor held a loop at −1 for ever (round toward zero in every loop, CLAUDE.md); MIX's product
+- *Bit:* a shift's floor held a loop at −1 for ever (every loop now rounds toward zero, `sd_tz` in sd_engine.h); MIX's product
   overflowed 32 bits (now 64; the tests run under the sanitizers since); the Reactor rests when silent.
   The one exception (2026-11-26): the plate FROZEN, at x 1 exactly, rounds its tank's stores and allpasses to the
   nearest (`sd_sp_store_f`, `sd_pq_f`); toward zero it lost a bit a store, and a frozen tail died (−37 dBFS gone in
@@ -699,18 +698,17 @@ listening rounds are in the git history.
 - *The reverb:* the plate (§5.5.1) on the second core as jobs (§5.5.2), the default again since 2026-11-19 with the
   core supplies at M-VAVE's (§6.8); the 4-line room on core 0 with SETUP's CORES 1, and the fallback there. FREEZE
   (the player's) and SHIMMER the plate's.
-- *The reverb's low cut* (2026-11-17, the user, having heard the headroom work: "the reverb MUST have a low cut,
-  rounding off from about 200 Hz"): a 2-pole highpass at 200 Hz (`SD_RLC_F`, sd_hp2) at the reverb's half rate, on
+- *The reverb's low cut* (2026-11-17, after the headroom work): a 2-pole highpass at 200 Hz (`SD_RLC_F`, sd_hp2) at the reverb's half rate, on
   the plate's output in its job (second core: no cost on the first) and on the room's input. On the plate's input it
   made a SIZE sweep's small step stand out (9.7 x its surroundings against 6.9: the tank held no lows to hide it), so
   it went to the output: the tank as it was, the same sound. The tails of NEBULA, AURORA, HALO: -5 .. -10 dB under
-  150 Hz, the mids within 0.8 dB. Fixed for now; a knob (GLO on SPACE) if the user wants one.
+  150 Hz, the mids within 0.8 dB. Fixed for now; a knob (GLO on SPACE) if one is wanted.
 - *TIME* (§5.5.3): the delay on its own page, the looper on the second core (with the room on one core), its memory
   the delay line's second half and 24 KB (5.11 s; the SMK-37's build 23 KB, 5.07 s) while L-LEVEL is above 0. The
   change clears 1024 a tick (~80 ms): at once it took the worst interrupt from 52 % to 79 %.
-- *Kept as the user heard them:* the demos made before the divisions were exact (DERELICT, CINEMATIC, the second cue)
+- *Kept as first heard:* the demos made before the divisions were exact (DERELICT, CINEMATIC, the second cue)
   have SPACE on FREE at 1000 ms, as they were saved.
-- *The looper, 2026-11-17 (the user's wishes):* armed by the player (`lp_arm`, EDIT) it records at any L-LEVEL, 0
+- *The looper, 2026-11-17:* armed by the player (`lp_arm`, EDIT) it records at any L-LEVEL, 0
   too, so a loop taken silent fades in (it had recorded silence at 0: the job fed it nothing); the engine keeps the
   old rule too (a level arms it) for the demos, which play as they did, bit for bit. **FILTER** (GLO's K1): one knob,
   a two-pole Butterworth lowpass to the left (82 Hz shut .. 6.6 kHz), highpass to the right (20 Hz .. 2.6 kHz), none
@@ -721,8 +719,8 @@ listening rounds are in the git history.
   armed at 0 it records, silent until faded in; the FILTER -29 / -32 dB on a 440 Hz loop; R-SEND +18 dB of tail,
   D-SEND +4 dB. The picture: a tape past its head, what it records as it comes (each column the loudest of its
   samples from the memory, a frame's new ones at a time, in the pool), the grid it locks to, the LENGTH framed on it.
-- *The room beside the frozen plate* (2026-11-23, the user: "the reverb that takes over when I freeze is not as
-  intense", then "the freeze should go into the reverb that takes over"; first asked 2026-11-17): it takes what is
+- *The room beside the frozen plate* (2026-11-23: the room that takes over at a FREEZE was less
+  intense, and the frozen tail did not go into it): it takes what is
   played over the held tail and the frozen tail itself, as heard (its PITCH too), as the synth goes in: one room for
   both (~+1 dB on the held tail; the plate's output read where the out reads it, `zl`/`zr`). It rings as long as the
   plate: its line gain from the plate's T60 (its long end too) over the room's own mean line at SIZE, x 4/3 .. 0.8 by
@@ -737,7 +735,7 @@ listening rounds are in the git history.
 - *The matrix:* `e->base` is the patch, `e->patch` the base with the modulation written on each tick (`sd_mod_tick`),
   `sd_mod_restore` putting back only what it wrote (no slot and the macros at 0: the patch, sample for sample). One
   copy of the patch only when the main loop hands one over (`-fno-builtin` copies a byte at a time).
-- *A slot's OFFSET* (2026-11-19, the user: a destination's extremes not both over and under its value): the source
+- *A slot's OFFSET* (2026-11-19: a destination's extremes not both over and under its value): the source
   v (-1..1) as (v + o) / (1 + |o|), o -1..1 (`mod_off`, -100..100 %, MOD's K4): +1 from the set value up only, -1
   down only, the reach on that side kept; 0 as before, bit for bit. `mod_off` is SdPatch's last field, so a save from
   before is each patch less it: the app reads one so (`test_mod`; checked in fm1-live with an old slot).
@@ -748,8 +746,8 @@ listening rounds are in the git history.
   (`SD_MD_ORDER`) name each by the page its knob is on and the knob's name there (REACTOR POS, TIME D-LEVEL), the
   pages in the chain's order and on each its knobs' (K1..K4, then GLO's): the delay under TIME with the looper's
   SPEED, not under SPACE; the first 24 (OFF .. ENV 3) where they were, so a DEST turn played before lands there.
-- *Twelve slots, every knob* (2026-11-25, the user: "everything a modular synth nerd would modulate: every point
-  patchable"; "room for more mod banks? 12 is enough"): `SD_MODS` 12, SdPatch 500 B; the app moves an older save's
+- *Twelve slots, every knob* (2026-11-25: every point
+  patchable; 12 slots enough): `SD_MODS` 12, SdPatch 500 B; the app moves an older save's
   bytes to their places, slots 9..12 and their OFFSETs 0 (the 2 KB the saved patches and the knobs' copy need: the
   pool's, from the main stack's bottom). 46 new destinations, 102 in the list with the drums out: the patch's own
   fields where the engine reads them each tick after the matrix (REACTOR's LOW; DISTROY's bands' LEVEL, PAN, ALT,
@@ -764,15 +762,15 @@ listening rounds are in the git history.
 - *The macros:* MUTATE (XM WP FD DT, gentle: past it the saw edges alias), MOVE (the nav and POS stepping on the beat,
   glided ~10 ms; since 2026-11-23 the cutoff and XM ride the nav too), BREAK (DISTROY weighted toward the top band,
   never its feedback: on a patch without one it opened a 1 ms howl; since 2026-11-23 FOLD and WARP as well). HOME's
-  K4 the synth's own CUTOFF; its MORE layer (2026-11-23, the user: "MACRO 4's place is odd ... the macros often do
-  little"): BODY, AIR and DROWN each its own amount (they were MACRO 4's kinds, one at a time: a patch saved before
+  K4 the synth's own CUTOFF; its MORE layer (2026-11-23: MACRO 4's place was odd, the macros often did
+  little): BODY, AIR and DROWN each its own amount (they were MACRO 4's kinds, one at a time: a patch saved before
   has its amount moved to its kind's knob), and DARK, the player's (2026-11-19, then K4's FILTER): every cutoff down
   together, the FILTER ~70 semitones from where it is set, TAME in, both TONEs and the Reactor's FREQ an octave down.
   ORBIT's fourth macro lane moves the CUTOFF. Measured over the bank (a macro at full against the patch, 1.5 dB of
   change as "weak"): MOVE weak on 18 patches before, 1 after; BODY 8 to 0; AIR 15 to 0; BREAK 3 to 0.
 - *The output:* a limiter 64 frames ahead to −1.4 dBFS, then a shoulder (linear to 0.85, a cubic to full scale).
-- *The CPU:* no divide a sample (`sd_tz`); one loop variant per model and per crossover; the user chose a lighter
-  DISTROY (its middle banks under the squash, unfolded) over -O2, to keep room (-O2 also broke USB-MIDI on the device).
+- *The CPU:* no divide a sample (`sd_tz`); one loop variant per model and per crossover; a lighter DISTROY chosen
+  (its middle banks under the squash, unfolded) over -O2, to keep room (-O2 also broke USB-MIDI on the device).
 
 ### 6.6 The sound, as decided by ear after C1
 
@@ -786,8 +784,8 @@ listening rounds are in the git history.
   classic FM). 29 patches, GROWL first, DISTROY (P03) the boot patch; the code names them by `SD_P_*`.
 - *STRINGS* is the cello found by ear (V4, `tools/cello_v4.txt`; `tests/run_sd.sh` checks the patch renders as the
   file does).
-- *The levels* (2026-11-21, the user: "huge differences in level as some parameters shape the sound, heard as extreme
-  ducking on the master", then "keep the rise in intensity"). `tools/sd_gain.c` measures every knob that shapes the
+- *The levels* (2026-11-21: some knobs that shape the sound moved the level a great deal, heard as heavy
+  ducking on the master; the rise in intensity kept). `tools/sd_gain.c` measures every knob that shapes the
   sound on every patch (`tools/sd_loud.h`: K-weighted loudness before the output limiter, and both limiters' work).
   Found: DISTROY's DRIVE +7 .. +15 dB over its range (up to +22), the Reactor's DRIVE +10, BP6's RES +16, the factory
   patches spread over 30 dB, and DISTROY's safety limiter (0.75 s back) ducking the whole of it by up to 26 dB.
@@ -798,15 +796,14 @@ listening rounds are in the git history.
   down (they held the safety limiter 10 dB down). A patch from before (`lv` 0) is moved onto the make-ups as it loads,
   sounding as it did (`sd_patch_levels`; every factory patch within 0.3 dB but for its TRIM). `test_gain_staging`
   holds it.
-- *SUB* (2026-11-21, the user: "a sub osc that can follow A, B or the root, always an octave under"; "a little more
-  fill at the bottom"): one oscillator an octave under the lowest note held on its side (A: while SEQ A plays its
+- *SUB* (2026-11-21, a little more fill at the bottom): one oscillator an octave under the lowest note held on its
+  side (A: while SEQ A plays its
   notes only, and the keys REC writes into it, stopped the keys and the ARP too, so a patch played on the keys sounds
   as made; B: SEQ B; KEYS: the keys, and the track REC writes them into; ARP: its notes; ROOT: the key's root at or
-  under the lowest of the keys, SEQ A and the ARP. Till 2026-11-25 A followed the keys over a playing SEQ A, and the
-  user found it under everything they played: `sd_sub_hears`), at that voice's own envelope, glide and PITCH; clean after the
-  FX, mono, before the limiter; SHAPE a sine to a triangle; OCTAVE -3..+3 from the note (-1 by default; the user,
-  later that day: "choose the octave, +/- 3"; in the patch's spare byte, so every save loads as before), a fundamental
-  past 4 kHz an octave down till it is not; LEVEL. Table-free; its sub-block's frames made at the tick,
+  under the lowest of the keys, SEQ A and the ARP. Till 2026-11-25 A followed the keys over a playing SEQ A, and it sat
+  under everything played on them: `sd_sub_hears`), at that voice's own envelope, glide and PITCH; clean after the
+  FX, mono, before the limiter; SHAPE a sine to a triangle; OCTAVE -3..+3 from the note (-1 by default; in the patch's
+  spare byte, so every save loads as before), a fundamental past 4 kHz an octave down till it is not; LEVEL. Table-free; its sub-block's frames made at the tick,
   outside the hot section and only while it sounds (the RAM code is full), the render adding them: too little to
   measure. A page of ENV's (NAV FILTER ENV SUB), ALGORITHM what it follows. `test_sub`.
 - *The stereo* (§3.6): a patch may lean, never hard left or right: the banks round the nav mix's middle, the far side
@@ -833,7 +830,7 @@ ends, so a performance ends with it off.
 
 The app's CPU (the worst audio interrupt of a second), in fm1-live's realistic mode (`FM1_STRICT=1`: each
 instruction its measured cycles, the flash cache, 32 KB shared by both cores, ~300 cycles a miss;
-`tools/emu_strict.sh`). It matched the user's FM-1, where fm1-emu's instruction count (`tools/emu_cpu.sh`) had read
+`tools/emu_strict.sh`). It matched the device, where fm1-emu's instruction count (`tools/emu_cpu.sh`) had read
 half: 44 % there, 90 to 100 % on the device.
 
 | Scenario | From the flash | The hot code in RAM | And the second core's half |
@@ -852,17 +849,17 @@ interrupt while a note sounds takes most, a rest about 30 %. Where it goes on th
 SPACE ~8 %, DISTROY's left ~8 %, the control tick and its parts ~10 %, REACTOR ~6 %, the voices ~4 %. The second
 core idles ~71 % of its time. RAM 97,148 B of 98,304 (the SMK-37's 97,740), the RAM code 29,280 B of 32,512, the
 image 179 KB of 582, the pool 334 KB of 344. The loader is byte for byte Dinghy's.
-- *The half on again (2026-11-19, `SD_C1_HALVES 1`):* at M-VAVE's supplies (6.8) the user's FM-1 played an hour of
+- *The half on again (2026-11-19, `SD_C1_HALVES 1`):* at M-VAVE's supplies (6.8) the device played an hour of
   SEQ A and B, ARP, the looper and the drums in POLY with it: 62.8 % mean, 64.7 % at worst, the second core on
   throughout (21 million jobs, no misread, no fault, no restart); SINGULARITY's worst 68 % (the freeze, over 100 % on
   one core's half). In fm1-live, a misreading second core (`--flaky-core1`) is retired and the FM-1 plays on with one.
-- *The half off (2026-11-17, `SD_C1_HALVES 0` in stardistroyer.c):* on the user's FM-1 the second core faulted
+- *The half off (2026-11-17, `SD_C1_HALVES 0` in stardistroyer.c):* on the device the second core faulted
   inside it, 12 s up (its stack limit and a bus write, in `sd_bank_run`), and the FM-1 crashed to one core; the day
   before, with the plate alone on that core, it ran clean. fm1-live never faults there unless its core 2 misreads
   RAM (`--flaky-core1`): a job each sub-block reads far more shared RAM than the plate's each 5.8 ms. The second core
   has the plate and the looper again; the first renders every bank: the gate 75.9 %, the looper with its FILTER and
   sends 78.6 % (with the half 55.5 and 59.5). The crash screen now shows the whole record (platform.c).
-- *One core, the default (2026-11-18):* the plate alone on the second core crashed the user's FM-1 too, always at the
+- *One core, the default (2026-11-18):* the plate alone on the second core crashed the device too, always at the
   first key after a quiet spell (SPACE rests, no job; the key wakes it and the plate's first job runs): the second
   core's bus-invalid read in `sd_plate_blk`, the first core taken with it, always at one place in `sd_distroy_ch`.
   Found with a diagnosis over USB (`tools/fm1_diag.c`, the app's `sd_diag_service`: read only) and the crash screen.
@@ -875,14 +872,14 @@ image 179 KB of 582, the pool 334 KB of 344. The loader is byte for byte Dinghy'
 - *Found: the core supplies (2026-11-18).* With the debug unit's write limits as watches and each core's whole record
   at a fault (no watch tripped; the record showed the first core's own interrupt stack written over where
   DISTROY's frames were, its band counter back as 1783, the engine's pointer as an audio value), a sentinel of
-  patterned RAM (untouched: no stray address), the user found that M-VAVE's own firmware raises the core supplies
+  patterned RAM (untouched: no stray address), it turned out that M-VAVE's own firmware raises the core supplies
   at its start (VDC14 1.60 V, SYSVDD 1.38 V; fc79, charlesvestal/fm1-x0x#21) where the boot loader leaves 1.40 and
   1.26 V, and that on an FM-1 whose second core misread, VDC14 raised made it clean (fm1-x0x#10). Dinghy never set
-  them. Raised before the second core starts (`fm1_supply_stock`, hal/fm1_sys.h): the user's FM-1 ran two cores
+  them. Raised before the second core starts (`fm1_supply_stock`, hal/fm1_sys.h): the device ran two cores
   18 minutes, 176,627 plate jobs, none refused, no fault, the heaviest playing at 97.3 %; before, every run crashed
   in 32 to 86 s. Two cores the default again (2026-11-19), the gate 76.7 %; SETUP's CORES (GLO + K2) one from the
   next start, the supplies then left. The watches and the records stay (they cost nothing).
-- *Headroom (2026-11-17, the user: "never clipping anywhere, even with everything on"):* a census of every ceiling
+- *Headroom (2026-11-17: no clipping anywhere, even with everything on):* a census of every ceiling
   (built with SD_CENSUS: tests/sd_test.c's `test_headroom`, 29 patches, as made and everything at full, MONO and POLY)
   found hard cuts in the patches as made: SPACE's return at 2 x full scale (a long tail building up: NEBULA, CHORDS,
   AURORA, DRIVE, ten patches), DISTROY's sum (STRINGS, its limiter a tick late), the Reactor's AP1 line (FLANGE), the
@@ -917,7 +914,7 @@ image 179 KB of 582, the pool 334 KB of 344. The loader is byte for byte Dinghy'
   (ping-pong, the plate's mono queue); its six-tap half-bands written out gained 0.3 points for 1 KB of RAM code,
   not kept.
 
-**HW, the checklist (the user has an FM-1 since 2026-11-16; the install is always the user's).** The package:
+**HW, the checklist (on an FM-1 since 2026-11-16).** The package:
 `build/stardistroyer.fwsc` (`./build.sh`, every check ok; identity FM-1_96200, a dev build; a release X.Y is
 FM-1_962XY: 0.1-beta FM-1_96201, 0.3-beta FM-1_96203), installed with `python3 tools/fm1_install.py
 build/stardistroyer.fwsc` (needs `pip3 install mido python-rtmidi`; it asks before it writes). The way back: the FM-1
@@ -926,7 +923,7 @@ Firmware Hub, or OCT- held at power-on for the USB rescue.
    the flash part: 0x856014 (the first units) or 0xB36014 (the UC25HQ80, units sold since autumn 2026); both must
    save and update (`firmware/hal/fm1_flash_map.h`).
 1. *It starts:* the splash, then DISTROY on the NAV page; no crash screen; the second core runs (no *2ND CORE OFF*).
-2. *Fit it* (2026-11-16, the user's FM-1: 90 to 100 %, over with everything on; the emulator's realistic mode reads the
+2. *Fit it* (2026-11-16, the device: 90 to 100 %, over with everything on; the emulator's realistic mode reads the
    same, §6.8): PLAY, DISTROY in the loop: the CPU readout's worst against the emulator's (the gate's 44.0 % on
    average, 52–54 % its worst interrupt; the emulator counts instructions, the chip cycles: the gap is what this step
    measures). Then the other patches with PRESETS, POLY with a chord, and the looper armed.
@@ -960,7 +957,7 @@ lays it out, `ui.js` draws its controls and pictures), the keys along the bottom
   `sd_seq.h`'s functions, so the window edits as SEQ's keys do. The looper's and FREEZE's settings are the player's
   there too, and the window draws what plays: the transport, RADAR's register, the looper's loop and head
   (`web_play`, `web_tur`, `web_lp`).
-- *Decided:* the window over the FM-1's pages (the user's choice): all of it at once, in the project's own look,
+- *Decided:* the window over the FM-1's pages: all of it at once, in the project's own look,
   the panel behind its button. What moves is the patch's bytes (the library; the JSON, its bytes and its fields by
   name; the C, the non-zero fields as designated initialisers); A is the patch as loaded; ● REC keeps the firmware's
   16-bit frames before the browser resamples them. The packed fields (RADAR's, s_mode's, lfo_mode's, fx_off's bits)
@@ -970,8 +967,8 @@ lays it out, `ui.js` draws its controls and pictures), the keys along the bottom
   back and its recording.
 
 **W1, built 2026-11-23: a page of the site that connects to the FM-1 and works as a big screen with an overview of
-everything, a spaceship's console in the page's design and its player's.** The user picked the layout "sound first"
-from a sheet of two: the chain across the middle, NAV left, the macros and RADAR right, the players and the matrix
+everything, a spaceship's console in the page's design and its player's.** The layout, "sound first", was
+picked from a sheet of two: the chain across the middle, NAV left, the macros and RADAR right, the players and the matrix
 under them. Built as `web/console/` (frame.js reads, console.js draws, the player under it) on
 `firmware/src/sd_console.h` (the frame, ~150 bytes: every frame the moving parts, then one of six slow parts in turn:
 the sound's settings, MOD, SEQ A, SEQ B, ORBIT, ARP and the banks). Gates met: the sound the same sample for sample

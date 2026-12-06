@@ -1,4 +1,4 @@
-# NAV (2026-11-26, the user: "so intuitive it cannot be misunderstood"; what is not available greyed, why said). CORE
+# NAV (hard to misread: what is not available greyed, why said). CORE
 # (PRESETS (6) +7, EDIT (6) loads); ENV (4): NAV, its X/Y layer first. ALGORITHM (1) +1: BANK; SELECT (0) +1: A2, at 0;
 # K2 (3) HARM turned: grey, A2 AT 0 said, the harmonic still set; K3 (4) LEVEL up: no longer grey. SELECT -1: A1;
 # ROUTING (K1, 2) -1: SCCC, A1 into A2, now heard. ALGORITHM -1: X/Y; ROUND (K4, 5) +2: 1 BAR, grey (COURSE off);

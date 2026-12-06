@@ -77,8 +77,8 @@ static int button_page(const char *b)
                                   page == PG_SUB ? PG_NAV : env_last;   /* (SUB ENV's fourth, FILTER before ENV, since
                                                    2026-11-21) */
     if (!strcmp(b, "LFO")) return page == PG_LFO1 ? PG_LFO2 : page == PG_LFO2 ? PG_RADAR : page == PG_RADAR ? PG_MOD :
-                                  page == PG_MOD ? PG_LFO1 : lfo_last;   /* (RADAR its own tab again since the user found it
-                                                   gone as MOD's ninth, 2026-11-19) */
+                                  page == PG_MOD ? PG_LFO1 : lfo_last;   /* (RADAR its own tab again, not MOD's ninth,
+                                                   since 2026-11-19) */
     if (!strcmp(b, "SEQ")) return page == PG_SEQA ? PG_SEQB : page == PG_SEQB ? PG_ORB : page == PG_ORB ? PG_DRUM :
                                   page == PG_DRUM ? PG_SEQA : seq_last;
     if (!strcmp(b, "ARP")) return page == PG_ARP ? PG_LOOP : page == PG_LOOP ? PG_ARP : arp_last;

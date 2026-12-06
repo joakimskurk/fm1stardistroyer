@@ -2,7 +2,7 @@
  * Copyright (C) 2026 joakimskurk */
 /* The app on the host (tests/host.c through stardistroyer.c), then a look at what the script left: SAVE and PRESETS
  * while the sequencer plays (tests/scripts/sv1.txt, sv2.txt: PLAY, SEQ A, SAVE twice: P01; PRESETS +1, EDIT: P02).
- * 2026-11-19, the user: saving and loading patterns take time; seamless at the next one. SAVE no longer stops it, the
+ * Saving and loading patterns are seamless, at the next one: SAVE no longer stops it, the
  * flash written once PLAY stops (an erase stalls the sound); P02 comes in at the one. sv1 ends playing: P01 saved, not
  * yet in the flash, P02 taken; sv2 stops first: P01 in the flash. Run by tests/run_tests.sh */
 #include <unistd.h>

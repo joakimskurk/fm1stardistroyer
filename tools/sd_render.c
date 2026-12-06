@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The sound engine (firmware/src/sd_engine.h) on this computer, without the platform (Sound Plan v0.1 §1).
+/* The sound engine (firmware/src/sd_engine.h) on this computer, without the platform (Sound Plan §1).
  *
  *   sd_render render OUT.wav [SECONDS] [BPM] [PATCH]   the 16-step loop -> a stereo 16-bit WAV, as the FM-1 renders
  *                                              it (256-frame interrupts, Dinghy's clip at +-32767). A PATCH is its
@@ -16,8 +16,8 @@
  *   sd_render pattern OUT.wav PATCH [NOTES]    the sequencer at 110 BPM, ~35 s: a 32-step line in segments (A x2, B
  *                                              reversed, C ping-pong, D shuffled), ratchets, PROB, SLIDE and TIE;
  *                                              NOTES (0..100, 0 off): RADAR on, its NOTES at that AMOUNT
- *   sd_render evolve OUT.wav PATCH [SECONDS]   the synth's essence (the user: "something that evolves … I want to
- *                                              hear the sonic spectrum"): a slow line in long tied notes at 76 BPM,
+ *   sd_render evolve OUT.wav PATCH [SECONDS]   the synth's essence (a sound that evolves, its whole spectrum
+ *                                              heard): a slow line in long tied notes at 76 BPM,
  *                                              quarters, while the four macros step through the patch's range: a
  *                                              random walk, a new place for each on its own bar count (1, 2, 3, 4
  *                                              bars), glided ~80 ms ("all modulation must add something rhythmic")

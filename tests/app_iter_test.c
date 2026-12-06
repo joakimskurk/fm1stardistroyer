@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
-/* What the user asked for on 2026-11-23, after playing the FM-1, each checked where it is made (the app on the host,
+/* Five fixes found by playing the FM-1, each checked where it is made (the app on the host,
  * after tests/run_host.sh's default script, so the engine is the app's):
  *   TIME and LENGTH synced turn from what plays: down always shorter, up always longer, never past the line
  *   SEQ A and B as MOD sources: to FRZ PITCH and to PITCH at 100 % the track's note from its root, exactly

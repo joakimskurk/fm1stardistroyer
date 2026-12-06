@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
 /* The app on the host (tests/host.c through stardistroyer.c), then a look at what the script left: the track that is
- * not the master writes its RND line in the master's key (tests/scripts/k2.txt: A's root B, minor; B's RND). 2026-11-19,
- * the user: B did not follow A's root and key (its RND took its own, never set). Run by tests/run_tests.sh */
+ * not the master writes its RND line in the master's key (tests/scripts/k2.txt: A's root B, minor; B's RND). B's RND
+ * once took its own root and key, never set. Run by tests/run_tests.sh */
 #include <unistd.h>
 #include "stardistroyer.c"
 __attribute__((destructor)) static void key_check(void)

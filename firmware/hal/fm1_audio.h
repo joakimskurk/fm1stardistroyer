@@ -10,8 +10,8 @@
  *                 if (p & FM1_AUDIO_HALF) { fill fm1_audio_free_half();
  *                                           fm1_audio_ack_half(); }
  *   fm1_audio_unmute()    the output let out: PC6, which init leaves low. A cold codec still settles for a while
- *                         after it powers up, and let out at once it popped loudly at every power-on (2026-11-21,
- *                         the user's FM-1): the app calls this once the zeros have run ~1 s (platform.c)
+ *                         after it powers up, and let out at once it popped loudly at every power-on (on a real
+ *                         FM-1): the app calls this once the zeros have run ~1 s (platform.c)
  *   fm1_audio_stop()      PC6 low, DMA off (crash screen, UBOOT): no looping buzz, no click
  */
 #pragma once

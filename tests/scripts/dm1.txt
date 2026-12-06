@@ -1,4 +1,4 @@
-# DM1 (2026-11-19, the user: SINGULARITY as a demo on the FM-1): HOME (8): SETUP (twice till 2026-11-21: NAV between);
+# DM1 (SINGULARITY as a demo on the FM-1): HOME (8): SETUP (twice till 2026-11-21: NAV between);
 # ALGORITHM (1) +3: TOOLS (2026-11-22; +2 till MIDI came between, 2026-11-28; ALGORITHM's own detents before), K1 (2) a detent: DEMO 1 SINGULARITY? (shot
 # 2100); OCT+ (1): it plays (shots 6000, 30000: the time, the bar, what the player does). Ends playing:
 # tests/app_demo_test.c checks.
