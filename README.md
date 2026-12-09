@@ -582,22 +582,27 @@ DISTROY is the one it starts on: everything at once.
 The sixteen below each have four banks of their own and move inside the note: COURSE and the envelopes carry them
 from bank to bank, the Reactor sweeps, and the hands play them (the wheel, aftertouch and velocity each have a job).
 They snap at the attack, have grit in the mids, and none steps on the beat by itself: MOVE and RADAR give steps
-when you want them.
+when you want them. SIGNAL, NEON, STARDUST, CIRCUIT and TICKER have RADAR on, so their timbre steps in a pattern
+while the sequencer plays.
 - **GRAVITY:** the growl bass. A wobble on the tempo says "yow"; the wheel speeds it up, aftertouch turns it to metal.
-- **CHROME:** a rubbery bass: each note goes from a metal ping to a sine in 350 ms, bending down into it.
+- **CHROME:** a rubbery bass: each note goes from a metal ping to a sine in 350 ms, bending down into it; held, it
+  slowly glints back toward the ping.
 - **ABYSS:** wide and dark: a held note rises, grits and hollows over five seconds.
-- **NEON:** the retro bass: soft notes two saws, hard ones a square.
-- **CORE:** the sub that can growl: aftertouch warms it, the wheel folds it.
-- **NOVA:** the chord lead, pumping on the quarters.
-- **SOLAR:** the soaring lead: each note blooms from glass to saws to a buzz; aftertouch bends it up.
-- **LASER:** the pulse lead: each note chirps, its width drifting.
-- **SIGNAL:** the sci-fi lead: FM through four vowels, "wow-yeah" in each note.
-- **MASS:** the fullest pad: combs on the octave and the fifth, SUB under, the plate at its largest.
+- **NEON:** the retro bass: soft notes two saws, hard ones a square; in a sequence each 16th gets its own pluck.
+- **CORE:** the sub that can growl: aftertouch warms it, the wheel folds it; held, it breathes toward its octave.
+- **NOVA:** the bright chord lead, pumping on the quarters.
+- **SOLAR:** the soaring, open lead: each note blooms from glass to saws to a buzz; aftertouch bends it up.
+- **LASER:** the bright pulse lead: each note chirps, its width drifting.
+- **SIGNAL:** the sci-fi lead: FM through four vowels, "wow-yeah" in each note; held, the vowels keep drifting, and
+  in a sequence they step on the eighths.
+- **MASS:** the fullest pad: saws shining over combs on the octave and the fifth, SUB under, the plate at its
+  largest.
 - **OVERTONE:** the overtones sing, stepping on the harmonics by themselves, free of the beat.
 - **HORIZON:** the warm retro pad, swelling in its filter.
 - **CHOIR:** a choir opening from OO to AH as each chord swells.
-- **STARDUST:** the wide pluck for arpeggios, with a sparkle at the attack.
-- **CIRCUIT:** a sci-fi blip: metal to sine in 200 ms.
+- **STARDUST:** the wide pluck for arpeggios, with a sparkle at the attack; in an arpeggio each 16th leans toward
+  glass or away.
+- **CIRCUIT:** a sci-fi blip: metal to sine in 200 ms; in a sequence each blip gets its own snap.
 - **PLUCKS:** each note rings out a chord in four combs; aftertouch moves the chord.
 
 The film's five, made the same way:
@@ -608,7 +613,7 @@ The film's five, made the same way:
 - **DRONE:** one dark note for minutes: it goes round its four banks on its own, half a minute a turn, combs on the
   octave and the fifth drifting under a metal undertone; the wheel opens it, aftertouch gives it edge.
 - **TICKER:** the clock under a scene: a short, dry tick for 16ths, the echoes in dotted eighths; velocity brightens
-  it, the wheel lets the echoes build.
+  it, the wheel lets the echoes build; in a sequence each tick gets its own wood or metal.
 - **WARP:** the jump: each note falls from two octaves up into itself with a jet's sweep and a phaser; short notes zap,
   long ones land.
 - **SKURK**: made by hand on an FM-1 and read off it over USB. An FM stack over three plain banks, the
@@ -621,8 +626,9 @@ they were made with.
 
 Two patches start from a plain FM sound and carry the Star Distroyer edge: the body stays as it was, only the top
 band is destroyed, and something steps on the beat.
-- **GROWL:** its top is destroyed in time with its fold.
-- **AURORA:** a glass pad, its top folded to a sheen that takes a new depth each bar.
+- **GROWL:** its top is destroyed in time with its fold; a short room gives it shoulders.
+- **AURORA:** a glass pad, a little warped, its top folded to a sheen that takes a new depth each bar and breathes
+  slowly.
 
 The patches live in [`firmware/src/sd_patches.h`](firmware/src/sd_patches.h).
 
