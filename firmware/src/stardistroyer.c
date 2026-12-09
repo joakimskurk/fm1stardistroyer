@@ -1214,6 +1214,7 @@ static void song_migrate(void)
     usong.used = m ? (1u << m) - 1u : 0u;
 }
 #define NPATCHES (SD_PATCHES + UPATCHES)
+#define LOOP_PLAYS (eng.sp.loop && eng.sp.lact)   /* the looper plays its loop (a save waits for it to stop) */
 static uint32_t save_mode, save_to, save_pending, save_at, saved_at, save_kind;   /* SAVE: picking (1 patch, 2
                                                    pattern, 3 song, 4 beat), where, what waits to be written (bits 1,
                                                    2, 4 and 8: the patches', the patterns', the songs', the beats'),
@@ -3614,7 +3615,8 @@ static void draw_save(void)                     /* in the picture's place (the f
     if (!save_mode) {
         *put_place(put(s, "SAVED TO "), kind, save_to) = 0;
         cv_text(10, 44, &FONT_S, s, C_RED);
-        if (save_pending) cv_text(10, 66, &FONT_S, eng.seq_run ? "IN THE FLASH AT STOP" : "INTO THE FLASH ...", C_ICE_D);
+        if (save_pending) cv_text(10, 66, &FONT_S, eng.seq_run ? "IN THE FLASH AT STOP" : LOOP_PLAYS ? "IN THE FLASH AT LOOP OFF" :
+                                  "INTO THE FLASH ...", C_ICE_D);
         return;
     }
     cv_text(10, 22, &FONT_S, TITLE[kind < 5u ? kind : 0u], C_RED);
@@ -9177,8 +9179,9 @@ static void app_main(void)
 
         if (save_pending && eng.seq_run) save_at = fm1_ms;   /* (the wait counts from STOP) */
         if (save_pending && (eng.seq_run || demo_st)) save_at = fm1_ms;   /* (the demo: after it) */
-        if (save_pending && !eng.seq_run && !demo_st && (out_quiet() || fm1_ms - save_at > 3000u)) {   /* stopped, quiet (or 3 s
-                                                   on): write */
+        if (save_pending && !eng.seq_run && !demo_st && (out_quiet() || (fm1_ms - save_at > 3000u && !LOOP_PLAYS))) {
+                                                /* stopped, quiet (or 3 s on, unless the loop plays: an erase would
+                                                   break it; LOOPER off or PANIC lets the save in): write */
             int bad = 0;                        /* (the device reads each save back: one that did not take says so;
                                                    the last whole copy stays, store_io.h) */
             if (save_pending & 2u) {
