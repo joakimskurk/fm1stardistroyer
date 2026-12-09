@@ -1,7 +1,7 @@
 # CMP1 (2026-11-27, the workshop's): COMPARE, INIT, CHOP, PANIC. The boot shows MACROS: K1 (2) MUTATE +5: changed,
 # the lamp. GLO (7) held + SAVE (9): COMPARE, the saved one heard. K1 -1: COMPARE off, yours again. GLO + SAVE, then
 # OCT+ (1): the saved one kept, the lamp out. PRESETS (6) -1: NEW, INIT; EDIT (6) loads it. ARP (10) twice: LOOPER;
-# ALGORITHM (1) +1: SLICE; K3 (4) +4: CHOP 4/16 (RADAR to START, RADAR on). PLAY (12), then GLO held + PLAY: PANIC,
+# ALGORITHM (1) +1: SLICE; K3 (4) +4: CHOP 4/16 (RADAR to START; RADAR stays off, CHOP grey). PLAY (12), then GLO held + PLAY: PANIC,
 # stopped. Checked by tests/app_cmp_test.c.
 1700 enc 2 5
 1900 btndown 7

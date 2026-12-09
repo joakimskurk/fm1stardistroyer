@@ -4486,15 +4486,16 @@ static void test_names(void)
 static void test_switches(void)
 {
     static int32_t a[2u * 2048u], b[2u * 2048u];
-    static const uint8_t BITS[4] = {SD_FX_REACTOR, SD_FX_DISTROY, SD_FX_SPACE, SD_FX_FILTER};
+    static const uint8_t BITS[5] = {SD_FX_REACTOR, SD_FX_DISTROY, SD_FX_SPACE, SD_FX_FILTER, SD_FX_SUB};
     SdPatch p, q;
     SdPattern pa, pb;
     uint8_t nt[8];
     uint32_t i, k, n;
-    for (k = 0; k < 4u; k++) {
+    for (k = 0; k < 5u; k++) {
         for (i = 0; i < SD_PATCHES; i++) {      /* a stock patch with that engine in */
             const SdPatch *s = &SD_PATCH[i];
-            if ((k == 0u && s->r_mix) || (k == 1u && s->d_mix) || (k == 2u && (s->s_dlevel || s->s_rlevel)) || (k == 3u && s->f_type)) break;
+            if ((k == 0u && s->r_mix) || (k == 1u && s->d_mix) || (k == 2u && (s->s_dlevel || s->s_rlevel)) || (k == 3u && s->f_type) ||
+                (k == 4u && s->sub_lvl)) break;
         }
         if (i == SD_PATCHES) { p = T_GLASS; p.f_type = SD_FT_LP12; p.f_cut = 30000; p.e3_s = 127; }   /* (no stock filter) */
         else p = SD_PATCH[i];
@@ -4504,6 +4505,7 @@ static void test_switches(void)
         if (k == 1u) q.d_mix = 0;
         if (k == 2u) q.s_dlevel = q.s_rlevel = 0;
         if (k == 3u) q.f_type = SD_FT_OFF;
+        if (k == 4u) q.sub_lvl = 0;             /* (SUB off keeping its level: the app's patches have one ready) */
         render_patch(&p, a, 2048u);
         render_patch(&q, b, 2048u);
         CHECK(!memcmp(a, b, sizeof a), "EDIT OFF (engine %u, patch %u) is not the engine at level 0", k, i);
@@ -4587,7 +4589,7 @@ static void test_switches(void)
         sd_engine_note(&e1, 74, 0); run_ms(&e1, 2);
         CHECK(e1.voice[0].note != 74u || !e1.voice[0].gate, "MONO REC: the key's note stuck");
     }
-    printf("switches: EDIT OFF = level 0 (REACTOR DISTROY SPACE FILTER), track OFF, B in MONO, XPOSE at the one; "
+    printf("switches: EDIT OFF = level 0 (REACTOR DISTROY SPACE FILTER SUB), track OFF, B in MONO, XPOSE at the one; "
            "the voices' owners and quotas\n");
 }
 
