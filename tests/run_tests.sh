@@ -83,6 +83,10 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "HOLD on the keys: GLO + SEL, a key let go goes on, off lets it go" "$OUT/app_khold_test" "$OUT/app_khold_test" tests/scripts/khold1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_midi_test" tests/app_midi_test.c
 run "SETUP's MIDI: CH IN, CH OUT, CLK OUT and CLK IN" "$OUT/app_midi_test" "$OUT/app_midi_test" tests/scripts/midi2.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_resync_test" tests/app_resync_test.c
+run "SETUP's RESYNC: 2 BAR at first, MORE's K1, kept; the demo with OFF" "$OUT/app_resync_test" "$OUT/app_resync_test" tests/scripts/rs1.txt
+$CC -DDINGHY_HOST -DRS_OLD -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_resync_old_test" tests/app_resync_test.c
+run "SETUP's RESYNC: a settings record from before it loads whole, 2 BAR" "$OUT/app_resync_old_test" "$OUT/app_resync_old_test" tests/scripts/rs2.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_save500_test" tests/app_save500_test.c
 run "a save from before the LOW CUTs loads, both LOW CUTs 0" "$OUT/app_save500_test" "$OUT/app_save500_test" tests/scripts/c1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_frz_test" tests/app_frz_test.c

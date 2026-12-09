@@ -956,6 +956,15 @@ typedef struct {                                /* a sequencer track: its patter
                                                    that, step 1 (in the padding after in: no offset moved) */
 } SdSeqT;
 
+/* RESYNC (SETUP): the tracks back to their step 1 (PARTS: the pattern's beginning, part A) at a length set once for
+ * all. OFF: each loops its own LENGTH, in step again only when a LENGTH changes (resync). MASTER: the other track at
+ * each of the master's ones. 1, 2, 4, 8 BAR: both at every line of that many bars (4 beats) from START, counted on
+ * the master's steps as the grid is (a dotted DIV, whose steps miss the line: its first step after it); the master
+ * there is at its one (ORBIT counts it as a loop). The other track at a step's start then goes on from step 1 with
+ * its notes as a loop's end leaves them (a TIE, SLIDE or HOLD into step 1 holds on); in a step's middle its notes
+ * end and step 1 starts at the master's one (sd_seq_restart) */
+enum { SD_RS_OFF, SD_RS_MASTER, SD_RS_BAR1, SD_RS_BAR2, SD_RS_BAR4, SD_RS_BAR8, SD_RSS };
+
 typedef struct {
     /* main loop -> audio: one writer each side */
     SdNoteEv q[SD_QLEN];
@@ -1062,6 +1071,9 @@ typedef struct {
     volatile uint8_t xkey;                      /* the transposes IN KEY: in degrees of SEQ A's scale from its key (B
                                                    keeps to A's key and root), a chord tone by tone; 0: in
                                                    semitones (CHROM) */
+    volatile uint8_t rs_mode;                   /* RESYNC (SETUP's, SD_RS_*): when the tracks go back to their step 1
+                                                   (the main loop sets it; 0, OFF, as a fresh engine has it. In the
+                                                   padding after xkey: no offset moved) */
     uint32_t seq_len_q8;                        /* a 16th, samples x 256: the clock time's unit (below) */
     /* MIDI clock: the main loop counts the pulses (24 a quarter) in clk_in and a START in clk_start. Everything
        on the tempo (the tracks, ARP, RADAR, the synced LFOs, MOVE) moves by the clock time, clk_adv a sub-block:
@@ -3331,15 +3343,35 @@ static void sd_seq_restart(SdEngine *e, SdSeqT *t)   /* at the master's one: fro
     t->seq_step_q8 = e->seq_len_q8;
     t->seq_pos_q8 = t->seq_step_q8 + e->a_rem;
 }
+/* RESYNC's bars on the master: 1 when its step starting now (its index from START: seq_count + 1) is the first at or
+ * after a line of them. In DEN-ths of a 16th the step starts at index x NUM, the lines every 16 x bars x DEN; a DIV
+ * that is not dotted has a step on every line (once a step, two 32-bit remainders: no overflow at any count) */
+SD_HOT static uint32_t sd_rs_line(const SdEngine *e, const SdSeqT *t)
+{
+    uint32_t d = t->pat.div < SD_SDIVS ? t->pat.div : 2u, num = SD_SDIV_NUM[d];
+    uint32_t span = (16u << (e->rs_mode - SD_RS_BAR1)) * SD_SDIV_DEN[d];
+    return (t->seq_count + 1u) % span * num % span < num;
+}
 
 SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k)   /* track k (0 A, 1 B), once a
                                                    sub-block: start, stop, steps, gates */
 {
-    uint32_t sq = t->pat_seq, lead = k == e->lead, back = 0;
+    uint32_t sq = t->pat_seq, lead = k == e->lead, back = 0, rs = 0;   /* (rs: RESYNC sends it to step 1 at this
+                                                   step: the master on a bar's line, the other at the master's one) */
     if (t->mute || (k && e->mode_on == SD_MODE_MONO)) t->in = 0;   /* (B needs DUO or POLY) */
     else if (lead) t->in = 1;                   /* the master: at once */
     else if (!t->in && (!e->a_wait || e->a_one)) { t->in = 1; back = e->a_one; }   /* the other: at the master's one,
                                                    from its step 1, when switched on while the master plays */
+    if (!lead && t->seq_on && !back && (e->rs_mode == SD_RS_MASTER ? e->a_one : e->a_one == 2u)) {   /* RESYNC: the
+                                                   other at the master's one (MASTER: each; bars: on a line, 2) */
+        t->resync = 0;                          /* (in step: a LENGTH's resync done with it) */
+        if (t->seq_pos_q8 + e->clk_adv >= t->seq_step_q8) {   /* a step of its own starts now (or would within this
+                                                   sub-block): step 1 is it, on the master's time; its notes as a
+                                                   loop's end leaves them */
+            t->seq_pos_q8 = t->seq_step_q8 + e->a_rem;
+            rs = 1;
+        } else back = 1;                        /* in a step's middle: its notes off, step 1 now */
+    }
     if (!lead && t->resync && t->seq_on) {      /* LENGTH changed (its own or the master's): at the master's next
                                                    one, once the master is back on its grid, from step 1 */
         if (!e->a_wait) t->resync = 0;          /* (the master plays no steps: nothing to be in step with) */
@@ -3414,12 +3446,17 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
         t->seq_pos_q8 -= t->seq_step_q8;
         if (t->sq_pos == 0xFFu) { t->sq_pos = 0; t->sq_steps = 1; one = 0; }
         else if (t->sq_pos == 0xFEu) { t->sq_pos = 0; t->sq_steps = 1; one = 1; }   /* (in at the master's one: step 1) */
-        else one = sd_seq_advance(t);
+        else {
+            one = sd_seq_advance(t);
+            if (lead && e->rs_mode >= SD_RS_BAR1) rs = sd_rs_line(e, t);   /* RESYNC's bars: a line here */
+            if (rs && !one) { sd_seq_start(t); t->sq_pos = 0; t->sq_steps = 1; one = 1; }   /* (step 1 instead of the
+                                                   next: the notes held into it go on as at a loop's end) */
+        }
         if (lead && t->resync && t->seq_count != 0xFFFFFFFFu) {   /* a new LENGTH on the master: its step 1 again
                                                    where that LENGTH's grid from START has one (this step's number:
-                                                   seq_count + 1) */
+                                                   seq_count + 1); with RESYNC's bars, at their next line */
             uint32_t n = t->pat.len ? t->pat.len : 1u;
-            if ((t->seq_count + 1u) % n == 0u) {
+            if (e->rs_mode >= SD_RS_BAR1 ? rs : (t->seq_count + 1u) % n == 0u) {
                 t->resync = 0;
                 if (!one) { sd_seq_start(t); t->sq_pos = 0; t->sq_steps = 1; one = 1; }
             }
@@ -3448,7 +3485,8 @@ SD_HOT static void sd_seq_track(SdEngine *e, SdSeqT *t, uint32_t run, uint32_t k
             t->sq_pos = 0;
             t->sq_steps = 1;
         }
-        if (one && lead) { e->a_one = 1; e->a_rem = t->seq_pos_q8; }   /* the master's one: what waits comes in */
+        if (one && lead) { e->a_one = (uint8_t)(1u + rs); e->a_rem = t->seq_pos_q8; }   /* the master's one: what
+                                                   waits comes in (2: on RESYNC's line) */
         if (!t->sq_n[t->sq_cur]) {              /* every step skipped: silence */
             if (t->seq_note_on) sd_seq_off(e, t);
             t->seq_step_q8 = e->seq_len_q8;

@@ -11,7 +11,7 @@ const NAMES = ['stepSize', 'note', 'vel', 'gate', 'type', 'ratchet', 'prob', 'ch
   'segCount', 'segSplit', 'segRep', 'segOrder', 'segSkip', 'scale', 'patSize', 'oOn', 'oLen', 'oEnd', 'oGlide', 'oDst',
   'oXa', 'oXb', 'oLane', 'oMac', 'orbSize', 'oPat', 'oLoops', 'orbSteps', 'orbLoopsMax'];
 export const LS = { BPM: 0, MODE: 1, ARP: 2, AMODE: 3, ADIV: 4, AOCT: 5, AGATE: 6, AHOLD: 7, ON_A: 8, ON_B: 9, MASTER: 10, CHROM: 11,
-  LOOP: 12, REV: 13, LLEN: 14, LLVL: 15, LSPEED: 16, LGLIDE: 17, FREEZE: 18 };   // (web_lab.h: LAB_LS_*)
+  LOOP: 12, REV: 13, LLEN: 14, LLVL: 15, LSPEED: 16, LGLIDE: 17, FREEZE: 18, RESYNC: 19 };   // (web_lab.h: LAB_LS_*)
 export const OP = { LEN: 1, CUT: 2, EVEN: 3, SEGLEN: 4, RND: 5, CLEAR: 6 };
 const T = { NOTE: 0, SLIDE: 1, TIE: 2, REST: 3, SKIP: 4 };
 const SEGS = 'ABCDEF';
@@ -58,6 +58,7 @@ export function buildSeq(Q) {
     stepper(null, 'TEMPO', { src: sset(LS.BPM, 'TEMPO', 40, 240, (v) => `${v} BPM`), title: 'TEMPO: 40 .. 240 BPM (drag, scroll)' }),
     seg(null, 'VOICES', { src: sset(LS.MODE, 'VOICES', 0, 2), names: E(21) }),
     seg(null, 'THE ONE FROM', { src: sset(LS.MASTER, 'MASTER', 0, 1), names: ['SEQ A', 'SEQ B'] }),
+    pick(null, 'RESYNC', { src: sset(LS.RESYNC, 'RESYNC', 0, 5), names: ['OFF', 'MASTER', '1 BAR', '2 BAR', '4 BAR', '8 BAR'] }),
     seg(null, 'TRANSPOSE', { src: sset(LS.CHROM, 'TRANSPOSE', 0, 1), names: ['IN KEY', 'CHROM'] }),
     h('span', 'vsep'), Q.lbl('ARP'),
     toggle(null, 'ON', { src: sset(LS.ARP, 'ARP', 0, 1), title: 'ARP on (it needs a voice the tracks leave free)' }),

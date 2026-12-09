@@ -5,6 +5,12 @@
  * chord window). Run by tests/run_tests.sh */
 #include <unistd.h>
 #include "stardistroyer.c"
+__attribute__((constructor)) static void hold_resync_off(void)   /* RESYNC OFF, as if saved: the 64 steps REC writes
+                                                   are four bars, and 2 BAR (the default) would send REC back to step 1
+                                                   halfway */
+{
+    set.resync = 1u + SD_RS_OFF;
+}
 static uint32_t notes_set(const SdStep *s)      /* its notes as bits from C4 (60) */
 {
     uint8_t ns[4];

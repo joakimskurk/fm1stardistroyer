@@ -5005,6 +5005,177 @@ static void test_len_resync(void)
     printf("LENGTH while it plays: B back on the master's one, the master back on its grid from START\n");
 }
 
+/* RESYNC (SETUP): the tracks back to step 1 at a set length.
+ * MASTER: A 4 steps, B 3: B on its step 1 at each of A's ones (OFF: not always). 1 BAR: A 12, B 5: both on step 1 at
+ * every 16th step from START, A's own one between; ORBIT counts both kinds of one. 2 BAR, A on 1/16D: its first step
+ * after each line (steps 22, 43, 64). Notes: B on 1/8 under A's 3-step MASTER cut in its steps' middles, with TIEs,
+ * SLIDEs, a HOLD chord and RATCHETs: never a voice of B's sounding a note B does not hold, none after STOP. Tracks
+ * already in step (A 16 steps, B 8, a TIE into step 1, a HOLD, SWING): the sound the same, sample for sample, under
+ * every RESYNC. ARP's notes and RADAR's steps on the same sub-blocks with 1 BAR as with OFF (A 12 steps) */
+static SdPattern rs_pat(uint32_t len, uint32_t note, uint32_t div)
+{
+    SdPattern p;
+    uint32_t i;
+    sd_pattern_default(&p);
+    for (i = 0; i < SD_PSTEPS; i++) { p.step[i].type = SD_ST_NOTE; p.step[i].note = (uint8_t)note; p.step[i].gate = 50; }
+    p.len = (uint8_t)len; p.div = (uint8_t)div; p.seg_count = 1;
+    return p;
+}
+static void rs_go(SdEngine *e, const SdPattern *pa, const SdPattern *pb, uint32_t mode, uint32_t rs, const SdPatch *pt)
+{
+    sd_engine_init(e); sd_engine_patch(e, pt ? pt : &T_GLASS);
+    e->mode = (uint8_t)mode; e->rs_mode = (uint8_t)rs;
+    run_ms(e, 5);
+    sd_engine_pattern_to(e, 0, pa); sd_engine_pattern_to(e, 1, pb);
+    e->seqb = 1; e->bpm = 120; e->seq_run = 1;
+}
+static uint32_t rs_stray(const SdEngine *e)    /* a voice of B's sounding a note B does not hold now */
+{
+    uint32_t i, j, bad = 0;
+    const SdSeqT *t = &e->t[1];
+    for (i = 0; i < e->nvoices; i++) {
+        const SdVoice *v = &e->voice[i];
+        if (!v->gate || v->src != SD_SRC_B) continue;
+        for (j = 0; j < t->seq_nn && j < 4u && t->seq_note[j] != v->note; j++) {}
+        if (!t->seq_note_on || j == t->seq_nn) bad++;
+    }
+    return bad;
+}
+static void test_resync(void)
+{
+    static SdEngine er, eq;
+    static int32_t o[2u * SD_SUB], q[2u * SD_SUB];
+    SdPattern pa, pb;
+    uint32_t f, m, was, ones, b_off, off_apart, lines, a_ok, orb4, dot[3], nd, stray, b_cut, b_on1, gated, diff, r;
+    /* MASTER: B at each of A's ones (and OFF, for contrast) */
+    for (m = 0; m < 2u; m++) {
+        pa = rs_pat(4, 72, 2); pb = rs_pat(3, 36, 2);
+        rs_go(&er, &pa, &pb, SD_MODE_DUO, m ? SD_RS_MASTER : SD_RS_OFF, 0);
+        was = 0xFFFFFFFFu; ones = b_off = 0;
+        for (f = 0; f < 4u * SD_FS; f += SD_SUB) {
+            memset(o, 0, sizeof o);
+            sd_engine_render(&er, o, SD_SUB);
+            if (er.t[0].seq_count == was) continue;
+            was = er.t[0].seq_count;
+            if (!was || er.t[0].seq_shown) continue;
+            ones++;
+            b_off += er.t[1].seq_shown != 0u;
+        }
+        if (m) CHECK(ones >= 7u && !b_off, "RESYNC MASTER: B off its step 1 at %u of A's %u ones", b_off, ones);
+        else off_apart = b_off;
+    }
+    CHECK(off_apart > 0u, "RESYNC OFF: B on its step 1 at every one of A's (a free loop of 3 under 4?)");
+    /* 1 BAR: both at every 16th step, A's own one between; ORBIT at each */
+    {
+        SdOrbit ob;
+        pa = rs_pat(12, 72, 2); pb = rs_pat(5, 36, 2);
+        rs_go(&er, &pa, &pb, SD_MODE_DUO, SD_RS_BAR1, 0);
+        memset(&ob, 0, sizeof ob);
+        ob.on = 1; ob.len = 16;
+        sd_engine_orbit(&er, &ob);
+        was = 0xFFFFFFFFu; lines = a_ok = 0; orb4 = 0xFFu;
+        for (f = 0; f < 17u * SD_FS / 2u; f += SD_SUB) {
+            uint32_t c;
+            memset(o, 0, sizeof o);
+            sd_engine_render(&er, o, SD_SUB);
+            if (er.t[0].seq_count == was) continue;
+            was = c = er.t[0].seq_count;
+            if (c % 16u == 0u) { lines++; a_ok += er.t[0].seq_shown == 0u && er.t[1].seq_shown == 0u; }
+            else a_ok += er.t[0].seq_shown == c % 16u % 12u && er.t[1].seq_shown == c % 16u % 5u;
+            if (c == 32u) orb4 = er.orb_shown;
+        }
+        CHECK(lines >= 4u && a_ok == was + 1u, "RESYNC 1 BAR: A or B off their steps (%u of %u right, %u lines)", a_ok,
+              was + 1u, lines);
+        CHECK(orb4 == 4u, "RESYNC 1 BAR: ORBIT on its step %u at the second line (want 4: A's ones at 12 16 28 32)", orb4);
+    }
+    /* 2 BAR on a dotted DIV: the first step after each line */
+    pa = rs_pat(64, 72, 8); pb = rs_pat(64, 36, 8);
+    rs_go(&er, &pa, &pb, SD_MODE_DUO, SD_RS_BAR2, 0);
+    was = 0xFFFFFFFFu; nd = 0;
+    for (f = 0; f < 14u * SD_FS && nd < 3u; f += SD_SUB) {
+        memset(o, 0, sizeof o);
+        sd_engine_render(&er, o, SD_SUB);
+        if (er.t[0].seq_count == was) continue;
+        was = er.t[0].seq_count;
+        if (was && !er.t[0].seq_shown) dot[nd++] = was;
+    }
+    CHECK(nd == 3u && dot[0] == 22u && dot[1] == 43u && dot[2] == 64u,
+          "RESYNC 2 BAR on 1/16D: A's step 1 at steps %u %u %u (want 22 43 64)", nd > 0u ? dot[0] : 0u,
+          nd > 1u ? dot[1] : 0u, nd > 2u ? dot[2] : 0u);
+    /* the notes: B (1/8, TIEs, a SLIDE, a HOLD chord, RATCHETs) cut by A's ones in its steps' middles */
+    pa = rs_pat(3, 72, 2); pb = rs_pat(6, 40, 4);
+    pb.step[1].type = SD_ST_TIE;
+    pb.step[2].type = SD_ST_SLIDE; pb.step[2].note = 43; pb.step[2].gate = 100;
+    pb.step[3].chord[0] = 3; pb.step[3].chord[1] = 7; pb.step[3].gate = 100;
+    pb.step[4].chord[0] = 3; pb.step[4].chord[1] = 8; pb.step[4].prob |= SD_HOLD; pb.step[4].gate = 100;
+    pb.step[5].ratchet = 3; pb.step[5].gate = 100;
+    pb.step[0].gate = 100;
+    rs_go(&er, &pa, &pb, SD_MODE_POLY, SD_RS_MASTER, 0);
+    was = 0xFFFFFFFFu; stray = b_cut = b_on1 = 0;
+    for (f = 0; f < 6u * SD_FS; f += SD_SUB) {
+        uint32_t bpos = er.t[1].seq_pos_q8, bstep = er.t[1].seq_step_q8;
+        memset(o, 0, sizeof o);
+        sd_engine_render(&er, o, SD_SUB);
+        stray += rs_stray(&er);
+        if (er.t[0].seq_count == was) continue;
+        was = er.t[0].seq_count;
+        if (!was || er.t[0].seq_shown) continue;
+        b_on1 += er.t[1].seq_shown == 0u;
+        b_cut += bpos + 2u * (SD_SUB << 8) < bstep;   /* (B was in a step's middle) */
+    }
+    er.seq_run = 0;
+    run_ms(&er, 30);
+    for (gated = 0, r = 0; r < er.nvoices; r++) gated += er.voice[r].gate;
+    CHECK(!stray && !gated && b_cut >= 5u && b_on1 >= 15u,
+          "RESYNC's cuts: %u sub-blocks with a note of B's not held, %u voices on after STOP (B cut %u times, on its "
+          "step 1 at %u of A's ones)", stray, gated, b_cut, b_on1);
+    /* in step already: the same sound under every RESYNC */
+    pa = rs_pat(16, 69, 2); pb = rs_pat(8, 45, 2);
+    pa.swing = pb.swing = 62;
+    pa.step[0].type = SD_ST_TIE; pa.step[15].gate = 100;
+    pa.step[5].chord[0] = 4; pa.step[5].gate = 100; pa.step[6].chord[0] = 3; pa.step[6].prob |= SD_HOLD;
+    pb.step[0].type = SD_ST_TIE; pb.step[7].gate = 100;
+    pb.step[2].type = SD_ST_SLIDE; pb.step[2].note = 47; pb.step[3].ratchet = 2;
+    for (diff = 0, r = SD_RS_MASTER; r < SD_RSS; r++) {
+        rs_go(&er, &pa, &pb, SD_MODE_DUO, SD_RS_OFF, 0);
+        rs_go(&eq, &pa, &pb, SD_MODE_DUO, r, 0);
+        for (f = 0; f < 9u * SD_FS; f += SD_SUB) {
+            memset(o, 0, sizeof o); memset(q, 0, sizeof q);
+            sd_engine_render(&er, o, SD_SUB);
+            sd_engine_render(&eq, q, SD_SUB);
+            if (memcmp(o, q, sizeof o)) { diff++; break; }
+        }
+    }
+    CHECK(!diff, "RESYNC: tracks already in step sound different under %u of its five", diff);
+    /* ARP and RADAR on the grid: with 1 BAR as with OFF */
+    {
+        static SdPatch pr;
+        uint32_t arp_d = 0, tur_d = 0, steps = 0, k;
+        pr = T_GLASS;
+        pr.tur_set = (uint8_t)(0x80u | 50u);
+        pa = rs_pat(12, 72, 2); pb = rs_pat(5, 36, 2);
+        rs_go(&er, &pa, &pb, SD_MODE_POLY, SD_RS_OFF, &pr);
+        rs_go(&eq, &pa, &pb, SD_MODE_POLY, SD_RS_BAR1, &pr);
+        er.arp_on = eq.arp_on = 1;
+        er.arp_div = eq.arp_div = 2;
+        for (k = 0; k < 2u; k++) { sd_engine_note(&er, 60 + 7 * k, 100); sd_engine_note(&eq, 60 + 7 * k, 100); }
+        for (f = 0; f < 6u * SD_FS; f += SD_SUB) {
+            uint32_t ao = er.arp_playing, aq = eq.arp_playing, to = er.tur_count, tq = eq.tur_count;
+            memset(o, 0, sizeof o); memset(q, 0, sizeof q);
+            sd_engine_render(&er, o, SD_SUB);
+            sd_engine_render(&eq, q, SD_SUB);
+            arp_d += (er.arp_playing && !ao) != (eq.arp_playing && !aq);
+            tur_d += (er.tur_count != to) != (eq.tur_count != tq);
+            steps += eq.tur_count != tq;
+        }
+        CHECK(!arp_d && !tur_d && steps > 20u && eq.arp_n == 2u,
+              "RESYNC 1 BAR: ARP's notes %u, RADAR's steps %u sub-blocks off OFF's (%u RADAR steps)", arp_d, tur_d, steps);
+    }
+    printf("RESYNC: MASTER B at A's ones (OFF: off at %u); 1 BAR both at each line, ORBIT %u at the second; 1/16D at "
+           "%u %u %u; B cut %u times, no note left; in step the same sound; ARP and RADAR on the grid\n", off_apart, orb4,
+           dot[0], dot[1], dot[2], b_cut);
+}
+
 /* ORBIT as the song: each step's patterns (the saved ones, e->pats) at the master's one from their step 1, a step's
  * LOOPS, 0 leaving a track as it plays; END STOP stops PLAY at the end; an edit stays till the song moves on */
 static void test_song(void)
@@ -6369,6 +6540,7 @@ int main(void)
     test_cue();
     test_pat_one();
     test_len_resync();
+    test_resync();
     test_song();
     test_tq();
     test_plate();
