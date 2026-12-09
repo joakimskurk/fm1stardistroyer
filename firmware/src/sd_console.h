@@ -54,7 +54,7 @@ static uint8_t *con_w(uint8_t *o, int32_t v)
 }
 static uint8_t *con_s(uint8_t *o, int32_t v) { return con_b(o, v + 64); }   /* (a signed 7-bit) */
 static int32_t con_db(int32_t q8) { return q8 / 256 + 64; }   /* (DISTROY's band levels, dB x 256: -64 .. +63) */
-static void con_peak(const int32_t *out, uint32_t n)   /* app_audio, while the frames run */
+SD_HOT static void con_peak(const int32_t *out, uint32_t n)   /* app_audio, while the frames run */
 {
     int32_t a = con_pk[0], b = con_pk[1];
     uint32_t i;

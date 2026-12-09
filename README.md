@@ -894,14 +894,20 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     input on every page under ASan, no hang and no stuck note; three seeds in `tests/run_tests.sh`).
   - `tools/build.py`: the identity FM-1_984 (the SMK-37's SMK-37 Pro_962XY); it assembles `hal/fm1_cpu1.S`, and its check of the RAM code lets
     the second core's loop make its one call, the job, and the audio's code in RAM (`.ram_audio`) call as any code.
-  - `firmware/app.ld`: the RAM code region runs to 0x01C07F00 (was 0x01C06000; crt0's STATUS above it stays), and
-    the audio's hot code (`.ram_audio`: the voices, REACTOR, DISTROY, SPACE, the render) is linked after the second
-    core's loop: from the flash it missed the cache, which both cores share, and the FM-1 read 90 to 100 %. In the
-    flash, after crt0: memcpy and memset (the RAM code calls them directly, and a call reaches only the flash's first
-    KB), then the audio's flash code (`.text.sd_hot`: the control tick's parts, the plate's job) in 50 KB of its own,
-    then the tables (`.rodata`) before the rest of the code, so the flash cache sees the audio at one place whatever
-    else changes. The pool is 2 KB longer (0x54800: twelve MOD slots in the saved patches), from the
-    bottom of the main stack, which is 22 KB (of which ~2 KB is used); `tools/build.py` reports it so.
+    It fails a build whose audio code (`.ram_audio` and the flash's pinned block, `_sd_hot`) calls or takes the
+    address of a function outside those two places, and reports the stacks' sizes.
+  - `firmware/app.ld`: the RAM code region runs to 0x01C0B300 (was 0x01C06000), crt0's STATUS right above it, and
+    the audio's hot code (`.ram_audio`: the voices, REACTOR, DISTROY, SPACE, the render, the control tick) is linked
+    after the second core's loop: from the flash it missed the cache, which both cores share, and the FM-1 read 90 to
+    100 %. In the flash, after crt0: memcpy and memset (the RAM code calls them directly, and a call reaches only the
+    flash's first KB), then the rest of the audio's flash code (`.text.sd_hot`: the sequencer, the notes, the plate's
+    job, the drums, and the interrupts' flash code by name) in 58 KB of its own, then the tables (`.rodata`) before
+    the rest of the code, so the flash cache sees the audio at one place whatever else changes. The pool is 2 KB
+    longer (0x54800: twelve MOD slots in the saved patches) and the RAM code 13 KB, both from the bottom of the main
+    stack, which keeps 8.75 KB (its deepest chain of calls is ~5 KB); what lies between them moves up with them, the
+    stacks' tops and NOINIT stay. `tools/build.py` reports the stacks.
+  - `firmware/crt0.S`: STATUS, what the boot loader hands over, at app.ld's `_status` (above the RAM code) instead of
+    a fixed address the RAM code now covers.
   - Each of these files says at its top that it was changed for Star Distroyer.
   - The second core, from felucca-bsp (MPL-2.0, [LICENSING.md](LICENSING.md)): `firmware/hal/fm1_cpu1.h`,
     `fm1_cpu1.S` and `fm1_cpu1_stop.h` are new. `firmware/app.ld` links its loop (`.c1_text`) into the RAM code;

@@ -256,7 +256,32 @@ def check(img, syms, dis, rt):
         notes.append(f".ram_text: {len([ln for ln in rt.splitlines() if LINE.match(ln) and not in_ra(ln)])} insns, no calls"
                      + (f" (the second core's loop: its job, {c1_calls[0].split(chr(9))[-1].strip()})" if c1_calls else "")
                      + (f"; the audio's {ra[1] - ra[0]} B (.ram_audio), RAM code {sym_of(syms, '_rt_end') - 0x01C00000} B"
-                        f" of {0x7F00}" if ra[1] > ra[0] else ""))
+                        f" of {sym_of(syms, '_status') - 0x01C00000}" if ra[1] > ra[0] else ""))
+    # the app's audio code in two places, the RAM code (.ram_audio) and the flash's pinned block (_sd_hot.._sd_hot_end,
+    # app.ld): whatever they call or take the address of is in one of them too (memcpy and memset aside), so the flash
+    # cache sees the audio at the same lines whatever else changes (one function left in .text moves with every UI line)
+    hot = (sym_of(syms, "_sd_hot"), sym_of(syms, "_sd_hot_end"))
+    if hot[1] > hot[0]:
+        fn = {mm.group(2): int(mm.group(1), 16)
+              for mm in re.finditer(r"^([0-9a-f]+) .{6}F \S+\s+[0-9a-f]+ (?:\.hidden )?(\S+)$", syms, re.M)}
+        def placed(a):
+            return hot[0] <= a < hot[1] or ra[0] <= a < ra[1]
+        out, cur = {}, None
+        for ln in dis.splitlines():
+            mm = re.match(r"([A-Za-z_.$][\w.$]*):$", ln)
+            if mm:
+                cur = mm.group(1)
+            elif cur in fn and placed(fn[cur]) and LINE.match(ln):
+                for name, a in re.findall(r"<([A-Za-z_$][\w.$]*)(?:\+0x[0-9a-fA-F]+)? : ([0-9a-f]+) >", ln):
+                    if name in fn and name not in ("memcpy", "memset") and not placed(int(a, 16)):
+                        out.setdefault(name, cur)
+        if not fn:
+            errors.append("the symbol table has no functions (the audio's place is not checked)")
+        elif out:
+            errors.append("the audio's code outside its place (SD_HOT, SD_RAM, or app.ld's list): "
+                          + ", ".join(f"{k} (from {v})" for k, v in sorted(out.items())))
+        else:
+            notes.append(f"the audio's flash code {hot[1] - hot[0]} B (_sd_hot): all it reaches there or in RAM")
     for ln in dis.splitlines():     # nothing may call or load an address in the chip ROM
         mm = LINE.match(ln)
         if not mm:
@@ -271,9 +296,11 @@ def check(img, syms, dis, rt):
     def sym(name):
         mm = re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M)
         return int(mm.group(1), 16) if mm else 0
-    ram = sym("_bss_end") - 0x01C08000
-    pool = sym("_pool_end") - 0x01C20000
-    notes.append(f"image {len(img)} B of {APP_SLOT}; RAM .data+.bss {ram} B of 98304; pool {pool} B of {0x54800}")
+    ram = sym("_bss_end") - sym("_data_start")
+    pool = sym("_pool_end") - sym("_pool_start")
+    notes.append(f"image {len(img)} B of {APP_SLOT}; RAM .data+.bss {ram} B of 98304; pool {pool} B of {0x54800}; "
+                 f"the main stack {sym('_ustack_top') - sym('_ustack_lo')} B, the interrupts' "
+                 f"{sym('_sstack_top') - sym('_sstack_lo')} B")
     if ram > 96 * 1024:
         errors.append(f"RAM .data+.bss {ram} B > 96 KiB")
     return errors, notes

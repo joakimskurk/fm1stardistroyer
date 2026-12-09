@@ -367,19 +367,19 @@ SD_HOT static int sd_c1_hjoin(void *e)
  * rest here (sd_engine.h). (The plate's block never later than its boundary: held back to the audio block's end to go
  * with the drums, a boundary inside a block (after a patch, or SPACE's rest) had SPACE read each block before it was
  * made, an old one in its place: the reverb went to grit, ~30 dB of it above 3 kHz) */
-static inline uint32_t sd_c1_drums_due(void)    /* the batch's last sub-block, and the drums sound or will */
+SD_HOT static inline uint32_t sd_c1_drums_due(void)    /* the batch's last sub-block, and the drums sound or will */
 {
     const SdDrums *r = &eng.dr;
     return r->gj == SD_DR_BATCH - 1u && r->ob && (r->on || r->live || r->req || r->song_due || r->pat_seq != r->pat_taken);
 }
-SD_NOINLINE static void sd_c1_drums(uint32_t j0, uint32_t j1)
+SD_HOT SD_NOINLINE static void sd_c1_drums(uint32_t j0, uint32_t j1)
 {
     if (!j0) sd_drum_begin(&eng, eng.dr.ext);
     sd_drum_part(&eng, j0, j1);
 }
-SD_NOINLINE static void sd_c1_job_d(uint32_t b) { (void)b; sd_c1_drums(0, SD_DR_BATCH); }
-SD_NOINLINE static void sd_c1_job_pd(uint32_t b) { sd_c1_drums(0, 1); sd_c1_plate(b); sd_c1_drums(1, SD_DR_BATCH); }
-SD_NOINLINE static int sd_dr_wait(void *e, uint32_t want)
+SD_HOT SD_NOINLINE static void sd_c1_job_d(uint32_t b) { (void)b; sd_c1_drums(0, SD_DR_BATCH); }
+SD_HOT SD_NOINLINE static void sd_c1_job_pd(uint32_t b) { sd_c1_drums(0, 1); sd_c1_plate(b); sd_c1_drums(1, SD_DR_BATCH); }
+SD_HOT SD_NOINLINE static int sd_dr_wait(void *e, uint32_t want)
 {
     uint32_t t0 = fm1_ticks();
     int r;
@@ -396,7 +396,7 @@ SD_NOINLINE static int sd_dr_wait(void *e, uint32_t want)
     c1_wait += fm1_ticks() - t0;
     return r;
 }
-SD_NOINLINE static void sd_c1_block_end(void)   /* app_audio's: the batch's job, unless it went with the plate's */
+SD_HOT SD_NOINLINE static void sd_c1_block_end(void)  /* app_audio's: the batch's job, unless it went with the plate's */
 {
     SdDrums *r = &eng.dr;
     if (!sd_c1_drums_due() || r->ext == r->grp + 1u) return;
@@ -474,7 +474,7 @@ SD_HOT static int sd_c1_lpjoin(void *e)         /* SPACE, before its frames: the
 static uint32_t sd_ticks(void) { return 0; }
 #define SD_TICKS_PER_US 24u
 #else
-static uint32_t sd_ticks(void) { return fm1_ticks(); }
+SD_HOT static uint32_t sd_ticks(void) { return fm1_ticks(); }
 #define SD_TICKS_PER_US FM1_TICKS_PER_US
 #endif
 /* REC while it plays (so a note lands where it was heard, not a little behind): how far the
@@ -578,7 +578,7 @@ static volatile uint32_t demo_r;                /* the render about to run */
 static uint32_t demo_quiet;
 static int32_t demo_fade;                       /* FADE: Q12, down to 0 */
 static int32_t demo_keep[SD_DEMO_NF];           /* the player's own engine state before it (the main loop's) */
-static uint32_t demo_before(void)               /* before the render: 1 to render, 0 silence */
+SD_HOT static uint32_t demo_before(void)               /* before the render: 1 to render, 0 silence */
 {
     switch (demo_st) {
     case DEMO_START:                            /* a fresh engine, as the performance's render had */
@@ -606,7 +606,7 @@ static uint32_t demo_before(void)               /* before the render: 1 to rende
         return 0;
     }
 }
-static void demo_after(int32_t *out, uint32_t n)   /* MASTER as the player turned it; the end, quiet; a stop's fade */
+SD_HOT static void demo_after(int32_t *out, uint32_t n)  /* MASTER as the player turned it; the end, quiet; a stop's fade */
 {
     uint32_t i, pk = 0;
     int32_t g = demo.gain;
@@ -3700,8 +3700,8 @@ static void save_commit(void)
  * tails still ringing after STOP it was a click) */
 static int out_quiet(void)
 {
-    return sd_engine_silent(&eng) && (!eng.r.on || eng.r.rest) && (!eng.d.on || eng.d.rest) && (!eng.sp.on || eng.sp.rest) &&
-           !eng.dr.live;
+    return SD_FAR(sd_engine_silent)(&eng) && (!eng.r.on || eng.r.rest) && (!eng.d.on || eng.d.rest) &&
+           (!eng.sp.on || eng.sp.rest) && !eng.dr.live;
 }
 
 /* ---- C1: the MOD page (the matrix's eight slots, the two LFOs) and HOME (the four macros) */
@@ -4727,7 +4727,7 @@ static uint32_t car_q(const SdBankPatch *bp)    /* the root of the carriers' pow
             }
         s += a * a;
     }
-    return sd_isqrt(s);
+    return SD_FAR(sd_isqrt)(s);
 }
 static void bank_power_to(SdBankPatch *bp, uint32_t q)   /* the carriers scaled to that power; none sounding: an equal
                                                    share each */

@@ -11,7 +11,7 @@
 #define SD_DRUMS_H
 
 /* a TPT SVF's coefficients from a pitch (MIDI x 256: SD_RG's warp) and its damping k (Q24), as the filter's */
-static void sd_dr_fset(SdDrF *f, int32_t c, int32_t k)
+SD_HOT static void sd_dr_fset(SdDrF *f, int32_t c, int32_t k)
 {
     int32_t s, fr, g, d;
     c = c < SD_R_LO * 256 ? SD_R_LO * 256 : c > SD_R_HI * 256 - 1 ? SD_R_HI * 256 - 1 : c;
@@ -34,7 +34,7 @@ SD_INLINE int32_t sd_dr_svf(const SdDrF *f, int32_t *ic, int32_t x, int32_t *hp)
     return v1;
 }
 SD_INLINE uint32_t sd_dr_rnd(uint32_t *s) { *s = *s * 1664525u + 1013904223u; return *s; }
-static uint32_t sd_dr_inc(int32_t cents)  /* a phase increment for a pitch in cents (MIDI x 100) */
+SD_HOT static uint32_t sd_dr_inc(int32_t cents)  /* a phase increment for a pitch in cents (MIDI x 100) */
 {
     uint32_t n, f;
     cents = cents < 0 ? 0 : cents > 12700 ? 12700 : cents;
@@ -42,10 +42,10 @@ static uint32_t sd_dr_inc(int32_t cents)  /* a phase increment for a pitch in ce
     return (uint32_t)(((uint64_t)sd_note_inc(n) * SD_CENTS[99u + f]) >> 16);
 }
 SD_INLINE int32_t sd_dr_clip(int32_t y) { return (sd_cubic(y * 171) * 3) >> 9; }   /* 1.5 cubic(y / 1.5), Q15 */
-static int32_t sd_dr_cl(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
+SD_HOT static int32_t sd_dr_cl(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 SD_INLINE int32_t sd_dr_env(int32_t *v, int32_t *st, uint32_t idx)   /* a tick of a decay: the per-frame step */
 {
-    int32_t to = sd_toward(*v, 0, SD_ENV_DEC[idx > 127u ? 127u : idx]);
+    int32_t to = SD_FAR(sd_toward)(*v, 0, SD_ENV_DEC[idx > 127u ? 127u : idx]);
     *st = (to - *v) >> SD_SUB_SHIFT;
     return to;
 }
@@ -53,7 +53,7 @@ SD_INLINE int32_t sd_dr_env(int32_t *v, int32_t *st, uint32_t idx)   /* a tick o
 /* each drum's values now: the kit's, its macro and the matrix's move on it (-100..100 together) over them, kept in
    its ranges. BOOM: longer, lower, more PUNCH and SUB; SIZE: lower, longer, the room up; AIR: longer, higher, more
    metal; CROWD: more hands, wider, a longer tail and room */
-static void sd_dr_values(const SdEngine *e, uint32_t d, int32_t *v)
+SD_HOT static void sd_dr_values(const SdEngine *e, uint32_t d, int32_t *v)
 {
     const SdDrumP *p = &e->dr.kit.d[d];
     int32_t m, k;
@@ -99,7 +99,7 @@ static void sd_dr_values(const SdEngine *e, uint32_t d, int32_t *v)
         }
 }
 
-static void sd_dr_hit(SdEngine *e, uint32_t d, uint32_t acc)
+SD_HOT static void sd_dr_hit(SdEngine *e, uint32_t d, uint32_t acc)
 {
     SdDrums *r = &e->dr;
     int32_t v[8], vel = acc ? SD_ONE : SD_ONE - (int32_t)(((int64_t)SD_ONE * r->kit.accent * 55) / 10000);
@@ -137,7 +137,7 @@ static void sd_dr_hit(SdEngine *e, uint32_t d, uint32_t acc)
 }
 
 /* the step at grid g: the grid's 16ths, the master's SWING (two 16ths a pair, the second late) */
-static uint32_t sd_dr_at(const SdEngine *e, uint32_t g)
+SD_HOT static uint32_t sd_dr_at(const SdEngine *e, uint32_t g)
 {
     const SdPattern *mp = &e->t[e->lead].pat;
     uint32_t pl = 2u * e->seq_len_q8, sw = mp->swing < 50u ? 50u : mp->swing > 75u ? 75u : mp->swing;
@@ -145,7 +145,7 @@ static uint32_t sd_dr_at(const SdEngine *e, uint32_t g)
     return (2u * (g / pl) + (pos >= pl / 100u * sw ? 1u : 0u)) % SD_DR_STEPS;
 }
 
-static uint32_t sd_dr_frac(const SdEngine *e, uint32_t g)   /* where grid g is in its step, 0..255 (SWING's pairs) */
+SD_HOT static uint32_t sd_dr_frac(const SdEngine *e, uint32_t g)  /* where grid g is in its step, 0..255 (SWING's pairs) */
 {
     const SdPattern *mp = &e->t[e->lead].pat;
     uint32_t pl = 2u * e->seq_len_q8, sw = mp->swing < 50u ? 50u : mp->swing > 75u ? 75u : mp->swing;
@@ -153,12 +153,12 @@ static uint32_t sd_dr_frac(const SdEngine *e, uint32_t g)   /* where grid g is i
     return len ? (((pos - st) << 8) / len) & 255u : 0u;   /* (32 bits: a step's frames x 256 x 256 under 2^31 at
                                                    40 BPM; no 64-bit divide in the audio) */
 }
-static uint32_t sd_dr_chance(SdDrums *r, uint32_t pct)   /* 1 pct % of the time */
+SD_HOT static uint32_t sd_dr_chance(SdDrums *r, uint32_t pct)   /* 1 pct % of the time */
 {
     r->prng = r->prng * 1664525u + 1013904223u;
     return (r->prng >> 16) % 100u < pct;
 }
-static void sd_dr_step_hits(SdEngine *e, uint32_t s)   /* step s comes: who plays, how (accent, ROLL), who not
+SD_HOT static void sd_dr_step_hits(SdEngine *e, uint32_t s)   /* step s comes: who plays, how (accent, ROLL), who not
                                                    (MUTE, PROB, a REC hit heard already) */
 {
     SdDrums *r = &e->dr;
@@ -202,7 +202,7 @@ static int32_t sd_dr_blip(uint32_t i, int32_t spread)
 
 /* a sub-block of the batch (its grid g, the master running): the steps on the grid, the auditions, each sounding
    drum's coefficients and envelopes for its frames */
-static void sd_drum_tick(SdEngine *e, uint32_t g, uint32_t run)
+SD_HOT static void sd_drum_tick(SdEngine *e, uint32_t g, uint32_t run)
 {
     static const int16_t MET[6] = {-6341, -5659, -5323, -4723, -4667, -3986};   /* the six squares, cents from TONE */
     SdDrums *r = &e->dr;
@@ -287,7 +287,7 @@ static void sd_drum_tick(SdEngine *e, uint32_t g, uint32_t run)
         int32_t kd;
         sd_dr_values(e, SD_DR_KICK, v);
         r->k_inc = sd_dr_inc(v[0] * 100 + (int32_t)(((int64_t)v[2] * 100 * r->k_pe) >> 30));
-        r->k_pe = sd_toward(r->k_pe, 0, SD_ENV_DEC[v[4] & 127]);
+        r->k_pe = SD_FAR(sd_toward)(r->k_pe, 0, SD_ENV_DEC[v[4] & 127]);
         sd_dr_env(&r->k_env, &r->k_envs, (uint32_t)v[1]);
         sd_dr_env(&r->k_sub, &r->k_subs, (uint32_t)v[1] + 5u);
         sd_dr_env(&r->k_cl, &r->k_cls, 18u);
@@ -401,7 +401,7 @@ static void sd_drum_tick(SdEngine *e, uint32_t g, uint32_t run)
             r->p_inc = sd_dr_inc(n0 + b);
             r->p_inc2 = sd_dr_inc(n0 + b + rb);
         }
-        if (pdec) r->p_pe = sd_toward(r->p_pe, 0, SD_ENV_DEC[sw & 127]);
+        if (pdec) r->p_pe = SD_FAR(sd_toward)(r->p_pe, 0, SD_ENV_DEC[sw & 127]);
         if (!own) sd_dr_env(&r->p_env, &r->p_envs, (uint32_t)eidx);
         if (r->perc != SD_PC_SWELL) sd_dr_env(&r->p_ne, &r->p_nes, (uint32_t)nidx);
         r->p_lva = lva;
@@ -429,7 +429,7 @@ static void sd_drum_tick(SdEngine *e, uint32_t g, uint32_t run)
     if ((r->g_t != 0xFFFFFFFFu && r->g_t < r->g_hold + 60u) || r->g_g > 0) {   /* the gated room: open, held, shut in
                                                    ~25 ms */
         int32_t to = r->g_t < r->g_hold ? r->g_lvl : 0;
-        int32_t nx = r->g_t < r->g_hold ? to : sd_toward(r->g_g, 0, SD_ENV_DEC[44]);
+        int32_t nx = r->g_t < r->g_hold ? to : SD_FAR(sd_toward)(r->g_g, 0, SD_ENV_DEC[44]);
         if (r->g_t < 2u) nx = (r->g_g + to) / 2;
         r->g_gs = (nx - r->g_g) >> SD_SUB_SHIFT;
         r->g_t += 1u;
@@ -453,7 +453,7 @@ SD_INLINE int32_t sd_dr_sin(uint32_t ph)        /* sin(2 pi ph / 2^32), Q15 (wit
 }
 #define SD_DR_FMAX 1500000                      /* a filter's output kept to ~3 x full scale (Q19): its products fit
                                                    (not 2^21: x 2 or x 3 of it is a ROM address, build.py's check) */
-static void sd_drum_run(SdEngine *e, int16_t *out, uint32_t m)
+SD_HOT static void sd_drum_run(SdEngine *e, int16_t *out, uint32_t m)
 {
     SdDrums *r = &e->dr;
     int32_t bl[SD_SUB], br[SD_SUB];
@@ -598,7 +598,7 @@ static void sd_drum_run(SdEngine *e, int16_t *out, uint32_t m)
  * meanwhile that a step could not foresee (a MIDI START, a pattern's resync) the next batch takes up: a step at most
  * a block late, never twice. sd_drum_begin, then sd_drum_part over the sub-blocks, in order */
 #define SD_DR_DONE(n, j) (((n) & 0x0FFFFFFFu) << 4 | (j))
-SD_NOINLINE static void sd_drum_begin(SdEngine *e, uint32_t n)
+SD_HOT SD_NOINLINE static void sd_drum_begin(SdEngine *e, uint32_t n)
 {
     SdDrums *r = &e->dr;
     r->b_n = n;
@@ -611,7 +611,7 @@ SD_NOINLINE static void sd_drum_begin(SdEngine *e, uint32_t n)
     r->b_g = r->b_start ? 0u : e->grid_q8;
     r->has = (uint8_t)(SD_DRUMS && r->ob && (r->on || r->live || r->req || r->song_due || r->pat_seq != r->pat_taken));
 }
-SD_NOINLINE static void sd_drum_part(SdEngine *e, uint32_t j0, uint32_t j1)
+SD_HOT SD_NOINLINE static void sd_drum_part(SdEngine *e, uint32_t j0, uint32_t j1)
 {
     SdDrums *r = &e->dr;
     uint32_t j;

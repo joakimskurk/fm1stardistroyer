@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
+/* Changed for Star Distroyer by Joakim (joakimskurk), 2026; README.md lists the changes. */
 /* App entry. The SPL maps app.bin at XIP 0x02000120 and jumps to its first
  * byte with r0 = boot-parameter block (0x01C7FE08, inside the vector table).
  * The SPL expects `goto +4; rts` as the first instruction. The core state
@@ -12,7 +13,7 @@ _start:
 1:	r1 = icfg
 	r2 = psr
 	cli
-	r3 = 0x1C07F00		/* STATUS (debug area) */
+	r3 = _status		/* STATUS (debug area, app.ld: above the RAM code) */
 	[r3 + 0x20] = r1	/* icfg as handed over */
 	[r3 + 0x24] = r2	/* psr */
 	[r3 + 0x28] = r0	/* boot-parameter pointer */

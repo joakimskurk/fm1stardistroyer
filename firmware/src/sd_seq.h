@@ -115,7 +115,7 @@ typedef struct {
                                                    packed: the songs' RAM, 2026-11-22) */
 } SdOrbit;
 #define SD_ORB_TAIL_B 20u                       /* (the songs saved before it: their size less this, the rest 0) */
-static int32_t sd_orb_tail(const SdOrbit *o, uint32_t w, uint32_t s)   /* w 0 LOOP, 1 FREEZE: step s's semitones */
+SD_HOT static int32_t sd_orb_tail(const SdOrbit *o, uint32_t w, uint32_t s)  /* w 0 LOOP, 1 FREEZE: step s's semitones */
 {
     uint32_t b = ((w & 1u) * SD_ORB_STEPS + s % SD_ORB_STEPS) * 5u, i = b >> 3, sh = b & 7u, v = (uint32_t)o->tail[i] >> sh;
     int32_t x;
@@ -258,7 +258,7 @@ static void sd_seg_rescale(SdPattern *p, uint32_t old_len)   /* a new LENGTH sca
 }
 
 /* a note of the scale: degree d (any integer) from the key */
-static uint32_t sd_scale_note(uint32_t key, uint32_t scale, int32_t d)
+SD_HOT static uint32_t sd_scale_note(uint32_t key, uint32_t scale, int32_t d)
 {
     uint32_t m = SD_SCALE_MASK[scale < SD_SCALES ? scale : SD_SC_CHROM], deg[12], n = 0, k;
     int32_t o, i, v;
@@ -269,7 +269,7 @@ static uint32_t sd_scale_note(uint32_t key, uint32_t scale, int32_t d)
     return (uint32_t)(v < 0 ? 0 : v > 127 ? 127 : v);
 }
 
-static int32_t sd_scale_degree(uint32_t key, uint32_t scale, uint32_t note)   /* the nearest degree at or under */
+SD_HOT static int32_t sd_scale_degree(uint32_t key, uint32_t scale, uint32_t note)  /* the nearest degree at or under */
 {
     int32_t d = 0;
     while (d > -64 && sd_scale_note(key, scale, d) > note) d--;
@@ -277,7 +277,7 @@ static int32_t sd_scale_degree(uint32_t key, uint32_t scale, uint32_t note)   /*
     return d;
 }
 
-static uint32_t sd_pattern_width(const SdPattern *p)   /* the most notes a step plays at once (0: no notes) */
+SD_HOT static uint32_t sd_pattern_width(const SdPattern *p)   /* the most notes a step plays at once (0: no notes) */
 {
     uint32_t k, w = 0, n = p->len < SD_PSTEPS ? p->len : SD_PSTEPS;
     for (k = 0; k < n; k++) {
