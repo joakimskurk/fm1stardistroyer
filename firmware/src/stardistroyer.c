@@ -29,7 +29,8 @@
  *              keys the steps (DRUM: GLO + SELECT the drum); on MACROS the switches. Elsewhere it neither latches nor
  *              lights (glo_here)
  *   EDIT       ON / OFF of what the page shows (the top line's right end; EDIT's light: on): COURSE, REACTOR, DISTROY,
- *              SPACE, FILTER (fx_off: the settings kept), ARP, a track (SEQ B: not in MONO), ORBIT, RADAR. While
+ *              TIME, SPACE, FILTER, SUB (fx_off: the switch alone, the settings kept; no knob, macro or MOD slot
+ *              switches one: sw_fix, first_do), ARP, a track (SEQ B: not in MONO), ORBIT, RADAR. While
  *              the master plays, the other track and ORBIT switched on come in at its one (ON blinks till then),
  *              from their step 1
  *   PRESETS    the patch (on SEQ the pattern, P01..P32): it turns a list, the sound as it is; EDIT loads, HOME not
@@ -97,13 +98,13 @@
  *              opens on the one POS is on; SELECT takes POS along): K1 TYPE (13 vowels, 13 chords: a list) K2 PITCH K3 WIDTH K4 LEVEL; F1-F4
  *              its four; MORE: TRACK (OFF KEY HARM KEY+H), LOW, STAGES how many it uses, 1..6 (SD_R_NST: POS's turn
  *              and the clock across those; one for a plain monosynth). The keys play in every layer
- *              (STAGES was GLO + B10 till 2026-11-22). EDIT's first time on a patch with no stages: six vowels on
- *              POS, so it sounds (react_first). The picture: the filters as peaks across the width, under them the
+ *              (STAGES was GLO + B10 till 2026-11-22). A patch with no stages starts from six vowels on POS, so it
+ *              sounds (react_first). The picture: the filters as peaks across the width, under them the
  *              six stages as a piano roll (the one playing red)
  *   DISTROY    SELECT the band 1..4 (LOW LO-MID HI-MID TOP, its frame in the picture). BAND: TYPE (NONE SOFT HARD
  *              FOLD CRUSH) DRIVE, ALT by what it does for the type (KNEE SPACING DEPTH), LEVEL; SHAPE: BIAS PAN
  *              DYNAMIC (PHAT .. SHARP) BODY; MIX: the band's SPLIT, the whole's XOVER, MIX and AFTER (REACTOR, or
- *              SPACE: last in the chain, 2026-11-27); LOOP: FDBK TIME SPREAD TAME. EDIT's first time on a patch with no bands: four that sound (dest_first)
+ *              SPACE: last in the chain, 2026-11-27); LOOP: FDBK TIME SPREAD TAME. A patch with no bands starts from four that sound (dest_first)
  *   SPACE      the reverb: PLATE: SIZE DECAY TONE R-LEVEL. On the second core a plate, on one core the room. FREEZE:
  *              K1 FREEZE (the player's, not saved: the plate's input closed, its tail held for ever), K2 PITCH (the
  *              player's: the frozen tail up or down, -12 .. 12 semitones, in and out over 50 ms; on the second core;
@@ -1264,6 +1265,8 @@ static void tur_slot(SdPatch *p)                /* RADAR's own DEST (a patch fro
         }
 }
 static void patch_fix(SdPatch *p);
+#define LV_SW 8u                                /* (lv's bit 3: sw_fix, at the end) */
+static void sw_fix(SdPatch *p);
 static void patch_load(uint32_t i, SdPatch *p)
 {
     *p = i < SD_PATCHES ? SD_PATCH[i] : upat.p[i - SD_PATCHES];
@@ -1280,6 +1283,7 @@ static void patch_fix(SdPatch *p)               /* a patch as loaded: one from b
         p->f_type = SD_FT_LP12;
         p->f_cut = SD_FCUT_OPEN;
     }
+    sw_fix(p);
 }
 #if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
 static SdPatch pat;                             /* the patch as the knobs left it (not saved: PRESETS reloads it) */
@@ -1738,6 +1742,7 @@ static char kn_said[32] SD_POOLED;              /* (what a turn said: a copy, ms
                                                    (hint_body: EDIT turned RADAR on, the video showed RADAR OFF) */
 static uint8_t kn_said_k;
 static void msg(const char *t);
+static void first_do(uint32_t edit);
 static int32_t enc_take(uint32_t e)             /* an encoder's detents: one turned while GLO is down makes it no tap;
                                                    another than the list's closes the list; the pace (enc_far) */
 {
@@ -1745,6 +1750,8 @@ static int32_t enc_take(uint32_t e)             /* an encoder's detents: one tur
     if (!v) return 0;
     ev_put(EV_ENC, e, v);                       /* (the freeze log) */
     if (cmp_on) { cmp_on = 0; push_pat(); msg("COMPARE OFF: YOURS"); }   /* (a turn: on yours, heard) */
+    if (e >= (uint32_t)ENC_KNOB1 && e <= (uint32_t)ENC_KNOB4) first_do(0);   /* (a part never set: from what it
+                                                   shows, before the turn reads it) */
 #if !defined(DINGHY_HOST)
     enc_pace(e, v);
 #endif
@@ -2501,8 +2508,9 @@ static uint32_t chop_n(void)                    /* CHOP: how far back RADAR's st
 }
 static void chop_turn(int32_t e)                /* SLICE's K3 (CHOP, on the grid): RADAR to
                                                    START in a MOD slot of its own, up only (OFFSET 100), 1 .. 16 16ths;
-                                                   RADAR on with it; 0 takes the slot out. The matrix's START is whole
-                                                   16ths always, so the chops land on the grid */
+                                                   0 takes the slot out. Heard while RADAR is on (its own switch: CHOP
+                                                   grey while it is off). The matrix's START is whole 16ths always, so
+                                                   the chops land on the grid */
 {
     int32_t n = (int32_t)chop_n() + e;
     uint32_t k = chop_slot();
@@ -2518,7 +2526,6 @@ static void chop_turn(int32_t e)                /* SLICE's K3 (CHOP, on the grid
     }
     pat.mod[k].amt = (int16_t)((uint32_t)n * 32767u / 64u);
     pat.mod_off[k] = 100;
-    if (!SD_TUR_ON(&pat)) { pat.tur_set |= 0x80u; msg("CHOP: RADAR ON"); }
 }
 static char *put_start(char *p)                 /* SLICE's START: 0, -3/16 (GRID), or -42ms (free, at the tempo) */
 {
@@ -3763,15 +3770,9 @@ static char *put_ms(char *p, uint32_t i)        /* an envelope time, 0..127: "12
 
 
 /* ---- what EDIT switches: the page's engine, the same everywhere (a toggle) */
-static uint32_t fx_on(uint32_t bit)             /* an engine on: not switched off, and in the patch at all */
+static uint32_t fx_on(uint32_t bit)             /* an engine on: its switch, nothing else (sw_fix) */
 {
-    if (pat.fx_off & bit) return 0;
-    if (bit == SD_FX_REACTOR) return pat.r_mix != 0;
-    if (bit == SD_FX_DISTROY) return pat.d_mix != 0;
-    if (bit == SD_FX_SPACE) return pat.s_rlevel != 0;
-    if (bit == SD_FX_TIME) return pat.s_dlevel != 0;
-    if (bit == SD_FX_SUB) return pat.sub_lvl != 0;
-    return pat.f_type != SD_FT_OFF;
+    return !(pat.fx_off & bit);
 }
 static uint32_t page_fx(void)
 {
@@ -3782,7 +3783,7 @@ static uint32_t dest_set(const SdPatch *p)     /* DISTROY's bands are set: the s
 {
     return p->d_split[0] > SD_R_LO * 256 && p->d_split[0] < p->d_split[1] && p->d_split[1] < p->d_split[2];
 }
-static void dest_first(void)                    /* DISTROY's first time on (never set: the splits at 0): four bands
+static void dest_first(void)                    /* DISTROY never set (the splits at 0): four bands
                                                    at 200 Hz, 1.2 kHz, 5 kHz, each SOFT with a little drive, 1 x */
 {
     uint32_t k;
@@ -3803,7 +3804,7 @@ static uint32_t react_set(const SdPatch *p)     /* the Reactor's stages are set:
     for (i = 0; i < 6u; i++) for (k = 0; k < 4u; k++) any |= p->stage[i].level[k];
     return any != 0;
 }
-static void react_first(void)                   /* the Reactor's first time on (never set: no stage with a level):
+static void react_first(void)                   /* the Reactor never set (no stage with a level):
                                                    six vowels on POS (A E EE AW OO ER), BP12, a little resonance, slew
                                                    and drive, the filters spread, as the boot patch's, so it sounds */
 {
@@ -3821,12 +3822,13 @@ static void react_first(void)                   /* the Reactor's first time on (
     }
     if (!pat.r_max) pat.r_max = 5;
 }
-static void filt_first(void)                    /* the filter's first time on: open, ENV3 as ENV1, so it sounds */
+static void filt_first(void)                    /* the filter never set: open, ENV3 as ENV1, so it sounds */
 {
     if (pat.f_cut || pat.f_res || pat.e3_s || pat.e3_d) return;
     pat.f_cut = 52000;
     pat.e3_a = pat.e1_a; pat.e3_d = pat.e1_d; pat.e3_s = pat.e1_s; pat.e3_r = pat.e1_r;
 }
+static void lfo_first(uint32_t k);
 enum { SW_NONE, SW_OFF, SW_ON, SW_LOCK, SW_WAIT, SW_LOOP, SW_KEPT };   /* (WAIT: on, in at A's one; LOOP: COURSE's,
                                                    on; KEPT: the LOOPER off, its loop kept: the lamp dark) */
 static uint32_t sw_of(const char **what)        /* this page's switch, and its name on the screen */
@@ -3849,24 +3851,14 @@ static uint32_t sw_of(const char **what)        /* this page's switch, and its n
 static uint32_t edit_toggle(void)               /* EDIT: what this page shows, on or off; 1: the patch changed */
 {
     uint32_t b = page_fx();
-    if (b) {
+    if (b) {                                    /* (on as its knobs left it, at its level, 0 too: silent, on) */
         if (fx_on(b)) pat.fx_off = (uint8_t)(pat.fx_off | b);
-        else {
-            pat.fx_off = (uint8_t)(pat.fx_off & ~b);   /* (off by its level in the patch: a level to hear) */
-            if (b == SD_FX_REACTOR && !pat.r_mix) pat.r_mix = 32768;
-            if (b == SD_FX_REACTOR) react_first();
-            if (b == SD_FX_DISTROY && !pat.d_mix) pat.d_mix = 65535;
-            if (b == SD_FX_DISTROY) dest_first();
-            if (b == SD_FX_SPACE && !pat.s_rlevel) pat.s_rlevel = 20000;
-            if (b == SD_FX_TIME && !pat.s_dlevel) pat.s_dlevel = 20000;
-            if (b == SD_FX_FILTER && !pat.f_type) { pat.f_type = SD_FT_LP12; filt_first(); }
-            if (b == SD_FX_SUB && !pat.sub_lvl) pat.sub_lvl = 36000;   /* (its first time: a level to hear, a sine,
-                                                   under A) */
-        }
+        else { first_do(1); pat.fx_off = (uint8_t)(pat.fx_off & ~b); }
         return 1;
     }
     if (page == 0u) {                           /* COURSE: OFF, ON (from each note), LOOP (round on its own), OFF */
         uint32_t m = (SD_COURSE_MODE(&pat) + 1u) % 3u;   /* (ROUND kept) */
+        if (m) first_do(1);
         pat.course = (uint8_t)((pat.course & ~3u) | m);
         msg(m == SD_COURSE_LOOP ? "COURSE: ROUND AND ROUND" : m ? "COURSE: FROM EACH NOTE" : "COURSE OFF");
         return 1;
@@ -4334,6 +4326,7 @@ static void knobs_of(void)
                 uint32_t n = chop_n();
                 if (n) *put(put_u(t, n), "/16") = 0; else *put(t, "OFF") = 0;
                 kx(2, "CHOP", t, n * 99u / 16u);   /* (RADAR's steps to START, 1 .. 16 16ths back: on MOD a slot) */
+                if (!SD_TUR_ON(&pat)) kgrey(2, "RADAR OFF: EDIT ON RADAR");
             }
             k0(3);
             break;
@@ -4377,7 +4370,7 @@ static void knobs_of(void)
         kb(1, "OCTAVE", t, o * 33);
         kt(2, "FOLLOWS", SUB_NAME[pat.sub_src % SD_SUBS]);   /* (ALGORITHM's till 2026-11-22) */
         ku(3, "LEVEL", q99(pat.sub_lvl));
-        if (!pat.sub_lvl) for (o = 0; o < 3; o++) kgrey((uint32_t)o, "SUB AT 0: TURN LEVEL UP");
+        if (fx_on(SD_FX_SUB) && !pat.sub_lvl) for (o = 0; o < 3; o++) kgrey((uint32_t)o, "SUB AT 0: TURN LEVEL UP");
         break;
     }
     case PAGE_FILT:
@@ -7280,6 +7273,11 @@ static void draw_frame(void)
         shown[4] = ~0u;
         listed = 1;
     } else {
+        SdPatch as_is;                          /* (a part never set: its knobs and picture as it starts, first_do; the
+                                                   patch itself as it was after) */
+        uint32_t fv = (page_fx() && !fx_on(page_fx())) || (page == 0u && !SD_COURSE_MODE(&pat) && lay() == LN_COURSE) ||
+                      (page == 4u && dmod >= SD_MODS && dmod < DMOD_TUR);
+        if (fv) { as_is = pat; first_do(0); fv = memcmp(&as_is, &pat, sizeof pat) != 0; }
         if (listed) { lcd_fill(0, Y_KNOB + H_KNOB, 240, Y_PIC - Y_KNOB - H_KNOB, C_BG); listed = 0; shown[6] = ~0u; }
         draw_knobs(); cv_show(Y_KNOB, 3);
         if (tall) {                             /* RADAR's tall picture: is there a hint to draw over its foot? */
@@ -7310,6 +7308,7 @@ static void draw_frame(void)
             cv_oy = 0;
             cv_show(Y_PIC + CV_MAX / 240u, 5);  /* (the hint's place, 5: on RADAR the foot holds the hint's row) */
         }
+        if (fv) pat = as_is;
     }
     if (hb.was_tall && !tall) {                 /* left RADAR: its picture lies in the hint's row, and in the two
                                                    between it and the picture's (no page draws them) */
@@ -8554,14 +8553,10 @@ static void app_main(void)
                         ev[k] = (uint8_t)(v < 0 ? 0 : v > 127 ? 127 : v);
                         changed = 1;
                     }
-            } else if (page == PAGE_FILT && l == LF_MORE) {   /* FILTER's MORE: the TYPE (on a patch without one:
-                                                   LP12, off till EDIT), VEL (5 % a detent) */
+            } else if (page == PAGE_FILT && l == LF_MORE) {   /* FILTER's MORE: the TYPE (LP12 or LP24; a patch
+                                                   without one loads off, LP12 ready: sw_fix), VEL (5 % a detent) */
                 if ((e = enc_take(ENC_KNOB1)) != 0) {
-                    if (pat.f_type == SD_FT_OFF) {
-                        pat.f_type = SD_FT_LP12;
-                        pat.fx_off = (uint8_t)(pat.fx_off | SD_FX_FILTER);
-                        filt_first();
-                    } else pat.f_type = e > 0 ? SD_FT_LP24 : SD_FT_LP12;
+                    pat.f_type = e > 0 ? SD_FT_LP24 : SD_FT_LP12;
                     changed = 1;
                 }
                 if ((e = enc_take(ENC_KNOB2)) != 0) {
@@ -8749,7 +8744,10 @@ static void app_main(void)
             } else if (page == 4u && dmod < SD_MODS) {   /* MOD, a slot: SOURCE DEST AMOUNT */
                 SdModSlot *m = &pat.mod[dmod];
                 if ((e = enc_take(ENC_KNOB1)) != 0) {
-                    m->src = (uint8_t)src_step(m->src, e), dlist_open(DL_SRC), changed = 1;
+                    uint32_t s = src_step(m->src, e);
+                    if (s == SD_MS_LFO1 || s == SD_MS_LFO2) lfo_first(s - SD_MS_LFO1);   /* (an LFO never set: from
+                                                   its first slot, a sine a bar, not 0.02 Hz) */
+                    m->src = (uint8_t)s, dlist_open(DL_SRC), changed = 1;
                     if (!dst_ok(m->src, m->dst)) m->dst = 0;   /* (RADAR's and RADAR 1's own: theirs only) */
                 }
                 if ((e = enc_take(ENC_KNOB2)) != 0) {   /* (from RADAR or RADAR 1: their own at the list's end) */
@@ -9237,6 +9235,81 @@ static void app_main(void)
 #else
     }
 #endif
+}
+
+/* (the patch's never-set parts and its switches, sw_fix and first_do: here at the end, so the main loop's code keeps
+   its place against the audio's in the flash cache) */
+/* An engine's switch is its fx_off bit alone (EDIT on its page, GLO + its key on MACROS): no knob, macro, MOD slot or
+ * level turns one on or off, and its knobs set it while it is off. lv's bit 3 (the app's) marks a patch saved so: its
+ * bits as they are, an engine on at level 0 kept on and silent. A patch without it (the factory's, INIT, a save from
+ * before) had an engine at level 0 as good as off: it loads switched off, a level ready for EDIT, sounding as it did
+ * (the engine zeroes an off engine's level after the matrix and the macros) */
+enum { RDY_RMIX = 32768, RDY_DMIX = 65535, RDY_RLVL = 20000, RDY_DLVL = 20000, RDY_SUB = 36000 };   /* (the ready levels) */
+static void sw_fix(SdPatch *p)
+{
+    if (p->lv & LV_SW) return;
+    p->lv |= LV_SW;
+    if (!p->r_mix) { p->fx_off |= SD_FX_REACTOR; p->r_mix = RDY_RMIX; }
+    if (!p->d_mix) { p->fx_off |= SD_FX_DISTROY; p->d_mix = RDY_DMIX; }
+    if (!p->s_rlevel) { p->fx_off |= SD_FX_SPACE; p->s_rlevel = RDY_RLVL; }
+    if (!p->s_dlevel) { p->fx_off |= SD_FX_TIME; p->s_dlevel = RDY_DLVL; }
+    if (!p->sub_lvl) { p->fx_off |= SD_FX_SUB; p->sub_lvl = RDY_SUB; }
+    if (p->f_type == SD_FT_OFF) { p->fx_off |= SD_FX_FILTER; p->f_type = SD_FT_LP12; }   /* (no TYPE: off, LP12 ready) */
+}
+static void time_first(void)                    /* the delay never set (TIME, FDBK, TONE, LO CUT at 0, FREE): SYNC,
+                                                   PING-PONG, 1/4D, FDBK 45, TONE 39, LO CUT off */
+{
+    if (pat.s_time || pat.s_fb || pat.s_dtone || pat.s_dlow || (pat.s_mode & (SD_SP_SYNC | SD_SP_PP))) return;
+    pat.s_mode = (uint8_t)(pat.s_mode | SD_SP_SYNC | SD_SP_PP);
+    pat.s_time = (uint16_t)(10u * 65536u / 12u + 100u);   /* (SD_SP_DIV's 1/4D) */
+    pat.s_fb = 30000;
+    pat.s_dtone = 26000;
+}
+static void space_first(void)                   /* the plate never set (SIZE, DECAY, TONE, LO CUT, SHIMMER at 0): a
+                                                   big plate, SIZE 91, DECAY 79, TONE 48, LO CUT its 200 Hz */
+{
+    if (pat.s_size || pat.s_decay || pat.s_rtone || pat.s_rlow || SD_SP_SHIM(&pat)) return;
+    pat.s_size = 60000;
+    pat.s_decay = 52000;
+    pat.s_rtone = 32000;
+}
+static void course_first(void)                  /* COURSE never set (its four points and times at 0: it would park the
+                                                   nav in a corner): round the square, 1.5 s a leg */
+{
+    uint32_t k, any = 0;                        /* (the corners worked out, no table: .rodata's layout is the audio's
+                                                   cache sets) */
+    for (k = 0; k < 4u; k++) any |= pat.cell_x[k] | pat.cell_y[k] | (k < 3u ? pat.cell_ms[k] : 0u);
+    if (any) return;
+    for (k = 0; k < 4u; k++) {                  /* (top left, top right, bottom right, bottom left) */
+        pat.cell_x[k] = (uint16_t)(k == 1u || k == 2u ? 65535u : 0u);
+        pat.cell_y[k] = (uint16_t)(k < 2u ? 65535u : 0u);
+    }
+    for (k = 0; k < 3u; k++) pat.cell_ms[k] = 1500;
+}
+static void lfo_first(uint32_t k)               /* an LFO never set (RATE, SHAPE, MODE at 0: 0.02 Hz, and no MOD slot
+                                                   from it): synced, a sine a bar */
+{
+    if (pat.lfo_rate[k] || pat.lfo_shape[k] || pat.lfo_mode[k] || lfo_slot(k) < SD_MODS) return;
+    pat.lfo_mode[k] = SD_LM_SYNC;
+    pat.lfo_rate[k] = (uint16_t)(7u * 65536u / SD_LFO_DIVS + 100u);   /* (LDIV_NAME's 1 BAR) */
+}
+/* What a never-set part of the patch starts from (the *_first above, each only where nothing is set): the page's
+ * engine while it is off, COURSE while it is off, an LFO. Taken at EDIT (edit 1), at the first turn of one of the
+ * page's knobs (enc_take), and drawn as such before (draw_frame), so a knob turns on from what it shows. Never while
+ * it plays: what is heard does not change until the player turns or switches it */
+static void first_do(uint32_t edit)
+{
+    uint32_t b = page_fx();
+    if (b) {
+        if (fx_on(b)) return;
+        if (b == SD_FX_REACTOR) react_first();
+        else if (b == SD_FX_DISTROY) dest_first();
+        else if (b == SD_FX_SPACE) space_first();
+        else if (b == SD_FX_TIME) time_first();
+        else if (b == SD_FX_FILTER) filt_first();
+    } else if (page == 0u) {
+        if (!SD_COURSE_MODE(&pat) && (edit || lay() == LN_COURSE)) course_first();
+    } else if (page == 4u && dmod >= SD_MODS && dmod < DMOD_TUR) lfo_first(dmod - SD_MODS);
 }
 
 #ifdef DINGHY_WEB

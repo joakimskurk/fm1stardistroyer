@@ -519,7 +519,9 @@ typedef struct {
                                                    loudness (the factory's evened, 2026-11-21) */
     uint8_t lv;                                 /* bit 0: its levels are the make-ups' (2026-11-21); 0: from before, moved
                                                    onto them as it loads; bit 1: RES as before (its stage levels could
-                                                   not take the make-up back) */
+                                                   not take the make-up back); bit 2: HOME's macros apart
+                                                   (sd_patch_macros); bit 3: the app's, its switches fx_off's bits
+                                                   alone (stardistroyer.c's sw_fix) */
     uint16_t sub_lvl;                           /* SUB (a sub oscillator that follows A, B or the root, an octave
                                                    under by default): its LEVEL, 0..65535 (0 off; at the top half
                                                    full scale under a full note), the voice's own envelope on it */
@@ -4918,6 +4920,8 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
         if (q->fx_off & SD_FX_SPACE) q->s_rlevel = 0;
         if (q->fx_off & SD_FX_TIME) q->s_dlevel = 0;
         if (q->fx_off & SD_FX_FILTER) q->f_type = SD_FT_OFF;
+        if (q->fx_off & SD_FX_SUB) q->sub_lvl = 0;   /* (silent in sd_sub_tick anyway: so its tick, outside the hot
+                                                   code, does not run for an off SUB that keeps a level) */
     }
     {                                           /* the filter where it is heard; open, its states cleared (a clean
                                                    start when it comes in) */

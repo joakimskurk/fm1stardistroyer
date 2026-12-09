@@ -67,7 +67,7 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   SELECT or K4 the point) · **TOOLS** (GEN). An oscillator at LEVEL 0 is off; LEVEL opens it.
 - **COURSE** travels four points: EDIT on NAV turns it **ON** (from each note, once round, held on the last), **LOOP**
   (round and round on its own, back to the first; a note does not start it again, PLAY does, in time with the
-  sequencer) or OFF. **ROUND** sets one round: **FREE** (the points' own times) or ½, 1, 2, 4, 8, 16 or 32 bars at the tempo
+  sequencer) or OFF. A patch without points starts round the square, 1.5 s a leg. **ROUND** sets one round: **FREE** (the points' own times) or ½, 1, 2, 4, 8, 16 or 32 bars at the tempo
   (or a MIDI clock's), the legs keeping their shares. While COURSE runs it moves X/Y, so X and Y are grey.
 - Harmonic generators re-roll the bank (GEN on NAV's TOOLS): ALL, ODD, RND, CLUST, 14 chords, CPY, from a list as the
   knob turns, each with the harmonics it sets; an oscillator at 0 opens, so a chord sounds as a chord.
@@ -99,8 +99,7 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
 - A stage clock (forwards, backwards, ping-pong, random) and key tracking. **HARM** snaps the filters to the note's
   harmonics.
 - **MIX** keeps the dry voice whole up to the middle, and **LOW** lets the lows pass by. At 0 it is not there.
-- In a patch without it, **EDIT** turns it on with six vowels on POS (A, E, EE, AW, OO, ER), so the knobs are heard
-  at once.
+- A patch without stages starts from six vowels on POS (A, E, EE, AW, OO, ER), so the knobs are heard at once.
 - Its layers (ALGORITHM): **REACT** (POS RES SLEW DRIVE), **TONE** (FREQ MODEL DIV MIX), **STAGE**, **F1-F4** and
   **MORE** (TRACK, LOW, and **STAGES**, how many it uses, 1 to 6: POS's whole turn and the stage clock then go through
   those only, at 1 a monosynth's fixed body, nothing to copy).
@@ -132,8 +131,8 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   about +1 to +3 dB, all four together by about +5. The Reactor's DRIVE past 1x and RES on BP6 and BP12 hold back the
   same way. DISTROY's own safety limiter lets go in 0.2 s. The factory patches play at the same loudness as each
   other. Your own saved patches keep their sound: only the knobs' travel is new.
-- The picture: the bands on a frequency axis, as tall as their drive, the splits in Hz under them. EDIT on a patch
-  with no bands yet sets four that sound.
+- The picture: the bands on a frequency axis, as tall as their drive, the splits in Hz under them. A patch with no
+  bands starts from four that sound (split at 200 Hz, 1.2 kHz and 5 kHz, each SOFT with a little drive).
 - A feedback loop (1–20 ms, spread) with **TAME** to darken it, and a safety limiter so it never blows up. It lets
   go when nothing plays, so a driven band (PHAT lifting its quiet tail) cannot keep it ringing after the last note:
   once no voice has sounded for ¾ s, the loop fades out over ⅓ s, back with the next note.
@@ -151,7 +150,8 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   comes in pairs: an echo on the left, then one as loud on the right. On the beat it stays on the beat: a division
   longer than its 1 s (1/2 under 120 BPM, 1/4D under 90) plays at half, 1/2 as 1/4 and 1/4D as 1/8D. TIME turns red
   and the hint line says what plays. TIME always turns from what plays: up the next longer division that fits, down
-  the next shorter, so turning it is always shorter one way and longer the other, never a jump back.
+  the next shorter, so turning it is always shorter one way and longer the other, never a jump back. A patch without
+  a delay starts from SYNC, **PING**-pong, 1/4D, FDBK 45, TONE 39 and D-LEVEL 30.
 - The **looper** (its own page, **LOOPER**, ARP's second: **LOOP**, **LENGTH**, **SPEED**, **L-LEVEL**; EDIT arms it; EDIT again, or LOOP's switch on HOME, turns it off with its loop **KEPT** (the top line says KEPT): it fades out and stops recording, but its head goes on round, silent and in time (the window dim on the screen), so it comes back the same loop, where it would have been, when switched on (LOOP turned on while it is off takes the loop it stopped on, in time too); **CLEAR** on its **TOOLS** layer clears it, asked, OCT+ yes, and the delay has its whole line again) records what you hear
   before the reverb, always. **LOOP** (K1, on the first layer) plays its last LENGTH round and round, while the delay goes on with what you
   play over it: a loop layer in the background. Synced, while the sequencer plays, LOOP locks on the beat: pressed a
@@ -176,7 +176,7 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   GRID off (shown in ms), as far back as the memory holds (red past that); the head crossfades there (~12 ms) and keeps
   its place in the bar. START is a MOD destination too, so RADAR's steps on it chop the loop on the grid. **CHOP**
   (SLICE's K3) does that on one knob: 1 to 16 16ths back, a MOD slot of its own (SOURCE RADAR, DEST
-  L-START, up only), RADAR turned on with it; the matrix's START is always in whole 16ths, so the chops land on the
+  L-START, up only), heard while RADAR is on (grey while it is off); the matrix's START is always in whole 16ths, so the chops land on the
   grid, GRID on or off. **CLEAR** while the loop plays fades it out first. **EDIT** arms it, at any **L-LEVEL**, 0
   too: take a loop with it silent and fade it in. The picture is a tape running past its head on the right: what it records drawn as it comes, the grid it
   locks to over it (the master's bars, the beats), the LENGTH LOOP takes framed with its ends on that grid; LOOP
@@ -192,7 +192,8 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
 - **SPACE** is the reverb, a **plate**: four diffusers into a tank of two branches in a figure of eight, its lines
   gently moving, so a long tail stays alive and never rings metallic. **SIZE** stretches it 0.35–1.75 x (turned, it
   glides there like tape), **DECAY** is its tail, 0.3 s to about 40 s, whatever the SIZE, **TONE** darkens it and
-  **R-LEVEL** is how much. The echoes and the loop go into it.
+  **R-LEVEL** is how much. The echoes and the loop go into it. A patch without a plate starts from SIZE 91, DECAY 79,
+  TONE 48 and R-LEVEL 30.
 - **FREEZE** (K1 of SPACE's FREEZE layer) closes the plate's input and holds its tail as it is, for as long as you like; play
   over it, turn K1 back and it dies away. What you play over it goes into a room beside the plate, and so does the
   frozen tail itself: one space for both, ringing as long and as loud as the plate would at that DECAY
@@ -238,8 +239,7 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   chord it takes the lowest note, with that note's own envelope and glide. It goes in clean after REACTOR, DISTROY
   and SPACE, so the low end stays tight. **SHAPE** (K1) runs from a sine to a triangle, whose overtones carry on small speakers; **OCTAVE** (K2) sets where it sits, from three octaves under the note to three
   over (an octave under unless you turn it; past 4 kHz it drops an octave, so it never folds back); **LEVEL** is on
-  K4. EDIT turns it on (the first time a sine under A); it is
-  saved with the patch; playing, it costs too little to measure.
+  K4 (a patch without it: a sine an octave under A, LEVEL 54). EDIT turns it on; it is saved with the patch; playing, it costs too little to measure.
 
 </td>
 </tr>
@@ -257,6 +257,7 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
 - **MOVE**: the nav in orbit or jumping on the beat, the Reactor's POS, the width, the cutoff and the FM moved with it.
 - **BREAK**: the Reactor's drive and DISTROY's gain, ALT, bias, feedback, fold and warp, the top bands first.
 - **CUTOFF** (K4): the synth's own, FILTER's K1 on the front page.
+- A macro moves what is on: an engine switched off stays off (BREAK does not bring in DISTROY, nor DROWN TIME or SPACE).
 - **MORE** (ALGORITHM): **BODY** (detune, fold, the top down), **AIR** (the top up, warp), **DROWN** (the
   room) each on its own knob, all three at once if you like, and **DARK**: every filter at once, turned up darker:
   the voices' FILTER from where it is set to ~200 Hz, DISTROY's TAME, SPACE's two TONEs, the Reactor an octave. DARK
@@ -324,7 +325,8 @@ SELECT leaves them, each with its slot's number at the right.
   plays), **EACH BAR** or **EACH BEAT** (a ramp down each beat pumps without the drums). An LFO's own page is one
   layer: **SHAPE**, **RATE**, **CLOCK** FREE or SYNC, and **CYCLE**, when it starts: LOOPS (it runs on), NOTE
   (restarts each note), ONCE (one cycle a note), or one cycle struck by RADAR 1 or the BAR (those synced). Where it
-  goes is MOD's: a slot with SOURCE LFO 1 or 2; the picture says where the matrix sends it.
+  goes is MOD's: a slot with SOURCE LFO 1 or 2; the picture says where the matrix sends it. An LFO never set starts
+  synced, a sine a bar, not 0.02 Hz.
 
 </td>
 </tr>
@@ -554,7 +556,7 @@ the keys). The CPU is on SETUP.
 | **K1–K4** | the four values in the row on top; on the FM-1 a fast turn goes further (slow, a step a detent; a fast spin crosses a level, an amount or the cutoff in about a turn), a list, a note or a semitone still one a detent |
 | **GLO** | what the keys do instead of playing (no knob layers), only on SEQ, ORBIT, MACROS and LOOPER (there GLO + OCT the loop's octave; elsewhere it neither latches nor lights): held, or a tap latches it (GLO lit) and a tap again, or a page button, lets it go; on SEQ, the keys transpose the track, in the master's key, the keys in it lit, OCT moves it an octave, ALGORITHM the scale, SELECT the root; on ORBIT the white keys the steps; on MACROS the switches |
 | **ALGORITHM** | **the knobs' layer**, on every page, a row of buttons on the bottom line, the one in use lit: the first the page's main four, **MORE** the rest of its settings, **TOOLS** what acts and its switches; each page keeps its own. NAV X/Y BANK TONE COURSE TOOLS · REACTOR REACT TONE STAGE F1-F4 MORE · DISTROY BAND SHAPE MIX LOOP · TIME DELAY MODE · SPACE PLATE FREEZE MORE · FILTER FILTER ENV 3 MORE · ENV ENV 1 ENV 2 · LFO LFO MODE · ARP ARP TOOLS · LOOPER LOOPER SLICE SEND TOOLS · SEQ STEP MORE TRACK PARTS TOOLS · ORBIT SONG PITCH LANE MACRO SETUP · MACROS MACROS MACRO 4 · SETUP SETUP MORE TOOLS (SUB, RADAR and MOD have one) |
-| **EDIT** | ON / OFF of what the page shows: COURSE (OFF, ON, LOOP), REACTOR, DISTROY, SPACE, TIME, LOOPER (armed), FILTER, SUB, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one). Off, the knobs are grey and the hint line says OFF where the row leaves room (not on SEQ and ORBIT, where you write a part while it is off) |
+| **EDIT** | ON / OFF of what the page shows: COURSE (OFF, ON, LOOP), REACTOR, DISTROY, SPACE, TIME, LOOPER (armed), FILTER, SUB, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one). EDIT is the switch, or GLO + its key on MACROS: no knob, macro or MOD slot turns anything on or off, and a level at 0 is on and silent. Off, the knobs are grey, still set it and show what it starts from when switched on, and the hint line says OFF where the row leaves room (not on SEQ and ORBIT, where you write a part while it is off). A factory patch or an older save with an engine at level 0 loads with it off and a level ready, sounding the same |
 | **PRESETS** | the patch (on SEQ the pattern, on ORBIT the song; the list says PATCHES, PATTERNS or SONGS): a list as it turns, the sound as it is; **EDIT** or **OCT+** loads, **OCT−** or HOME not now. One turn left of P01 is **NEW · INIT**: one sine on A1, every engine and FX off, a place to start; it shows NEW where the place is, and SAVE puts it in an empty one. A red lamp before the place (P01) means the sound has changed since it was loaded or saved. A pattern or a song loaded while it plays comes in at the one, from its step 1 (the hint line blinks P02: AT THE ONE till then) |
 | **SELECT** · **SEL** (SCALE on the SMK-37) | which one, where a page has them in a row: SEQ's step (PARTS: the part), ORBIT's step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's oscillator (A1 to D4; COURSE: its point), MOD's slot, SETUP's freeze log, SAVE's place · MONO → DUO → POLY. **GLO + SEL** (GLO held) is **HOLD**: the notes go on after you lift the keys, and the next key once every key is up starts a new hand; with ARP on it holds ARP's notes (the same switch as ARP's TOOLS HOLD). The status line says HOLD while it is on |
 | **PLAY** · **REC** · **SAVE** | the sequencer (**STOP** stops SEQ A, SEQ B and ORBIT only: the loop, ARP, HOLD and RADAR play on in time, and PLAY puts them on the one) · recording · a place of your own (32 patches, 32 patterns, 16 songs). **GLO + SAVE** (GLO held) is **COMPARE**: the saved sound is heard (the place says SAVED, blinking) while yours is kept; GLO + SAVE again, OCT−, or any knob turned, and yours is back; **OCT+** keeps the saved one. **GLO + PLAY** (GLO held) is **PANIC**: it stops everything: the tracks stop, every voice goes out, ARP's held list and what HOLD holds are let go, LOOP and the LOOPER go off (its loop kept), FREEZE off, and the echoes and the reverb fade out and empty in about a second; the sound itself stays as it is. SAVE: it plays on, the save is there at once, into the flash when PLAY stops (while the loop plays, once LOOPER is off). The flash keeps each save twice and writes over the older one: switched off (or restarted) in the middle of a save, the FM-1 starts with the save before it. Each save is read back; one the flash did not take says **SAVE FAILED** |
