@@ -886,6 +886,7 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     then the tables (`.rodata`) before the rest of the code, so the flash cache sees the audio at one place whatever
     else changes. The pool is 2 KB longer (0x54800: twelve MOD slots in the saved patches), from the
     bottom of the main stack, which is 22 KB (of which ~2 KB is used); `tools/build.py` reports it so.
+  - Each of these files says at its top that it was changed for Star Distroyer.
   - The second core, from felucca-bsp (MPL-2.0, [LICENSING.md](LICENSING.md)): `firmware/hal/fm1_cpu1.h`,
     `fm1_cpu1.S` and `fm1_cpu1_stop.h` are new. `firmware/app.ld` links its loop (`.c1_text`) into the RAM code;
     `firmware/hal/fm1_flash.h`'s `irq_save` waits for it to be idle before the flash goes off; `fm1_irq.h`'s

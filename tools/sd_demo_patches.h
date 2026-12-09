@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* The demos' patches: the factory set as it stood on 2026-11-22 (before the new collection), made from that day's
  * firmware/src/sd_patches.h by renaming alone (SD_P_* -> SD_D_*, SD_PATCH -> SD_DPATCH, its macros SDD_*), so every
  * demo and cue made with them sounds as it did, whatever the FM-1's list becomes. A demo loads one as the player's own

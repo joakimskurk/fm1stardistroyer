@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* FIRST CONTACT, a cue (not bound to run on the device as a demo). A signal from far away, a ship that answers, a
  * pulse, the contact, and what
  * is left after it. Original material: D minor with the stranger's G sharp (E over D), 72 BPM, 64 bars, ~3:35.

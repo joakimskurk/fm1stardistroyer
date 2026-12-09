@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* TAPESTRY: one FM-1 played by one person, the looper building the bed: REVERSE in use, a little longer, the reverb
  * on too, a carpet of sound.
  *

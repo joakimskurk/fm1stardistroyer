@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* The second film cue: the whole instrument, much more extreme, a sci-fi soundtrack immensely big, hard and
  * distorted, yet melancholy and beautiful; a proper filter on the melody at the start, plenty of space, more parts
  * and a wall of sound.

@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* ARMADA: one take with the drums (worked out musically, more of the functions, melodic, big, sci-fi epic). The
  * FM-1's second demo (SETUP's ALGORITHM), recorded as SINGULARITY is.
  *

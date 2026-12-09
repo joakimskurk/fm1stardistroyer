@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* HELIOPAUSE, a cue (everything in RANGE, the looping tape as texture, RADAR at least once; more of the plate and
  * the delay, FREEZE an octave down and an octave up, ambient before it gets intense, extreme at the climax): where
  * the sun's wind gives way to the dark between the stars.

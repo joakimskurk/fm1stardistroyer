@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* RANGE: the span of one FM-1 running Star Distroyer, in one take: not a long cinematic piece but something that
  * evolves through everything the synth on the FM-1 can do itself. The first played seven scenes with a stop between
  * each, on the patches of then; this one never stops, and plays the factory collection as the FM-1 has it now

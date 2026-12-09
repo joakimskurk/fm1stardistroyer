@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* SINGULARITY: one take, the most one FM-1 can do by itself: no layers, one stem, a lot of the firmware.
  *
  *   sd_singularity OUT.wav

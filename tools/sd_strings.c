@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* The bowed-string match: two recorded scales, a cello's and a violin's, as close as one patch can get to both.
  *
  *   sd_strings piece OUT.wav [PARAMS]   a short duo with the patch: an original cantabile in D minor, 66 BPM, eight

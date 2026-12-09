@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Joakim (joakimskurk)
 // The CONSOLE's frames (firmware/src/sd_console.h) as the page reads them (web/console/frame.js): the player's
 // firmware (WebAssembly) makes them, frame.js reads every field of every slow part to its end; each fits the FM-1's
 // USB queue; what they say follows the firmware (the boot's patch, the tempo, PLAY, SEQ A's steps moving, a key's

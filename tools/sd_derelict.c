@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Joakim (joakimskurk) */
 /* DERELICT, an overture (2 minutes with the patches, at most four tracks at once; a little noisy, cinematic,
  * staccato, flowing, beautiful and melancholic; all the banks; the app's tools, not classic FM; nothing the firmware
  * could not do on an FM-1; its themes close together, the lead far back in reverb and delay, and low).
