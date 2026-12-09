@@ -98,13 +98,13 @@
  *              opens on the one POS is on; SELECT takes POS along): K1 TYPE (13 vowels, 13 chords: a list) K2 PITCH K3 WIDTH K4 LEVEL; F1-F4
  *              its four; MORE: TRACK (OFF KEY HARM KEY+H), LOW, STAGES how many it uses, 1..6 (SD_R_NST: POS's turn
  *              and the clock across those; one for a plain monosynth). The keys play in every layer
- *              (STAGES was GLO + B10 till 2026-11-22). A patch with no stages starts from six vowels on POS, so it
+ *              A patch with no stages starts from six vowels on POS, so it
  *              sounds (react_first). The picture: the filters as peaks across the width, under them the
  *              six stages as a piano roll (the one playing red)
  *   DISTROY    SELECT the band 1..4 (LOW LO-MID HI-MID TOP, its frame in the picture). BAND: TYPE (NONE SOFT HARD
  *              FOLD CRUSH) DRIVE, ALT by what it does for the type (KNEE SPACING DEPTH), LEVEL; SHAPE: BIAS PAN
  *              DYNAMIC (PHAT .. SHARP) BODY; MIX: the band's SPLIT, the whole's XOVER, MIX and AFTER (REACTOR, or
- *              SPACE: last in the chain, 2026-11-27); LOOP: FDBK TIME SPREAD TAME. A patch with no bands starts from four that sound (dest_first)
+ *              SPACE: last in the chain); LOOP: FDBK TIME SPREAD TAME. A patch with no bands starts from four that sound (dest_first)
  *   SPACE      the reverb: PLATE: SIZE DECAY TONE R-LEVEL. On the second core a plate, on one core the room. FREEZE:
  *              K1 FREEZE (the player's, not saved: the plate's input closed, its tail held for ever), K2 PITCH (the
  *              player's: the frozen tail up or down, -12 .. 12 semitones, in and out over 50 ms; on the second core;

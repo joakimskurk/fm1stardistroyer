@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 joakimskurk */
 /* The engines' switches on the host with tests/scripts/sw1.txt: EDIT the only switch, the knobs setting an engine while
- * it is off. GROWL (no delay, no plate): TIME off, drawn as it starts (SYNC 1/4D) while the patch stays as loaded;
+ * it is off. GRAVITY (no delay, no plate): TIME off, drawn as it starts (SYNC 1/4D) while the patch stays as loaded;
  * EDIT on TIME: SYNC, PING-PONG, 1/4D, FDBK, TONE, heard. SPACE: R-LEVEL turned up, still off, and said; SIZE and DECAY
  * turned while off, then EDIT: on, with what was turned, the engine playing that patch. Then every factory patch and
  * INIT loaded (sw_fix: an engine at level 0 off, a level ready) against the same bytes loaded as they were: the same
@@ -57,7 +57,7 @@ __attribute__((destructor)) static void sw_check(void)
     const uint16_t q14 = (uint16_t)(10u * 65536u / 12u + 100u);   /* (1/4D) */
     SW_CHECK(!sw[0].on_t && !sw[0].on_s && !sw[0].time && !sw[0].size && !sw[0].ed && (sw[0].fx_eng & (SD_FX_TIME | SD_FX_SPACE)) ==
              (SD_FX_TIME | SD_FX_SPACE) && sw[0].dlvl && sw[0].rlvl,
-             "GROWL loaded: TIME %u SPACE %u (off), TIME %u SIZE %u (unset), changed %u, levels ready %u %u", sw[0].on_t, sw[0].on_s,
+             "GRAVITY loaded: TIME %u SPACE %u (off), TIME %u SIZE %u (unset), changed %u, levels ready %u %u", sw[0].on_t, sw[0].on_s,
              sw[0].time, sw[0].size, sw[0].ed, sw[0].dlvl, sw[0].rlvl);
     SW_CHECK(sw[1].page == PAGE_TIME && !sw[1].on_t && !strcmp(sw[1].k1, "1/4D") && !sw[1].time && !sw[1].ed && !sw[1].e_time,
              "TIME off, never set: TIME shown '%s' (1/4D), the patch's %u and the engine's %u still 0, changed %u", sw[1].k1,
@@ -95,7 +95,7 @@ __attribute__((destructor)) static void sw_check(void)
                  i < SD_PATCHES ? SD_PATCH_NAME[i] : "INIT", d, offs, want, b.r_mix, b.d_mix, b.s_rlevel, b.s_dlevel, b.sub_lvl, b.f_type);
     }
     {                                           /* a patch saved so (LV_SW): on at level 0 stays on */
-        SdPatch p = SD_PATCH[SD_P_GROWL];
+        SdPatch p = SD_PATCH[SD_P_GRAVITY];
         p.lv |= LV_SW; p.s_dlevel = 0;
         patch_fix(&p);
         SW_CHECK(!(p.fx_off & SD_FX_TIME) && !p.s_dlevel, "a save with TIME on at 0: off %02x, D-LEVEL %u", p.fx_off, p.s_dlevel);

@@ -278,7 +278,7 @@ static void lab_build(void)
     lab_add(G_RADAR, "AMOUNT %", P(tur_amt), LAB_I8, LAB_RAW, 0, -100, 100);
     lab_add(G_RADAR, "OFFSET %", P(tur_off), LAB_I8, LAB_RAW, 0, -100, 100);   /* (2026-11-21) */
     lab_add(G_MACRO, "TRIM 0.5dB", P(trim), LAB_I8, LAB_RAW, 0, SD_TRIM_LO, SD_TRIM_HI);   /* (2026-11-21) */
-    lab_add(G_MACRO, "LEVELS V", P(lv), LAB_U8, LAB_RAW, 0, 0, 15);   /* (bit 2: the macros apart, 2026-11-23; bit 3:
+    lab_add(G_MACRO, "LEVELS V", P(lv), LAB_U8, LAB_RAW, 0, 0, 15);   /* (bit 2: the macros apart; bit 3:
                                                    the switches fx_off's bits alone, sw_fix) */
     lab_add(G_FILTER, "SUB LEVEL", P(sub_lvl), LAB_U16, LAB_99, 0, 0, 65535);   /* (2026-11-21) */
     lab_add(G_FILTER, "SUB SHAPE %", P(sub_shape), LAB_U8, LAB_RAW, 0, 0, 100);

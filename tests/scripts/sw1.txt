@@ -1,8 +1,8 @@
-# SW1: the engines' switches, EDIT the only one. PRESETS (6) +2: GROWL (no delay, no plate), EDIT (6) loads; FX (2)
+# SW1: the engines' switches, EDIT the only one. PRESETS (6) +3: GRAVITY (no delay, no plate), EDIT (6) loads; FX (2)
 # three times: REACTOR, DISTROY, TIME, off, drawn as it starts (SYNC 1/4D); EDIT: TIME on, SYNC PING-PONG 1/4D with
 # feedback. FX: SPACE, off; R-LEVEL (K4, 5) +10: still off, said; SIZE (K1, 2) -20, DECAY (K2, 3) +5 while off; EDIT:
 # on with them. tests/app_switch_test.c checks it at each step.
-1700 enc 6 2
+1700 enc 6 3
 1800 btn 6
 2100 btn 2
 2200 btn 2
