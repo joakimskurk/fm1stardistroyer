@@ -78,7 +78,9 @@
  *              chain FILT REAC DIST TIME SPAC on the black keys F#3..D#4 (B1..B5), in its order; under it the players
  *              on the white keys under them, F3..F4, two rows: ARP SEQ A SEQ B ORBIT (what plays), SUB FREEZE LOOP
  *              RADAR (what is done to the sound): eight buttons, the drums not on HOME
- *   SETUP      the FM-1's, kept: K1 TEMPO, 40..240 BPM (a MIDI clock's while one leads; MORE's K2 CORES, K3 CLICK;
+ *   SETUP      the FM-1's, kept: K1 TEMPO, 40..240 BPM (a MIDI clock's while one leads; MORE's K1 RESYNC, when the
+ *              tracks go back to step 1: OFF MASTER 1 2 4 8 BAR, MASTER the default (sd_engine.h's SD_RS_*); K2
+ *              CORES, K3 CLICK;
  *              MIDI (2026-11-28): K1 CLK IN, AUTO a MIDI clock leads when it comes, OFF not heard (MORE's SYNC till
  *              then), K2 CLK OUT ON / OFF, K3 CH IN ALL 1..16 OFF, K4 CH OUT 1..16 OFF, a lamp each), K2 XPOSE (IN KEY or
  *              CHROM), K3 MASTER (SEQ A or B: whose one leads); a turn right the second; K4 COLOUR, the screen's accent
@@ -1043,9 +1045,9 @@ static uint16_t knob_q(uint16_t v, int32_t e)
 /* ---- MIDI in: from the main loop, and from app_idle while the screen draws (idle_ok) */
 static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate, ahold, xchrom, sync_int, master, accent,
                 one_core, song, drum, dpad; SdDrumKit dkit; SdDrumPat dpat; SdDrumMore dmore; uint8_t dperc, click, rec_poly, nfac,
-                midi_co, midi_ci, midi_cho; } set =
+                midi_co, midi_ci, midi_cho, resync; } set =
     {0, 120, SD_PATCH_WORST, SD_MODE_MONO, 0, SD_AM_UP, 2, 1, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, {{{{0}}}}, {{{0}}}, {{{0}}}, 0, 0, 0, SD_PATCHES,
-     0, 0, 0};   /* (xchrom: the transposes
+     0, 0, 0, 0};   /* (xchrom: the transposes
                                                    in semitones; 0, the default, IN KEY: in SEQ A's scale. sync_int: a
                                                    MIDI clock not heard; 0, the default, AUTO: one leads when it
                                                    comes. master: the track whose one leads, 0 A, 1 B. one_core:
@@ -1064,10 +1066,15 @@ static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate
                                                    loads, stays the same place of the player's. midi_co, midi_ci,
                                                    midi_cho: SETUP's MIDI (2026-11-28): the clock out ON (0) or OFF;
                                                    the channel notes come in on, 0 ALL, 1..16, 17 OFF; the channel the
-                                                   keys go out on, 0..15 (1..16), 16 OFF (0 each: as before) */
+                                                   keys go out on, 0..15 (1..16), 16 OFF (0 each: as before). resync:
+                                                   SETUP's RESYNC, 1 + SD_RS_* (OFF MASTER 1 2 4 8 BAR), in the pad
+                                                   byte after midi_cho: 0, none saved or a record from before it,
+                                                   is the default, MASTER (app_main) */
                                                 /* kept in flash; DISTROY first: the costliest patch, so fm1-emu
                                                    measures it. patch: the factory's SD_PATCHES, then the player's */
 _Static_assert(sizeof set + STORE_FOOT <= SECTOR_MAX, "a sector holds the settings (and its copy's number)");
+_Static_assert(__builtin_offsetof(__typeof__(set), resync) + 1u == sizeof set, "RESYNC in the pad byte: the record "
+               "keeps its size, so one saved before it loads whole");
 
 #if FM1_CPU1
 static int app_cores(void)                      /* SETUP's CORES as saved: 1 or 2 (none saved: 2) */
@@ -1473,6 +1480,8 @@ static const char *const SDIV_NAME[SD_SDIVS] = {"1/32", "1/16T", "1/16", "1/8T",
                                                 "1/16D", "1/4T", "1/8D", "1/2"};
 static const char *const CLICK_NAME[3] = {"OFF", "REC", "PLAY"};   /* (SETUP's CLICK: never, while SEQ records,
                                                    whenever it plays) */
+static const char *const RSY_NAME[SD_RSS] = {"OFF", "MASTER", "1 BAR", "2 BAR", "4 BAR", "8 BAR"};   /* (SETUP's
+                                                   RESYNC, SD_RS_*'s order) */
 static const char *const SLIDE_NAME[SD_SLIDES] = {"30 MS", "60 MS", "100 MS", "150 MS", "250 MS", "400 MS", "600 MS",
                                                   "1 S"};   /* (a SLIDE step's TIME, on MORE's K1) */
 static const char *const SCALE_NAME[SD_SCALES] = {"MINOR", "MAJOR", "DORIAN", "PHRYG", "PENTA-", "PENTA+", "CHROM",
@@ -4166,7 +4175,8 @@ static void knobs_of(void)
         }
         break;
     }
-    case PAGE_SETUP:                            /* the FM-1's: TEMPO XPOSE MASTER COLOUR; MORE CORES CLICK; MIDI; TOOLS */
+    case PAGE_SETUP:                            /* the FM-1's: TEMPO XPOSE MASTER COLOUR; MORE RESYNC CORES CLICK; MIDI;
+                                                   TOOLS */
         if (l == LU_TOOLS) {                    /* (the picture draws these: page_full) */
             k0(0); k0(1); k0(2); k0(3);
             break;
@@ -4178,8 +4188,8 @@ static void knobs_of(void)
             kt(3, "CH OUT", CH_NAME[set.midi_cho < 16u ? set.midi_cho + 1u : 17u]);
             break;
         }
-        if (l == LU_MORE) {
-            k0(0);                              /* (SYNC: MIDI's CLK IN since 2026-11-28) */
+        if (l == LU_MORE) {                     /* RESYNC CORES CLICK */
+            kt(0, "RESYNC", RSY_NAME[(set.resync - 1u) % SD_RSS]);
 #if FM1_CPU1
             kt(1, "CORES", set.one_core ? "1" : "2");
 #else
@@ -6296,7 +6306,7 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
 #endif
     char s[16], *p;
     for (k = 0; k < 4u; k++) {
-        const char *nm = tl ? TN[k] : ml ? MN[k] : !l2 ? NM[k] : k == 1u ? (cores ? "CORES" : 0) :
+        const char *nm = tl ? TN[k] : ml ? MN[k] : !l2 ? NM[k] : k == 0u ? "RESYNC" : k == 1u ? (cores ? "CORES" : 0) :
                          k == 2u ? "CLICK" : 0;   /* (CLICK's name over its buttons, so they say what
                                                    they choose) */
         if (k) cv_line((int32_t)k * 60, 18, (int32_t)k * 60, 90, C_GRID);
@@ -6348,13 +6358,20 @@ static void pic_setup_full(void)                /* SETUP: each knob's choices as
                 cv_text(150 - text_w(&FONT_S, s) / 2, 80, &FONT_S, s, C_ICE_D);
             }
         }
-    } else if (l2) {                            /* MORE: CORES and CLICK, each its choices (the battery's volts in the
-                                                   strip under them; SYNC: MIDI's CLK IN since 2026-11-28) */
+    } else if (l2) {                            /* MORE: RESYNC, CORES and CLICK, each its choices (the battery's
+                                                   volts in the strip under them) */
+        static const char *const BARS[4] = {"1", "2", "4", "8"};
+        uint32_t c, r = (set.resync - 1u) % SD_RSS;
+        btn(4, 20, 52, RSY_NAME[SD_RS_OFF], r == SD_RS_OFF);   /* RESYNC: OFF, MASTER, then the bars a small button
+                                                   each in a row, BARS under them */
+        btn(4, 42, 52, RSY_NAME[SD_RS_MASTER], r == SD_RS_MASTER);
+        for (c = 0; c < 4u; c++) btn(5 + (int32_t)c * 13, 64, 11, BARS[c], r == SD_RS_BAR1 + c);
+        cv_text(30 - text_w(&FONT_S, "BARS") / 2, 81, &FONT_S, "BARS", C_ICE_D);
 #if FM1_CPU1
         btn(64, 20, 52, "2", !set.one_core);    /* CORES, from the next start */
         btn(64, 42, 52, "1", set.one_core);
 #endif
-        { uint32_t c; for (c = 0; c < 3u; c++) btn(124, 20 + (int32_t)c * 22, 52, CLICK_NAME[c], set.click == c); }   /* CLICK */
+        for (c = 0; c < 3u; c++) btn(124, 20 + (int32_t)c * 22, 52, CLICK_NAME[c], set.click == c);   /* CLICK */
     } else {                                    /* TEMPO (a MIDI clock's: its own, CLK) XPOSE MASTER COLOUR */
         if (eng.clk_on) {
             uint32_t b = eng.clk_beat;
@@ -7846,6 +7863,8 @@ static void app_main(void)
     if (set.accent >= SD_ACCENTS) set.accent = 0;
     if (set.one_core > 1u) set.one_core = 0;
     if (set.click > 2u) set.click = 0;
+    if (set.resync < 1u || set.resync > SD_RSS) set.resync = 1u + SD_RS_MASTER;   /* (RESYNC: none saved, or a record
+                                                   from before it, its pad byte 0: the default) */
     if (set.rec_poly > 1u) set.rec_poly = 0;
     if (set.song >= USONGS) set.song = 0;
     if (!k) { set.dkit = SD_DR_KIT0; sd_dr_pat0(&set.dpat); set.drum = 0; }   /* (none saved: the lab's kit, its beat) */
@@ -8642,10 +8661,14 @@ static void app_main(void)
                     if (c != (int32_t)set.midi_cho) { set.midi_cho = (uint8_t)c; dirty = 1; }
                 }
                 if (dirty && !d0) t_change = fm1_ms;
-            } else if (page == PAGE_SETUP && l == LU_MORE) {   /* SETUP's MORE: K2 CORES, a turn left 1, right 2: at
-                                                   the next start; K3 CLICK (K1: SYNC till 2026-11-28, MIDI's CLK IN) */
+            } else if (page == PAGE_SETUP && l == LU_MORE) {   /* SETUP's MORE: K1 RESYNC; K2 CORES, a turn left 1,
+                                                   right 2: at the next start; K3 CLICK */
                 uint32_t d0 = dirty;
-                (void)enc_take(ENC_KNOB1);
+                if ((e = enc_take(ENC_KNOB1)) != 0) {   /* RESYNC: OFF MASTER 1 2 4 8 BAR, a step a detent, no wrap */
+                    int32_t c = (int32_t)set.resync + e;
+                    c = c < 1 ? 1 : c > (int32_t)SD_RSS ? (int32_t)SD_RSS : c;
+                    if (c != (int32_t)set.resync) { set.resync = (uint8_t)c; dirty = 1; }
+                }
 #if FM1_CPU1
                 uint8_t v;
                 if ((e = enc_take(ENC_KNOB2)) != 0 && set.one_core != (v = (uint8_t)(e < 0))) {
@@ -9077,6 +9100,8 @@ static void app_main(void)
                                                    track's voice (you hear what you record, or try a line over it) */
         eng.xkey = (uint8_t)!set.xchrom;        /* the transposes IN KEY (SETUP's XPOSE) */
         eng.master = set.master;                /* the track whose one leads (SETUP's MASTER) */
+        eng.rs_mode = (uint8_t)((set.resync - 1u) % SD_RSS);   /* when the tracks go back to step 1 (SETUP's
+                                                   RESYNC; the demo: a fresh engine's, OFF) */
         eng.sp_freeze = sp_frz;                 /* SPACE's FREEZE (ALGORITHM there) */
         eng.sp_pitch = sp_pitch;                /* its PITCH (GLO + K2 there) */
         eng.lp_len = lp_len;                    /* LOOPER's (EDIT there arms it or not: L-LEVEL) */

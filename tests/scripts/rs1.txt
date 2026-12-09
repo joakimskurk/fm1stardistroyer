@@ -1,0 +1,18 @@
+# RS1: SETUP's RESYNC. HOME (8): SETUP; ALGORITHM (1) +1: MORE (2 BAR lit, shot 2000); K1 (2) -3: OFF; +1: MASTER;
+# -5: OFF (no wrap); +20: 8 BAR (shot 2700); -4: MASTER. Kept in the flash (quiet, 2 s on). ALGORITHM +2: TOOLS, K1 a
+# detent and OCT+ (1): DEMO 1 plays (with OFF); PLAY (12) stops it, MASTER the engine's again.
+# Checked by tests/app_resync_test.c.
+1800 btn 8
+1900 enc 1 1
+2000 shot
+2100 enc 2 -3
+2300 enc 2 1
+2500 enc 2 -5
+2700 enc 2 20
+2750 shot
+2900 enc 2 -4
+5500 enc 1 2
+5600 enc 2 1
+5700 btn 1
+9000 btn 12
+10000 end

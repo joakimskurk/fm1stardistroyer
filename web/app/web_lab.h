@@ -433,7 +433,8 @@ WEB_EXPORT(web_orb_apply) void web_orb_apply(void)
 }
 enum { LAB_LS_BPM, LAB_LS_MODE, LAB_LS_ARP, LAB_LS_AMODE, LAB_LS_ADIV, LAB_LS_AOCT, LAB_LS_AGATE, LAB_LS_AHOLD,
        LAB_LS_ON_A, LAB_LS_ON_B, LAB_LS_MASTER, LAB_LS_CHROM,
-       LAB_LS_LOOP, LAB_LS_REV, LAB_LS_LLEN, LAB_LS_LLVL, LAB_LS_LSPEED, LAB_LS_LGLIDE, LAB_LS_FREEZE, LAB_LSN };
+       LAB_LS_LOOP, LAB_LS_REV, LAB_LS_LLEN, LAB_LS_LLVL, LAB_LS_LSPEED, LAB_LS_LGLIDE, LAB_LS_FREEZE,
+       LAB_LS_RESYNC, LAB_LSN };
 WEB_EXPORT(web_lset) uint32_t web_lset(uint32_t i)
 {
     switch (i) {
@@ -456,6 +457,7 @@ WEB_EXPORT(web_lset) uint32_t web_lset(uint32_t i)
     case LAB_LS_LSPEED: return (uint32_t)(int32_t)lp_speed;   /* (semitones x 256, -3072 .. 3072: the page reads it signed) */
     case LAB_LS_LGLIDE: return lp_glide;
     case LAB_LS_FREEZE: return sp_frz;
+    case LAB_LS_RESYNC: return (set.resync - 1u) % SD_RSS;   /* (SD_RS_*: SETUP's RESYNC) */
     default: return 0xFFFFFFFFu;
     }
 }
@@ -483,6 +485,8 @@ WEB_EXPORT(web_lset_put) void web_lset_put(uint32_t i, uint32_t v)   /* (the mai
     case LAB_LS_LSPEED: { int32_t q = (int32_t)v; lp_speed = (int16_t)(q < -3072 ? -3072 : q > 3072 ? 3072 : q); break; }
     case LAB_LS_LGLIDE: lp_glide = (uint16_t)(v > 65535u ? 65535u : v); break;
     case LAB_LS_FREEZE: sp_frz = (uint8_t)(v != 0u); break;
+    case LAB_LS_RESYNC: if (v < SD_RSS) { set.resync = (uint8_t)(1u + v); set_dirty = 1; } break;   /* (kept, as
+                                                   K1 on SETUP's MORE keeps it) */
     default: break;
     }
 }

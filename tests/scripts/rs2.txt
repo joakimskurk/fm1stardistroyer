@@ -1,0 +1,3 @@
+# RS2: a settings record from before RESYNC (tests/app_resync_test.c with -DRS_OLD writes it): at the start RESYNC
+# is 2 BAR, CLICK and MASTER as the record has them. Checked there.
+2100 end
