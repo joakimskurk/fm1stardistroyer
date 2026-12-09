@@ -36,7 +36,7 @@ static const char *const NAME[] = {
     "core 2 at it: RETS", "core 2 at it: gave up", "core 2 at it: rejected", "core 2 at it: misread",
     "core 2 at it: zero word misreads", "core 2 at it: zero word last",
     "RAM code: words unlike the flash", "RAM code: first unlike", "RAM code: last unlike",
-    "RAM code: the KB with one (bits)", "supplies at the boot", "supplies as set",
+    "RAM code: the 2 KB with one (bits)", "supplies at the boot", "supplies as set",
     "clock: measured (MHz x 10)", "clock: SYS_DIV", "clock: CLK_CON0", "clock: CLK_CON2", "clock: PLL_CON0",
     "clock: PLL_CON1", "clock: PLL2_CON0", "clock: PLL2_CON1",
     "CPU: worst since the start (0.1 %)", "CPU: gaps since the start (interrupts past their time)",
@@ -48,7 +48,7 @@ static const char *const NAME[] = {
     "OCT- at power-on: buttons", "OCT- at power-on: rows seen (OCT- col | OCT+ col << 8 | any key << 16)",
     "OCT- at power-on: frames", "OCT- at power-on: TIMER4 at it",
     "OCT- second look: buttons", "OCT- second look: rows seen (OCT- col | OCT+ col << 8 | any key << 16)",
-    "OCT- second look: frames", "OCT- second look: TIMER4 at it"};
+    "OCT- second look: frames", "OCT- second look: TIMER4 at it", "main stack: deepest use (B, of 8960)"};
 #define NNAME ((int)(sizeof NAME / sizeof NAME[0]))
 /* the second page: the watch, then each core's record (hal/fm1_cpu1.h's fm1_dump_t, 57 words) */
 static const char *const NAME2[] = {"page", "watch: CPU0's windows", "watch: core 2's windows", "watch: DMA's windows",
@@ -310,7 +310,7 @@ int main(int argc, char **argv)
         if (lg) fclose(lg);
         return 0;
     }
-    printf("time      up s   CPU   mode play  core2 on/gave/cut  jobs      rejected  zero-word misreads  core2 faults  RAM code unlike (KB bits)"
+    printf("time      up s   CPU   mode play  core2 on/gave/cut  jobs      rejected  zero-word misreads  core2 faults  RAM code unlike (2 KB bits)"
            "  worst  gaps  core2 wait\n");
     for (;;) {
         char line[256], ts[16];

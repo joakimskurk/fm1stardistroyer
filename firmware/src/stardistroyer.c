@@ -7496,8 +7496,9 @@ static void midi_in(void)
  * how many: ticks); the zero word's misreads (count, last value); the P33 timeouts; the battery; the last crash
  * (fm1_crash, 16 words: kept through the restart); core 2's record at it (fm1_c1_last, 11 words); the RAM code
  * against its copy in the flash (_rt_start.._rt_end vs _rt_load: the words that differ, the first and last such
- * address, which KB of the 32 has one: 2026-11-17, does something write over it?); the supplies at the boot and as
- * set; the clock at the boot (measured, MHz x 10; SYS_DIV, CLK_CON0, CLK_CON2, PLL_CON0/1, PLL2_CON0/1).
+ * address, which 2 KB has one: does something write over it?); the supplies at the boot and as set; the clock at
+ * the boot (measured, MHz x 10; SYS_DIV, CLK_CON0, CLK_CON2, PLL_CON0/1, PLL2_CON0/1); ...; the main stack's
+ * deepest use since the start (stk_used).
  * F0 7D 53 44 03 F7 asks for the second page (two cores only: F0 7D 53 44 04 <n> ... F7): 2; the watch as it stands
  * (fm1_cpu1.h's fm1_cpu1_watch_state, 6 words); each core's record at its last fault (fm1_dump[0], [1]: 57 words
  * each). 2026-11-18, who writes where it must not */
@@ -7505,9 +7506,24 @@ static void midi_in(void)
 #define SD_DIAG_MAXW 121u
 _Static_assert(1u + 6u + 2u * (sizeof(fm1_dump_t) / 4u) <= SD_DIAG_MAXW, "the second page holds both records");
 #else
-#define SD_DIAG_MAXW 96u                       /* (the status page is 90 words since 2026-11-25, 82 since the 22nd:
-                                                   72 overran v and out on the one-core builds, the SMK-37's too) */
+#define SD_DIAG_MAXW 96u                       /* (the status page is 91 words: a page longer than this overruns
+                                                   v and out on the one-core builds, the SMK-37's too) */
 #endif
+#define SD_STK_MARK 0x5DA75DA7u
+extern char _ustack_top[];                      /* (_ustack_lo: fm1_guard.h) */
+static void stk_mark(void)                      /* the main stack below this frame marked, at the start: stk_used
+                                                   finds how deep it has gone since (8.75 KB, app.ld) */
+{
+    uint32_t here = 0, *w = (uint32_t *)(void *)_ustack_lo;
+    uintptr_t end = (uintptr_t)&here - 256u;
+    while ((uintptr_t)w < end) *w++ = SD_STK_MARK;
+}
+static uint32_t stk_used(void)                  /* bytes from the stack's top down to the deepest word written */
+{
+    const uint32_t *w = (const uint32_t *)(const void *)_ustack_lo;
+    while ((uintptr_t)w < (uintptr_t)_ustack_top && *w == SD_STK_MARK) w++;
+    return (uint32_t)((uintptr_t)_ustack_top - (uintptr_t)w);
+}
 static void sd_diag_send(uint32_t kind, const uint32_t *v, uint32_t k)
 {
     uint8_t out[7u + SD_DIAG_MAXW * 8u];        /* (on the stack: the SMK-37 has no RAM to spare; sent before
@@ -7645,7 +7661,7 @@ static void sd_diag_service(void)
                 if (!bad) first = a;
                 last = a;
                 bad++;
-                kb |= 1u << ((a - 0x01C00000u) >> 10 & 31u);
+                kb |= 1u << ((a - 0x01C00000u) >> 11 & 31u);
             }
         v[k++] = bad;
         v[k++] = first;
@@ -7674,7 +7690,8 @@ static void sd_diag_service(void)
     v[k++] = boot_run.c1;
     v[k++] = boot_run.stop_ms;                  /* its last STOP, ms, */
     v[k++] = boot_run.play_ms;                  /* after how long a PLAY */
-    for (i = 0; i < 8u; i++) v[k++] = recovery_seen[i];   /* (2026-11-25) the two looks for OCT- at the start */
+    for (i = 0; i < 8u; i++) v[k++] = recovery_seen[i];   /* the two looks for OCT- at the start */
+    v[k++] = stk_used();
     sd_diag_send(0x02u, v, k);
 }
 #endif
@@ -7799,6 +7816,9 @@ static void app_main(void)
         started = 1;
 #endif
 
+#if !defined(DINGHY_HOST)
+    stk_mark();
+#endif
     sd_engine_init(&eng);
     eng_setup();                                /* (the pool is not cleared at boot: SPACE's lines start silent) */
 #if !defined(DINGHY_HOST) && defined(SD_RAM2) && SD_RAM2

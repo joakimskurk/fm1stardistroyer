@@ -2348,7 +2348,7 @@ SD_HOT static void sd_lp_sync(SdSpace *s, uint32_t now, uint32_t nowc, uint32_t 
  * an ordinary one and a half bar 3/4, so the one draws it. The looper records all the while, so a line passed is
  * there to loop from at once: its end on the line, the head on as far as the line is back. Returns the clock time
  * back to the line (negative), on to it (positive), 0 on it. Stopped: 0 (it locks where it is pressed) */
-SD_HOT static uint32_t sd_lp_knob(const SdEngine *e)  /* LENGTH's knob in 192nds of a 16th, not halved to fit (2026-11-25) */
+SD_HOT static uint32_t sd_lp_knob(const SdEngine *e)  /* LENGTH's knob in 192nds of a 16th, not halved to fit */
 {
     uint32_t dv = sd_lp_div(e->lp_len);
     dv = dv < SD_LP_NDIV ? dv : SD_LP_NDIV - 1u;
