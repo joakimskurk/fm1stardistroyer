@@ -34,7 +34,8 @@ static void sw_poll(void)
 /* the factory's sound, each patch as its bytes were loaded (the switches by level) and as sw_fix loads it */
 static SdEngine se;
 static SdSpaceMem ssm;
-static int32_t ra[2u * 44100u], rb[2u * 44100u];
+#define SW_N (1378u * SD_SUB)                   /* a second in whole sub-blocks: a part block would write past the end */
+static int32_t ra[2u * SW_N], rb[2u * SW_N];
 static void sw_render(const SdPatch *p, int32_t *o, uint32_t n)
 {
     static const uint8_t NT[4] = {45, 52, 57, 64};
@@ -53,7 +54,7 @@ static void sw_render(const SdPatch *p, int32_t *o, uint32_t n)
 #define SW_CHECK(c, ...) do { if (!(c)) { printf("FAIL  SWITCH: " __VA_ARGS__); printf("\n"); bad = 1; } } while (0)
 __attribute__((destructor)) static void sw_check(void)
 {
-    uint32_t bad = 0, i, n = 44100u;
+    uint32_t bad = 0, i, n = SW_N;
     const uint16_t q14 = (uint16_t)(10u * 65536u / 12u + 100u);   /* (1/4D) */
     SW_CHECK(!sw[0].on_t && !sw[0].on_s && !sw[0].time && !sw[0].size && !sw[0].ed && (sw[0].fx_eng & (SD_FX_TIME | SD_FX_SPACE)) ==
              (SD_FX_TIME | SD_FX_SPACE) && sw[0].dlvl && sw[0].rlvl,
