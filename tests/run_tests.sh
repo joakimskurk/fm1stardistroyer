@@ -81,6 +81,8 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "COMPARE and its lamp, INIT, SLICE's CHOP, PANIC (the workshop's, 2026-11-27)" "$OUT/app_cmp_test" "$OUT/app_cmp_test" tests/scripts/cmp1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_khold_test" tests/app_khold_test.c
 run "HOLD on the keys: GLO + SEL, a key let go goes on, off lets it go" "$OUT/app_khold_test" "$OUT/app_khold_test" tests/scripts/khold1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_stop_test" tests/app_stop_test.c
+run "STOP stops the tracks only (the loop on in time, a step heard never held), PANIC quiets all" "$OUT/app_stop_test" "$OUT/app_stop_test" tests/scripts/stop1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_midi_test" tests/app_midi_test.c
 run "SETUP's MIDI: CH IN, CH OUT, CLK OUT and CLK IN" "$OUT/app_midi_test" "$OUT/app_midi_test" tests/scripts/midi2.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_save500_test" tests/app_save500_test.c

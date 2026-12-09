@@ -2247,39 +2247,38 @@ static void test_looper_wishes(void)
            "a lowpass shut %.0f dB, a highpass high %.0f dB on a 440 Hz loop; R-SEND %+.1f dB, D-SEND %+.1f dB\n",
            armed0, none, quiet, 20 * log10(lp / off), 20 * log10(hp / off), 20 * log10(r1 / r0), 20 * log10(d1 / d0));
 }
-/* the looper and the transport (the loop stops with playback and starts again in sync): START
- * at 0.1 s, LOOP at 1.03 s (off any beat: 0.93 s, 2563 ticks, after START), STOP at 2.0 s: it fades out and waits
- * (its memory kept), START again at 2.6 s: its head where it stood against the master's one (-T round the loop, to
- * the sample), it sounds as before, no step bigger than the sine's own; let go of PLAY a second time and LOOP off,
- * it records again. Then LOOP while stopped: START puts its start on the one, crossfaded */
+/* the looper and the transport (STOP stops the tracks only: the loop plays on; PLAY puts its start on the one): START
+ * at 0.1 s, LOOP at 1.03 s (off any beat: 0.93 s after START), STOP at 2.0 s: it plays on at its level, no step
+ * bigger than the sine's own; START again at 2.6 s: it crossfades to its start on the one (the second head at 0), as
+ * loud, a step no bigger than two heads in phase. Then LOOP while stopped: START puts its start on the one, crossfaded */
 static void test_looper_transport_mode(uint32_t one)
 {
     static int32_t o[2u * (6u * SD_FS + SD_SUB)];
-    uint32_t F = SD_FS, bL, bS, bS2, T, want;
-    double before, parked, back;
-    int32_t s0, st;
+    uint32_t F = SD_FS, bS2;
+    double before, stopped, back;
+    int32_t s0, st, ss;
     const char *mode = one ? "one core" : "two cores";
     space_one = (uint8_t)one;
     tl_play[0] = 0.1; tl_play[1] = 2.0; tl_play[2] = 2.6;
-    bS = (uint32_t)ceil(0.1 * F / SD_SUB); bL = (uint32_t)ceil(1.03 * F / SD_SUB); bS2 = (uint32_t)ceil(2.6 * F / SD_SUB);
+    bS2 = (uint32_t)ceil(2.6 * F / SD_SUB);
     tl_pk_b = bS2;
     tl_feed(o, 6u * F, 0, 0, 1.03, 99, 99, 0, 0);
-    T = (bL - bS) * 16u;                        /* half-rate samples from START to LOOP */
-    want = tl_pk_ln ? (tl_pk_ln - (uint32_t)(((uint64_t)T * 256u) % tl_pk_ln)) % tl_pk_ln : 0u;
     before = tl_rms(o, (uint32_t)(1.2 * F), (uint32_t)(1.95 * F));
-    parked = tl_rms(o, (uint32_t)(2.06 * F), (uint32_t)(2.59 * F));
+    stopped = tl_rms(o, (uint32_t)(2.06 * F), (uint32_t)(2.59 * F));
     back = tl_rms(o, (uint32_t)(2.7 * F), (uint32_t)(3.5 * F));
     s0 = tl_step(o, F / 2u, F);
-    st = tl_step(o, (uint32_t)(2.55 * F), (uint32_t)(2.7 * F));
-    printf("looper (%s), the transport: LOOP 0.93 s after START; STOP: silent after 60 ms (%.0f against %.0f); START: "
-           "the head at %u of %u (-T round the loop: %u), %.2f dB of before, the largest step %d (the sine's own %d)\n",
-           mode, parked, before, tl_pk, tl_pk_ln, want, 20 * log10(back / before), st, s0);
-    CHECK(parked < before * 0.001, "STOP: the loop still sounds (%.0f against %.0f)", parked, before);
-    CHECK(abs((int)tl_pk - (int)want) <= (int)(tl_pk_ln / 768u), "START: the head at %u, not %u", tl_pk, want);   /* (LENGTH
-                                                   synced, 2026-11-24: placed by the master's clock, to its 192nd of
-                                                   a 16th, 768 of a quarter) */
-    CHECK(fabs(20 * log10(back / before)) < 0.5, "START: the loop back at %.2f dB", 20 * log10(back / before));
-    CHECK(st <= s0 + s0 / 8, "START: a step of %d (the sine's own %d)", st, s0);
+    ss = tl_step(o, (uint32_t)(1.9 * F), (uint32_t)(2.2 * F));
+    st = tl_step(o, (uint32_t)(2.55 * F), (uint32_t)(2.8 * F));
+    printf("looper (%s), the transport: LOOP 0.93 s after START; STOP: it plays on, %.2f dB of before, the largest "
+           "step %d (the sine's own %d); START: the second head at %u (its start), %.2f dB of before, the largest step "
+           "%d\n", mode, 20 * log10(stopped / before), ss, s0, tl_pk1, 20 * log10(back / before), st);
+    CHECK(fabs(20 * log10(stopped / before)) < 0.5, "STOP: the loop at %.2f dB of before (it plays on)",
+          20 * log10(stopped / before));
+    CHECK(ss <= s0 + s0 / 8, "STOP: a step of %d (the sine's own %d)", ss, s0);
+    CHECK(tl_pk1 == 0u, "START: the second head at %u, not its start on the one", tl_pk1);
+    CHECK(fabs(20 * log10(back / before)) < 0.5, "START: the loop at %.2f dB", 20 * log10(back / before));
+    CHECK(st <= s0 + s0 / 2 + s0 / 10, "START: a step of %d (the sine's own %d)", st, s0);   /* (x 1.5 where the heads
+                                                   meet in phase, and the fade's own slope) */
     /* LOOP while stopped (at 1.03 s; START at 2.0 s): it plays, then START crossfades it to its start on the one */
     tl_play[0] = 2.0; tl_play[1] = tl_play[2] = 99;
     tl_pk_b = (uint32_t)ceil(2.0 * F / SD_SUB);
@@ -5558,11 +5557,29 @@ static uint32_t arp_ons(SdEngine *e, uint32_t ms)  /* ARP's notes begun in the n
     }
     return n;
 }
+/* ARP and the transport: a held list (HOLD) plays on through STOP, in time on the FM-1's own tempo (each note a
+ * step after the one before, to a sub-block, across STOP), and START puts its first note on the one (that sub-block),
+ * then on in steps; a key while stopped plays from the key */
+static uint32_t ao_at[96], ao_note[96], ao_n;
+static void arp_times(SdEngine *e, uint32_t ms, uint32_t *f0)   /* ARP's notes begun in the next ms: when (frames), which */
+{
+    static int32_t o[2u * SD_SUB];
+    uint32_t f, ages;
+    for (f = 0; f < ms * (SD_FS / 1000u); f += SD_SUB) {
+        ages = e->ages;
+        memset(o, 0, sizeof o);
+        sd_engine_render(e, o, SD_SUB);
+        if (e->ages != ages && e->voice[e->m_last].src == SD_SRC_ARP && ao_n < 96u) {
+            ao_at[ao_n] = *f0; ao_note[ao_n++] = e->arp_cur;
+        }
+        *f0 += SD_SUB;
+    }
+}
 static void test_arp_stop(void)
 {
     static SdEngine ea;
     SdPattern p;
-    uint32_t k, run, stop, start, key;
+    uint32_t k, f0 = 0, i0, i1, i2, fs, step, bad = 0, worst = 0, key;
     sd_engine_init(&ea); sd_engine_patch(&ea, &T_GLASS);
     ea.mode = SD_MODE_POLY; ea.bpm = 120;
     sd_pattern_default(&p); sd_engine_pattern(&ea, &p);
@@ -5572,17 +5589,37 @@ static void test_arp_stop(void)
     for (k = 0; k < 3u; k++) sd_engine_note(&ea, 60 + 4 * k, 100);
     run_ms(&ea, 30);
     for (k = 0; k < 3u; k++) sd_engine_note(&ea, 60 + 4 * k, 0);   /* (HOLD: the list stays) */
-    run = arp_ons(&ea, 1000);
+    ao_n = 0;
+    arp_times(&ea, 1000, &f0);
+    i0 = ao_n;
     ea.seq_run = 0;                             /* STOP */
-    stop = arp_ons(&ea, 1000);
+    arp_times(&ea, 1000, &f0);
+    i1 = ao_n;
     ea.seq_run = 1;                             /* START */
-    start = arp_ons(&ea, 1000);
+    fs = f0;
+    arp_times(&ea, 1000, &f0);
+    i2 = ao_n;
+    step = ea.arp_step_q8 >> 8;
+    for (k = 1; k < i2; k++) {                  /* a step apart, each (START's first: wherever it falls) */
+        uint32_t d = ao_at[k] - ao_at[k - 1u], e = d > step ? d - step : step - d;
+        if (k == i1) continue;
+        if (e > SD_SUB) bad++;
+        if (e > worst) worst = e;
+    }
     ea.seq_run = 0; run_ms(&ea, 20);
+    ea.arp_hold = 0; sd_engine_let(&ea); run_ms(&ea, 20);
     sd_engine_note(&ea, 67, 100);               /* a key, stopped: it plays from the key */
     key = arp_ons(&ea, 1000);
-    CHECK(run >= 6u && !stop && start >= 6u && key >= 6u && !ea.arp_park,
-          "ARP and STOP: %u notes a second playing, %u stopped, %u after START, %u from a key stopped", run, stop, start, key);
-    printf("arp stop: %u notes a second playing, %u after STOP, %u after START, %u from a key stopped\n", run, stop, start, key);
+    printf("arp stop: %u notes a second playing, %u after STOP, %u after START (its first at %d frames of the one, "
+           "note %u), %u from a key stopped; each a step (%u frames) after the one before, %u frames off at most\n",
+           i0, i1 - i0, i2 - i1, i2 > i1 ? (int)(ao_at[i1] - fs) : -1, i2 > i1 ? ao_note[i1] : 0u, key, step, worst);
+    CHECK(i0 >= 6u && i1 - i0 >= 6u && i2 - i1 >= 6u && key >= 6u,
+          "ARP and STOP: %u notes a second playing, %u stopped, %u after START, %u from a key stopped", i0, i1 - i0,
+          i2 - i1, key);
+    CHECK(!bad, "ARP through STOP and START: %u notes off their step (by %u frames at most)", bad, worst);
+    CHECK(i2 > i1 && ao_at[i1] == fs && ao_note[i1] == 60u,
+          "START: ARP's first note at %d frames of the one, note %u (not its first, 60)",
+          i2 > i1 ? (int)(ao_at[i1] - fs) : -1, i2 > i1 ? ao_note[i1] : 0u);
 }
 
 /* MIDI clock out (the app sends clko_*): 24 a quarter while the FM-1 keeps the tempo, a START with the master's
@@ -6307,7 +6344,7 @@ static void test_radar1(void)
         e1.patch = e1.base = pt;                /* (as a render would have taken it) */
         e1.seq_run = 0; e1.seq_started = 0; e1.lp_speed = 0; e1.lp_mtq = 0; e1.lp_orb = 0; e1.lp_mfree = 0;
         sp->loop = 1; sp->pon = 1; sp->pln = ln; sp->pr = 32768; sp->psp = 0; sp->pgn = sp->pgN = 0; sp->ppend = 0;
-        sp->lrev = sp->pdir = 0; sp->pbl = 0; sp->pnud = 0; sp->plev = 16384; sp->ppark = 0; sp->prun = 0;
+        sp->lrev = sp->pdir = 0; sp->pbl = 0; sp->pnud = 0; sp->plev = 16384; sp->prun = 0;
         sp->pk = 1000u * 256u; sp->pG[0] = sp->pk; sp->panc[0] = sp->panc[1] = 0; sp->pW = 0;
         sp->prseen = e1.tur_count = 4u; e1.tur_reg = 0;
         t0 = sp->pk;

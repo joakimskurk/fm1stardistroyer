@@ -240,8 +240,8 @@ static int bed_score(void)
     if (at(BAR(16) + 4)) press("SEQ", PG_SEQA);
     if (at(BAR(16) + 6)) pattern(0, &BEDB, "WALL (Em C D Em Am C D Em)");
     pot(__LINE__, 4092, BAR(16) + 8, BAR(17));
-    if (at(BAR(16) + 14)) play(0);              /* a breath: STOP parks the loop; the bed on while stopped; START: */
-    if (at(BAR(16) + 15)) track_on(0, 1);       /* the wall from its step 1, the loop back in sync on the one */
+    if (at(BAR(16) + 14)) play(0);              /* a breath: STOP (the loop plays on); the bed on while stopped; START: */
+    if (at(BAR(16) + 15)) track_on(0, 1);       /* the wall from its step 1, the loop's start on the one */
     if (at(BAR(17))) play(1);
     /* its freeze: the plate held as the wall stood, the chords off; the loop down two octaves, out */
     fx_to(PG_SPACE, BAR(24) + 10);

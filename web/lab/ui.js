@@ -605,7 +605,7 @@ export function loopGraph(lp, sets) {            // lp(): the looper's state (en
     } else head.setAttribute('d', '');
     s.classList.toggle('looping', looping);
     s.classList.toggle('idle', !armed);
-    tag.textContent = !armed ? 'L-LEVEL 0: THE LOOPER NOT ARMED' : o.park ? 'LOOP PARKED: PLAY TAKES IT ON' : looping ? `LOOP${o.rev ? ' · REV' : ''}` :
+    tag.textContent = !armed ? 'L-LEVEL 0: THE LOOPER NOT ARMED' : looping ? `LOOP${o.rev ? ' · REV' : ''}` :
       o.wait ? 'LOOP AT THE NEXT LINE…' : 'RECORDING: LOOP HOLDS THE LAST LENGTH';
     s.classList.toggle('waiting', !!o.wait);
     const sec = (looping ? o.ln : o.len) / 256 / 22050;

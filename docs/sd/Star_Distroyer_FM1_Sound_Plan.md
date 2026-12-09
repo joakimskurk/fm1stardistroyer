@@ -821,8 +821,8 @@ cue's multitrack, kept as it was (remade as passes it lost what it had). The pag
 (2026-11-24; the others render still). ARMADA's lift is ORBIT's +2 with SETUP's XPOSE on CHROM: IN KEY, any shift of a progression on
 six of the minor scale's seven roots lands one chord on the diminished second degree.
 `sd_play.h`'s transposes are chromatic (as the first RANGE was written); a player keeping the app's IN KEY sets `e.xkey`. A loop
-carries alone with its tracks off (EDIT), PLAY running on (STOP parks it); HELIOPAUSE's wall comes in after a STOP and
-START, so its chords start from step 1 and the loop is back in sync. Its
+carries alone with its tracks off (EDIT) and PLAY running on, or after STOP (it plays on); HELIOPAUSE's wall comes in
+after a STOP and START, so its chords start from step 1 and the loop's start is on the one. Its
 RADAR DEST turns in `SD_MD_ORDER`, as the app does. A render waits for quiet: a loop left ringing (BREAK up) never
 ends, so a performance ends with it off.
 

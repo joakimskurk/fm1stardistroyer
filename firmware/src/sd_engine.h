@@ -883,10 +883,10 @@ typedef struct {                                /* SPACE's state */
     uint8_t pdue;                               /* a plate block ended in this sub-block, handed over after DISTROY
                                                    (last: its right half the second core's first, 2026-11-27) */
     uint32_t prk0, prt, prseen;
-    /* the transport (PLAY, a MIDI clock): the half-rate samples since START, and at LOOP; running last tick, the loop
-       parked by STOP (silent, its memory kept), and its place against the master's one known (LOOP while running) */
+    /* the transport (PLAY, a MIDI clock): the half-rate samples since START (counted stopped too: the loop plays on
+       at STOP), and at LOOP; running last tick, and its place against the master's one known (LOOP while running) */
     uint32_t pT, pT0;
-    uint8_t prun, ppark, psync;
+    uint8_t prun, psync;
     /* the master's clock in 192nds of a 16th (the triplets whole: sd_lp_plan): since START (round SD_LP_TCM), and
        at LOOP; its remainder (clock time x 192); the tape's newest sample's time (a LOOP from a still tape, LOOPER
        off: where its end was played), in samples and in 192nds; the grid as the clock has it (else the loop
@@ -909,7 +909,7 @@ typedef struct {                                /* SPACE's state */
 } SdSpace;
 
 typedef struct {
-    uint8_t note, vel;                          /* vel 0 = note off */
+    uint8_t note, vel;                          /* vel 0 = note off; SD_AUD's bit: a step heard (sd_engine_aud) */
 } SdNoteEv;
 
 typedef struct {                                /* a sequencer track: its pattern, handed over as the patch is, and
@@ -1180,8 +1180,8 @@ typedef struct {
                                                    octaves; 1..100 %; HOLD: the notes stay after the keys lift (ARP's
                                                    list; ARP off, the hand's own: sd_hand_let) */
     uint8_t arp_n, arp_keys, arp_was;           /* notes in the list; keys down now; arp_on last tick */
-    uint8_t arp_run, arp_park;                  /* the transport as the ARP last saw it; parked by STOP: silent, its
-                                                   list kept, till START or a key */
+    uint8_t arp_run;                            /* the transport as the ARP last saw it (STOP: it plays on in time;
+                                                   START: from its first note on the one) */
     uint8_t arp_note[8], arp_vel[8];            /* the notes, in the order played */
     /* the hand's keys held now, the latest last (in MONO, a second key let go goes back to the first, still held):
        sd_hand_key keeps it, sd_hand_off gives a voice back to it */
@@ -1619,6 +1619,17 @@ SD_HOT static void sd_engine_note(SdEngine *e, uint32_t note, uint32_t vel)
     e->q[w % SD_QLEN].vel = (uint8_t)(vel > 127u ? 127u : vel);
     e->q_w = w + 1u;                            /* published last */
 }
+/* main loop: a step heard (SEQ, stopped: the step picked), on (vel 1..127) or off (0). Its own voice of the keys',
+   past their list, HOLD and the ARP (sd_aud_key): HOLD never keeps it, and a held list never takes it in */
+#define SD_AUD 128u
+static void sd_engine_aud(SdEngine *e, uint32_t note, uint32_t vel)
+{
+    uint32_t w = e->q_w;
+    if (w - e->q_r >= SD_QLEN || note > 127u) return;
+    e->q[w % SD_QLEN].note = (uint8_t)note;
+    e->q[w % SD_QLEN].vel = (uint8_t)(SD_AUD | (vel > 127u ? 127u : vel));
+    e->q_w = w + 1u;                            /* published last */
+}
 /* main loop: HOLD off, or ARP on: the hand's held notes let go (sd_hand_let), in order with the keys, through the
    queue as a note past 127 */
 #define SD_LET 0xFFu
@@ -1787,6 +1798,17 @@ static void sd_hand_let(SdEngine *e)
         for (k = 0; k < e->hand_n && e->hand_note[k] != v->note; k++) {}
         if (k == e->hand_n) sd_hand_drop(e, v->note);
     }
+}
+/* a step heard (sd_engine_aud): on a voice of the keys' only while one is free (never one the player holds, or one
+   HOLD keeps); off, its own note's voice, unless a key holds that note too */
+SD_NOINLINE static void sd_aud_key(SdEngine *e, uint32_t note, uint32_t vel)
+{
+    uint32_t i, h = 0;
+    for (i = 0; i < e->nvoices; i++) h += e->voice[i].gate && e->voice[i].src == SD_SRC_HAND;
+    if (vel) { if (h < e->quota[SD_SRC_HAND]) sd_voice_on(e, note, vel, SD_SRC_HAND); return; }
+    for (i = 0; i < e->hand_n; i++)
+        if (e->hand_note[i] == note) return;
+    sd_voice_off(e, note, SD_SRC_HAND);
 }
 SD_NOINLINE static void sd_hand_off(SdEngine *e, uint32_t note)   /* a key up, ARP off: HOLD keeps it, else let go */
 {
@@ -2295,14 +2317,13 @@ static void sd_lp_sync(SdSpace *s, uint32_t now, uint32_t nowc, uint32_t f)   /*
     k = gi >= 0 ? (uint32_t)gi : 1u;
     at = s->pdir ? sd_lp_add(0u, -(int32_t)s->pG[k], ln) : s->pG[k];
     s->pW = 0; s->pnud = 0; s->prep = 0;       /* (REPEAT let go: the loop in sync is the loop) */
-    if (s->ppark || s->plev <= 0) { s->pk = at; s->pbl = 0; s->px = 0; }
+    if (s->plev <= 0) { s->pk = at; s->pbl = 0; s->px = 0; }
     else if (!s->pbl) {                         /* playing: a crossfade there, or, in sync already, a nudge (the
                                                    same place crossfaded would swell) */
         int32_t R = sd_lp_near(at, s->pk, ln);
         if (R > 1024 || R < -1024) { s->pk1 = at; s->pd1 = s->pd; s->pbl = 1; s->px = 0; s->pxd = 2048; }
         else s->pnud = R;
     }
-    s->ppark = 0;
 }
 /* LOOP synced while the tracks play: where it locks, as a player means it. The lines are the loop's LENGTH under a
  * bar, else the bars, from the master's one (the grid's clock time: a MIDI clock's too); the bars and the half bars
@@ -2367,23 +2388,21 @@ SD_HOT static void sd_lp_plan(SdEngine *e, SdSpace *s, uint32_t lq16)   /* lq16:
                                                    speed set, ORBIT's step's) */
     uint32_t ticks = sd_lp_glide_ticks(e), ln, k, tnow, tc, q = 0, u = e->seq_len_q8, bku = 0, ca0, tr = 65536u, lead = 1, beats, beat;
     int run = e->seq_run != 0, start = (run && !s->prun) || e->seq_started, on;
-    if (start) { s->pT = 0; s->pTc = 0; s->pCa = 0; }   /* the transport: STOP parks the loop, START plays it in
-                                                   sync */
+    if (start) { s->pT = 0; s->pTc = 0; s->pCa = 0; }   /* the transport: STOP leaves the loop playing on, START
+                                                   puts its start on the one (below) */
     tnow = s->pT; tc = s->pTc; ca0 = s->pCa;     /* (the tick's start) */
-    if (run) {
-        s->pT += 16u;
-        if (u) {                                /* the master's clock this tick, in 192nds of a 16th (its remainder
-                                                   kept: exact; a MIDI clock's pace, a new TEMPO's) */
-            s->pCa += e->clk_adv * 192u;        /* (clk_adv <= half a 16th < 2^21: x 192 fits) */
-            q = s->pCa / u; s->pCa -= q * u;
-            s->pTc = (s->pTc + q) % SD_LP_TCM;
-        }
+    s->pT += 16u;
+    if (u) {                                    /* the master's clock this tick, in 192nds of a 16th (its remainder
+                                                   kept: exact; a MIDI clock's pace, a new TEMPO's; stopped, the
+                                                   FM-1's own) */
+        s->pCa += e->clk_adv * 192u;            /* (clk_adv <= half a 16th < 2^21: x 192 fits) */
+        q = s->pCa / u; s->pCa -= q * u;
+        s->pTc = (s->pTc + q) % SD_LP_TCM;
     }
-    if (s->pon && s->prun && !run && s->loop) s->ppark = 1;
-    if (!s->loop) s->ppark = 0;                 /* (LOOP off, or L-LEVEL 0: out, and it records) */
     s->prun = (uint8_t)run;
-    if (start && s->pon) sd_lp_sync(s, tnow, tc, 0u);
-    on = s->loop && !s->ppark;
+    if (start && s->pon) { s->psync = 0; sd_lp_sync(s, tnow, tc, 0u); }   /* START: its start on the one (a loop
+                                                   taken while stopped and one played on through STOP alike) */
+    on = s->loop;
     if (!on || s->pon || !run) s->pqw = 0;      /* (a lock waiting: LOOP off, or STOP, takes it back) */
     s->pback = 0;
     if (on && !s->pon && s->lact) {             /* LOOP: on the grid, synced while the tracks play (sd_lp_snap; a still
@@ -2475,7 +2494,8 @@ SD_HOT static void sd_lp_plan(SdEngine *e, SdSpace *s, uint32_t lq16)   /* lq16:
                                                    of each bar: the clock set the grid back at each line
                                                    while the head went on at its own pace): the tape follows it, its
                                                    pitch with it, x 0.25 .. 4; past that, or not led: as it plays */
-        uint32_t r = s->pon && s->pCq && run && s->pU0 && u >= 65536u ? (s->pU0 << 8) / (u >> 8) : 65536u;
+        uint32_t r = s->pon && s->pCq && s->pU0 && u >= 65536u ? (s->pU0 << 8) / (u >> 8) : 65536u;   /* (stopped too:
+                                                   the FM-1's own tempo) */
         if (r >= 16384u && r <= 262144u) tr = r;
         else lead = 0;                          /* (too far: as it plays, not led) */
     }
@@ -2565,8 +2585,9 @@ SD_HOT static void sd_lp_plan(SdEngine *e, SdSpace *s, uint32_t lq16)   /* lq16:
     if (s->prep) s->prt = sd_lp_add(s->prt % ln, A, ln);   /* (REPEAT: where it would be) */
     for (k = 0; k < 3u; k++) s->pG[k] = sd_lp_add(s->pG[k], (int32_t)(((2048u << k) * tr) >> 16), ln);   /* (2^13 x
                                                    2^18: fits) */
-    if (s->pCq && run && s->psync && !s->ppark && u >= 65536u && lead) {   /* (a LOOP taken whole: led on, whatever patch
-                                                   comes; its LENGTH is synced always) */
+    if (s->pCq && run && s->psync && u >= 65536u && lead) {   /* (a LOOP taken whole: led on, whatever patch
+                                                   comes; its LENGTH is synced always. Stopped, not led: it plays on
+                                                   at its pace, so a clock that stops never pulls it) */
         /* the master's clock leads the grid (else the loop drifts out of time: a MIDI clock's tempo is read a little
            off as LOOP takes its LENGTH, a new TEMPO is another): the grid's way at x 1 over this
            tick's 192nds of the clock (the loop over its LENGTH; its remainder kept, so it never drifts), and where in
@@ -2597,8 +2618,7 @@ SD_HOT static void sd_lp_plan(SdEngine *e, SdSpace *s, uint32_t lq16)   /* lq16:
     {
         int32_t lv = s->plev + 16 * s->lt.levd;
         s->plev = (int16_t)(lv > 16384 ? 16384 : lv < 0 ? 0 : lv);
-        if (!on && s->plev <= 0 && !s->ppark) { /* out: it records (an octave waiting: at once now); parked, it
-                                                   waits silent for START */
+        if (!on && s->plev <= 0) {              /* out: it records (an octave waiting: at once now) */
             if (s->ppend & 1u) s->pr = s->ppr;
             s->pon = 0; s->pbl = 0; s->ppend = 0;
             return;
@@ -4498,7 +4518,6 @@ static void sd_arp_key(SdEngine *e, uint32_t note, uint32_t vel)
     if (note > 127u) return;                    /* (SD_LET: the hand's, sd_hand_key) */
     if (vel) {
         if (!e->arp_keys && e->arp_hold) e->arp_n = 0;   /* HOLD: a new hand, a new list */
-        e->arp_park = 0;                        /* (a key: it plays, stopped too) */
         e->arp_keys = (uint8_t)(e->arp_keys < 255u ? e->arp_keys + 1u : 255u);
         for (i = 0; i < e->arp_n; i++)
             if (e->arp_note[i] == note) return; /* (already in it) */
@@ -4537,7 +4556,7 @@ SD_HOT static void sd_arp_hpush(SdEngine *e, uint32_t note, uint32_t vel)   /* a
 
 SD_HOT SD_NOINLINE static void sd_arp_tick(SdEngine *e)            /* once a sub-block */
 {
-    uint32_t n = e->arp_n, oct = e->arp_oct < 1u ? 1u : e->arp_oct > 4u ? 4u : e->arp_oct, len, k, i;
+    uint32_t n = e->arp_n, oct = e->arp_oct < 1u ? 1u : e->arp_oct > 4u ? 4u : e->arp_oct, len, k, i, stop;
     uint32_t span = e->seq_len_q8 * 48u;        /* (<= 48 x 4.3 M at 40 BPM: fits) */
     uint8_t s[8], v[8];
     if (e->seq_started) e->grid_q8 = 0;         /* the master started this sub-block: the grid's one */
@@ -4556,16 +4575,10 @@ SD_HOT SD_NOINLINE static void sd_arp_tick(SdEngine *e)            /* once a sub
         }
         return;
     }
-    if (e->arp_run && !e->seq_run) e->arp_park = 1;   /* STOP: the ARP stops with it (a held list kept) */
-    else if (e->seq_run && !e->arp_run && e->arp_park) { e->arp_park = 0; e->arp_i = 0; }   /* START: again, from its
-                                                   first note on the one */
+    stop = e->arp_run && !e->seq_run;           /* STOP: it plays on, in time on the FM-1's own tempo (below) */
+    if (e->seq_started || (e->seq_run && !e->arp_run)) { e->arp_pos_q8 = 0xFFFFFFFFu; e->arp_i = 0; }   /* START:
+                                                   from its first note, on the one */
     e->arp_run = e->seq_run;
-    if (e->arp_park) {
-        if (e->arp_playing) { sd_voice_off(e, e->arp_cur, SD_SRC_ARP); e->arp_playing = 0; }
-        e->arp_pos_q8 = 0xFFFFFFFFu;            /* (a new hand when it plays again: on the grid) */
-        e->arp_was = 1;
-        return;
-    }
     if (!e->arp_was) { e->arp_hc = 0; e->arp_since_q8 = 0; }   /* on: KEEP's ring from now */
     e->arp_was = 1;
     if (e->arp_since_q8 < 0x40000000u && !e->arp_hfrz) e->arp_since_q8 += e->clk_adv;
@@ -4601,6 +4614,11 @@ SD_HOT SD_NOINLINE static void sd_arp_tick(SdEngine *e)            /* once a sub
             }
             e->arp_pos_q8 = ph;
         } else {                                /* stopped: from the key, on its own */
+            if (stop && e->arp_step_q8 && e->arp_pos_q8 != 0xFFFFFFFFu) {   /* STOP: on from its place on the grid,
+                                                   so it keeps time (a step due now: now) */
+                uint32_t ph = e->grid_q8 * SD_SDIV_DEN[d] % (e->seq_len_q8 * SD_SDIV_NUM[d]) / SD_SDIV_DEN[d];
+                e->arp_pos_q8 = ph < e->arp_ph ? ph + e->arp_step_q8 : ph;
+            }
             if (e->arp_pos_q8 != 0xFFFFFFFFu && e->arp_playing && e->arp_pos_q8 >= gate) {
                 sd_voice_off(e, e->arp_cur, SD_SRC_ARP);    /* the gate */
                 e->arp_playing = 0;
@@ -4809,16 +4827,18 @@ SD_HOT static void sd_control_tick(SdEngine *e)        /* once a sub-block, befo
     while (e->q_r != e->q_w) {                  /* notes from the keys and MIDI */
         SdNoteEv ev = e->q[e->q_r % SD_QLEN];
         e->q_r++;
+        if (ev.vel & SD_AUD) { sd_aud_key(e, ev.note, ev.vel & 127u); continue; }   /* (a step heard) */
         sd_hand_key(e, ev.note, ev.vel);
         if (e->arp_on) sd_arp_key(e, ev.note, ev.vel);
         else if (ev.vel) sd_voice_on(e, ev.note, ev.vel, SD_SRC_HAND);
         else sd_hand_off(e, ev.note);
     }
     if (e->panic_req) {                         /* PANIC: every voice out at once (the mode's 15 ms release), ARP's
-                                                   notes let go, the echoes and the reverb out and emptied (sd_space's) */
+                                                   held list and what the keys' HOLD held let go, the echoes and the
+                                                   reverb out and emptied (sd_space's) */
         e->panic_req = 0;
         for (i = 0; i < SD_VOICES; i++) { e->voice[i].gate = 0; e->voice[i].fast = 1; }
-        e->arp_n = 0; e->arp_keys = 0;
+        e->arp_n = 0; e->arp_keys = 0; e->hand_latch = 0;
         e->panic = SD_PANIC_T;
     }
     if (e->mode != e->mode_on) {                /* a new mode: release everything, switch once it is quiet (the steps

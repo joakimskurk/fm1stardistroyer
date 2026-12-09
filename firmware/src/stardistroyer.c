@@ -42,7 +42,8 @@
  *   OCT- OCT+  the keys' octave, -3 .. +3, on every page, REC or not; a question (PRESETS' list, SAVE, CLEAR): OCT+ yes, OCT-
  *              no; on SEQ, GLO + OCT the track's transpose an octave (as GLO + a key); on LOOPER the loop's SPEED
  *              to the next octave (as till 2026-11-22, TOOLS' K3 between)
- *   PLAY       the patterns on / off   REC recording into the track SEQ edits
+ *   PLAY       the patterns on / off (STOP stops SEQ A, B and ORBIT only: the loop, ARP, HOLD and RADAR play on, in
+ *              time; PLAY puts them on the one; GLO + PLAY, PANIC, quiets all)   REC recording into the track SEQ edits
  *              (ENV a TIE, LFO a REST); what is heard is written: a key under the track's transpose (GLO + a key,
  *              ORBIT's XPOSE) goes in back by it, so the step plays the key's note (sd_seq_rec_note)
  *   SAVE       the patch (on SEQ the pattern) to a user place: ALGORITHM picks it, SAVE again (or OCT+) writes, HOME
@@ -120,8 +121,8 @@
  *              line's second half (5.1 s with the RAM's last 24 KB, mono mu-law), the
  *              delay then 0.5 s. An engine off (EDIT), ARP or RADAR off, the LOOPER disarmed: its knobs grey, the
  *              hint line says OFF where the row leaves room (not SEQ's pages: a part is written while it is off).
- *              The loop follows PLAY: STOP parks it (it fades out and waits, kept: LOOP WAITS FOR PLAY), PLAY plays
- *              it again in sync, where it stood against the master's one (LOOP BACK ON THE ONE)
+ *              STOP leaves the loop playing on, in time on the FM-1's own tempo; PLAY puts its start on the
+ *              master's one (LOOP ON THE ONE). PANIC (GLO + PLAY) turns LOOP and the LOOPER off, its loop kept
  *   ENV        ENV 1 (the level): ATTACK DECAY SUS RELEASE; ENV 2 (the FM's amount)
  *   FILTER     a lowpass on each voice: FILTER: CUTOFF RES ENV (ENV 3's depth) KEY; ENV 3; MORE: TYPE LP12 / LP24,
  *              VEL
@@ -205,7 +206,7 @@
  *              while on), and REC writes them as the keys', at their velocity (midi_note); CC 1 the matrix's WHEEL,
  *              channel pressure its AFTER. A clock (24 a quarter) leads the tempo while it comes (SETUP's MIDI CLK IN:
  *              AUTO; OFF, not heard): the tracks, ARP, RADAR, the synced LFOs and MOVE move by its pulses
- *              (sd_clk_tick); START / CONTINUE play from step 1 at the next pulse, STOP stops; the status line shows
+ *              (sd_clk_tick); START / CONTINUE play from step 1 at the next pulse, STOP stops the tracks; the status line shows
  *              its tempo, CLK
  *   MASTER     the volume (platform.c)
  *
@@ -1781,13 +1782,15 @@ static void cmp_toggle(void)                    /* GLO + SAVE: COMPARE, the save
     msg(cmp_on ? "SAVED: OCT+ KEEPS, OCT- YOURS" : "COMPARE OFF: YOURS");
 }
 static void panic(void)                         /* GLO + PLAY (everything that sounds, quiet at
-                                                   once): STOP, every voice and ARP's notes out, LOOP off (its loop
-                                                   kept), FREEZE off, the echoes and the reverb out and emptied; the
-                                                   sound itself as it is */
+                                                   once): STOP, every voice out, ARP's held list and what the keys'
+                                                   HOLD held let go (the engine's), LOOP off and the LOOPER off (its
+                                                   loop kept, as EDIT leaves it), FREEZE off, the echoes and the
+                                                   reverb out and emptied; the sound itself as it is */
 {
     eng.panic_req = 1;
     eng.seq_run = 0;
     lp_on = 0;
+    if (lp_arm) { lp_arm = 0; lp_hold = 1; }
     sp_frz = 0;
     msg("PANIC: ALL QUIET");
 }
@@ -2981,14 +2984,15 @@ static void seq_clear(void)                     /* CLR: every step a rest (UNDO 
 
 /* SEQ stopped, REC off: the step picked sounds (so a note edited is heard): a white key, SELECT or
  * ALGORITHM to a step, its NOTE turned. The note heard there (a TIE: the note it holds, sd_note_at), its chord, as the
- * track plays it (sd_seq_xn), at its velocity; while the key is held, else AUD_MS. On the keys' voices */
+ * track plays it (sd_seq_xn), at its velocity; while the key is held, else AUD_MS. On the keys' free voices, past
+ * HOLD and the ARP (sd_engine_aud): HOLD never keeps it sounding, and a held list never takes it in */
 #define AUD_MS 300u
 static uint8_t aud_n[4], aud_c, aud_key = 0xFFu;   /* the notes sounding, how many, the key holding them */
 static uint32_t aud_off;                        /* when they stop (0: while aud_key is held) */
 static void aud_stop(void)
 {
     uint32_t i;
-    for (i = 0; i < aud_c; i++) sd_engine_note(&eng, aud_n[i], 0);
+    for (i = 0; i < aud_c; i++) sd_engine_aud(&eng, aud_n[i], 0);
     aud_c = 0;
     aud_key = 0xFFu;
     aud_off = 0;
@@ -3008,7 +3012,7 @@ static void aud_step(uint32_t s, uint32_t key)  /* key: the key that holds it, o
             int32_t c = (int32_t)st->note + st->chord[i];
             if (c >= 0 && c <= 127) aud_n[aud_c++] = (uint8_t)sd_seq_xn(&eng, &eng.t[seq_trk], (uint32_t)c);
         }
-    for (i = 0; i < aud_c; i++) sd_engine_note(&eng, aud_n[i], v);
+    for (i = 0; i < aud_c; i++) sd_engine_aud(&eng, aud_n[i], v);
     aud_key = (uint8_t)key;
     aud_off = key == 0xFFu ? (fm1_ms + AUD_MS) | 1u : 0u;
 }
@@ -8348,8 +8352,9 @@ static void app_main(void)
         if (b & (1u << BTN_PLAY)) {
             if (fm1_in.buttons >> BTN_GLO & 1u) panic();   /* GLO + PLAY: PANIC (GLO held: a latched GLO never) */
             else {
-                eng.seq_run = (uint8_t)!eng.seq_run;
-                if (eng.lp_on && lp_arm) msg(eng.seq_run ? "LOOP BACK ON THE ONE" : "LOOP WAITS FOR PLAY");
+                eng.seq_run = (uint8_t)!eng.seq_run;   /* (STOP: the tracks and ORBIT; the loop, ARP, HOLD and RADAR
+                                                   play on, in time) */
+                if (eng.seq_run && eng.lp_on && lp_arm) msg("LOOP ON THE ONE");
             }
         }
         if ((b & (1u << BTN_SEL)) && (fm1_in.buttons >> BTN_GLO & 1u)) {   /* GLO + SEL: HOLD (in free

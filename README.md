@@ -156,16 +156,15 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   before the reverb, always. **LOOP** (K1, on the first layer) plays its last LENGTH round and round, while the delay goes on with what you
   play over it: a loop layer in the background. Synced, while the sequencer plays, LOOP locks on the beat: pressed a
   little late, the loop ends on the line you just passed and goes on at once; a little early, it waits for the line.
-  The bar lines draw it most (a bar long: up to 60 % into the bar it takes the one just passed). It follows PLAY: **STOP** stops the loop too (it fades out and
-  waits, kept), and **PLAY** starts it again in sync, where it stood against the one (a MIDI clock's START and STOP
-  too; looped while stopped, PLAY puts its start on the one). Taken synced, the sequencer's clock leads it from then
-  on: a MIDI clock read a little off, or a little drift, is taken back unheard (the loop a few cents faster or slower
+  The bar lines draw it most (a bar long: up to 60 % into the bar it takes the one just passed). **STOP** stops the sequencer, not the loop: it
+  plays on, in time on the FM-1's own tempo, and **PLAY** puts its start on the one (a MIDI clock's START and STOP
+  too). Taken synced, the sequencer's clock leads it while it plays: a MIDI clock read a little off, or a little drift, is taken back unheard (the loop a few cents faster or slower
   for a moment); a new **TEMPO** while it loops it follows as TOOLS' K4 **TEMPO** says: **BEATS** (first) keeps its
   pitch and takes each of its 16ths again where the new tempo puts it (slower: a little of each 16th's start twice;
   faster: each 16th's end cut), **TAPE** follows as a tape would, its pitch with it, up to two octaves either way
   (SETUP says which as you turn TEMPO under a loop), and **LENGTH** turned while it loops it takes at once, reaching back into what it recorded before LOOP
-  (halved till its memory holds it, as LOOP does). To play on over the loop without the sequencer, turn
-  the tracks OFF (EDIT) or clear them (CLR). **SPEED** takes it up to an octave up or down, a semitone a detent (the pitch
+  (halved till its memory holds it, as LOOP does). To play on over the loop without the sequencer, press
+  **STOP**. **SPEED** takes it up to an octave up or down, a semitone a detent (the pitch
   and the length together, as a tape's), and **REV** (TOOLS' K2) plays it backwards, its attacks turned
   into swells, before it loops or while it does. **GLO + OCT−/OCT+** takes it to the next octave, and **GLIDE**
   (TOOLS' K1) is how long a new speed takes (OFF: at once, or 1/32 … 4 bars): an octave lands on the loop's own grid, gliding
@@ -473,11 +472,11 @@ of the patch. Off until you switch it on.
 
 **ARP**: UP, DOWN, UP-DN, RND, ORDER, IN (from both ends in), OUT (from the middle out), PEDAL (the
 lowest between each) or UPx2 (each twice), over 1–4 octaves, RATE 1/64 … 1/2 (triplets and dotted too), GATE and HOLD (also GLO + SEL, on any page;
-with ARP off it holds the keys' own notes), on the tempo. **STOP stops it**: a held list waits silent and plays again from its first note at START,
-or as soon as a key is put down. While the patterns play, ARP sits on the same grid as them, counted from START and set again by the
+with ARP off it holds the keys' own notes), on the tempo. **STOP leaves it playing**: a held list, or the keys held, goes on in time
+on the FM-1's own tempo, and **PLAY** puts its first note on the one. While the patterns play, ARP sits on the same grid as them, counted from START and set again by the
 master's steps, so a new TEMPO or a MIDI clock's drift never moves it off them: a hand put down just
 after a step plays at once and the next note lands on the grid; one put down later waits for the next step. Stopped,
-ARP runs from the key. **REC on ARP keeps what it just played**: the last bar at its RATE becomes a SEQ track's pattern, at
+a new hand runs from its key. **REC on ARP keeps what it just played**: the last bar at its RATE becomes a SEQ track's pattern, at
 that DIV, so you can save a run you liked after the fact. It goes into SEQ A if A is empty, else into SEQ B if B is;
 when both have notes it asks which one to replace, as SAVE asks for a place: ALGO or SELECT picks SEQ A
 or SEQ B, OCT+ (or REC again) keeps, OCT− not, and the bar you pressed REC on is the one kept. The bottom line says
@@ -494,7 +493,7 @@ legato.
 
 **MIDI clock**, over USB or the TRS jack, leads while it comes (CLK IN AUTO): both tracks, ORBIT, ARP, RADAR, the
 synced LFOs and MOVE move by its pulses, so they cannot drift from the other gear, and SPACE's synced echoes take its
-tempo. START or CONTINUE plays from step 1 at the next pulse, STOP stops, and the status line shows the clock's tempo
+tempo. START or CONTINUE plays from step 1 at the next pulse, STOP stops the tracks as STOP does, and the status line shows the clock's tempo
 with **CLK**. Without pulses for half a second, the FM-1's own tempo takes over. **SETUP**'s **MIDI** layer:
 **CLK IN** AUTO or OFF (a clock not heard), **CLK OUT** ON or OFF, **CH IN** ALL, one channel 1–16, or OFF (the
 notes, CC 1 and pressure only from it), **CH OUT** the keys' channel, 1–16 or OFF; a lamp
@@ -549,7 +548,7 @@ the keys). The CPU is on SETUP.
 | **EDIT** | ON / OFF of what the page shows: COURSE (OFF, ON, LOOP), REACTOR, DISTROY, SPACE, TIME, LOOPER (armed), FILTER, SUB, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one). Off, the knobs are grey and the hint line says OFF where the row leaves room (not on SEQ and ORBIT, where you write a part while it is off) |
 | **PRESETS** | the patch (on SEQ the pattern, on ORBIT the song; the list says PATCHES, PATTERNS or SONGS): a list as it turns, the sound as it is; **EDIT** or **OCT+** loads, **OCT−** or HOME not now. One turn left of P01 is **NEW · INIT**: one sine on A1, every engine and FX off, a place to start; it shows NEW where the place is, and SAVE puts it in an empty one. A red lamp before the place (P01) means the sound has changed since it was loaded or saved. A pattern or a song loaded while it plays comes in at the one, from its step 1 (the hint line blinks P02: AT THE ONE till then) |
 | **SELECT** · **SEL** (SCALE on the SMK-37) | which one, where a page has them in a row: SEQ's step (PARTS: the part), ORBIT's step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's oscillator (A1 to D4; COURSE: its point), MOD's slot, SETUP's freeze log, SAVE's place · MONO → DUO → POLY. **GLO + SEL** (GLO held) is **HOLD**: the notes go on after you lift the keys, and the next key once every key is up starts a new hand; with ARP on it holds ARP's notes (the same switch as ARP's TOOLS HOLD). The status line says HOLD while it is on |
-| **PLAY** · **REC** · **SAVE** | the sequencer · recording · a place of your own (32 patches, 32 patterns, 16 songs). **GLO + SAVE** (GLO held) is **COMPARE**: the saved sound is heard (the place says SAVED, blinking) while yours is kept; GLO + SAVE again, OCT−, or any knob turned, and yours is back; **OCT+** keeps the saved one. **GLO + PLAY** (GLO held) is **PANIC**: it stops, every voice and ARP's notes go out, LOOP off (its loop kept), FREEZE off, and the echoes and the reverb fade out and empty in about a second; the sound itself stays as it is. SAVE: it plays on, the save is there at once, into the flash when PLAY stops. The flash keeps each save twice and writes over the older one: switched off (or restarted) in the middle of a save, the FM-1 starts with the save before it. Each save is read back; one the flash did not take says **SAVE FAILED** |
+| **PLAY** · **REC** · **SAVE** | the sequencer (**STOP** stops SEQ A, SEQ B and ORBIT only: the loop, ARP, HOLD and RADAR play on in time, and PLAY puts them on the one) · recording · a place of your own (32 patches, 32 patterns, 16 songs). **GLO + SAVE** (GLO held) is **COMPARE**: the saved sound is heard (the place says SAVED, blinking) while yours is kept; GLO + SAVE again, OCT−, or any knob turned, and yours is back; **OCT+** keeps the saved one. **GLO + PLAY** (GLO held) is **PANIC**: it stops everything: the tracks stop, every voice goes out, ARP's held list and what HOLD holds are let go, LOOP and the LOOPER go off (its loop kept), FREEZE off, and the echoes and the reverb fade out and empty in about a second; the sound itself stays as it is. SAVE: it plays on, the save is there at once, into the flash when PLAY stops. The flash keeps each save twice and writes over the older one: switched off (or restarted) in the middle of a save, the FM-1 starts with the save before it. Each save is read back; one the flash did not take says **SAVE FAILED** |
 | **OCT−** · **OCT+** | the keys' octave, −3 to +3 (F0 to G8), on every page (on SEQ, GLO + OCT the transpose's; on LOOPER, the loop's); to a question (the list, SAVE, CLEAR) **OCT+** is yes and **OCT−** no |
 | **The keys** | play, on every page (on SEQ and ORBIT too: SELECT picks the step, so a line can be tried before REC; there they take the track's voice); on SEQ, with GLO, every key the track's transpose; on ORBIT, with GLO, the white keys its steps (16). No key is a page's tool: those are TOOLS' knobs |
 | **MIDI in** | USB or the TRS jack, any channel: notes play as the keys do on every page (into ARP while it is on; REC writes them, at their velocity), CC 1 the WHEEL, channel pressure AFTER, and a clock |

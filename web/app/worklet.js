@@ -77,7 +77,7 @@ class StarDistroyer extends AudioWorkletProcessor {
   }
   lpNow() {                                      // (the lab) the looper: its state each frame, its loop's outline
     const x = this.x, g = (i) => x.web_lp(i) >>> 0, on = g(0), total = g(6);   // (240 peaks) a few times a second
-    const o = { on, park: g(1), ln: g(2), k: g(3), rev: g(8), lev: g(9), rate: g(10), len: g(7), total, wait: g(15) };
+    const o = { on, ln: g(2), k: g(3), rev: g(8), lev: g(9), rate: g(10), len: g(7), total, wait: g(15) };
     this.lpN = (this.lpN || 0) + 1;
     if (total > 0 && this.lpN % 4 === 0) {
       const m = new Uint8Array(x.memory.buffer), A = g(11), na = g(12), B = g(13), nb = g(14), C = 240;

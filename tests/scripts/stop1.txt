@@ -1,0 +1,38 @@
+# STOP1: STOP stops the tracks only, PANIC all. SEL (3) twice: POLY. SEQ A (11), REC (13), C4 E4 G4 (keys 7, 11, 14)
+# one after another, REC off: a line in its first steps. PLAY (12). ARP (10) twice: LOOPER; EDIT (6) arms it; a key
+# (0) held, K1 (2) +1: LOOP on it, the key up. STOP (12): the loop plays on, in time; no track note left. PLAY: the
+# loop's start on the one. STOP. GLO (7) + SEL: HOLD on; two keys (0, 4) down and up: held. SEQ A, SELECT (0) +1: the
+# step heard, then gone; the held chord still held. GLO + PLAY: PANIC, all quiet, HOLD's chord let go, LOOP and the
+# LOOPER off, its loop kept. Checked by tests/app_stop_test.c.
+1700 btn 3
+1750 btn 3
+1800 btn 11
+1900 btn 13
+2000 keys 0x80
+2100 keys 0
+2200 keys 0x800
+2300 keys 0
+2400 keys 0x4000
+2500 keys 0
+2600 btn 13
+2700 btn 12
+2800 btn 10
+2900 btn 10
+3000 btn 6
+3100 keys 0x1
+3700 enc 2 1
+3800 keys 0
+4500 btn 12
+6500 btn 12
+7500 btn 12
+7600 btndown 7
+7650 btn 3
+7700 btnup 7
+7800 keys 0x11
+7900 keys 0
+8000 btn 11
+8200 enc 0 1
+9000 btndown 7
+9050 btn 12
+9100 btnup 7
+9800 end

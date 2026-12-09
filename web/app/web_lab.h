@@ -490,10 +490,11 @@ WEB_EXPORT(web_play) uint32_t web_play(uint32_t i)   /* running; track A's step 
 {
     return i == 0u ? eng.seq_run : i < 3u ? eng.t[i - 1u].seq_shown : 0u;
 }
-/* the looper as it plays: looping (its loop playing or fading), parked by STOP, its loop's length and the head in it
+/* the looper as it plays: looping (its loop playing or fading), 0 (a place kept free: STOP leaves the loop playing,
+   nothing parks it), its loop's length and the head in it
    (half-rate samples x 256), where it records, LOOP's end (its loop the length before it, in the ring), the ring's
    length, LENGTH as set (x 256), backwards, its level now (0 .. 16384), its rate (Q16), its memory's two pieces */
-enum { LAB_LP_ON, LAB_LP_PARK, LAB_LP_LN, LAB_LP_K, LAB_LP_W, LAB_LP_BASE, LAB_LP_TOTAL, LAB_LP_LEN, LAB_LP_REV,
+enum { LAB_LP_ON, LAB_LP_FREE, LAB_LP_LN, LAB_LP_K, LAB_LP_W, LAB_LP_BASE, LAB_LP_TOTAL, LAB_LP_LEN, LAB_LP_REV,
        LAB_LP_LEV, LAB_LP_RATE, LAB_LP_A, LAB_LP_NA, LAB_LP_B, LAB_LP_NB, LAB_LP_WAIT };   /* (WAIT: LOOP waiting
                                                    for its line, sd_lp_snap) */
 WEB_EXPORT(web_lp) uint32_t web_lp(uint32_t i)
@@ -501,7 +502,7 @@ WEB_EXPORT(web_lp) uint32_t web_lp(uint32_t i)
     const SdSpace *s = &eng.sp;
     switch (i) {
     case LAB_LP_ON: return s->pon;
-    case LAB_LP_PARK: return s->ppark;
+    case LAB_LP_FREE: return 0;
     case LAB_LP_LN: return s->pln;
     case LAB_LP_K: return s->pk;
     case LAB_LP_W: return s->lw;
