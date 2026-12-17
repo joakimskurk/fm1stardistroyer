@@ -1,0 +1,3 @@
+# WK2 (the work at the next start, tests/app_work_test.c WK_PHASE=2): the start from WK1's record: the patch edited
+# over its place's, the tempo 127, ARP on.
+3000 end

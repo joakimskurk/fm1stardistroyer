@@ -1799,6 +1799,33 @@ static void test_lowcut_mode(uint32_t one)
     space_one = 0;
 }
 static void test_space(void) { test_space_mode(0); test_space_mode(1); test_lowcut_mode(0); test_lowcut_mode(1); }
+/* Every factory patch: a chord held 0.75 s, let go; the chain rests (REACTOR, DISTROY, SPACE: no work while silent,
+ * and the app's quiet for its flash) within 30 s, at the patch's TIME TONE and at its ends. A state parked short of
+ * zero by a shift's floor kept SPACE up for good (the echoes' tone at a low TONE, the DC blocker before them), a
+ * REACTOR band's integrators a few LSB off zero, DISTROY's loop peak never cleared */
+static void test_rest_all(void)
+{
+    static const int TONE[3] = {-1, 0, 65535};
+    uint32_t p, t, j, worst = 0, slow = 0;
+    int32_t o[2u * SD_SUB];
+    for (j = 0; j < 3u; j++)
+        for (p = 0; p < SD_PATCHES; p++) {
+            SdPatch pt = SD_PATCH[p];
+            if (TONE[j] >= 0) pt.s_dtone = (uint16_t)TONE[j];
+            memset(&tsm, 0, sizeof tsm);
+            sd_engine_init(&e1); e1.sm = &tsm; sd_engine_patch(&e1, &pt);
+            sd_engine_note(&e1, 45, 110); sd_engine_note(&e1, 57, 110);
+            for (t = 0; t < 1000u; t++) run(&e1, o, SD_SUB, SD_SUB);
+            sd_engine_note(&e1, 45, 0); sd_engine_note(&e1, 57, 0);
+            for (t = 0; t < 41000u && !((!e1.r.on || e1.r.rest) && (!e1.d.on || e1.d.rest) && (!e1.sp.on || e1.sp.rest)); t++)
+                run(&e1, o, SD_SUB, SD_SUB);
+            CHECK(t < 41000u, "%s (TIME TONE %d): never rests after a chord (REACTOR %u/%u DISTROY %u/%u SPACE %u/%u)",
+                  SD_PATCH_NAME[p], TONE[j], e1.r.on, e1.r.rest, e1.d.on, e1.d.rest, e1.sp.on, e1.sp.rest);
+            if (t > worst) worst = t, slow = p;
+        }
+    printf("rest: every factory patch rests after a chord, at its TIME TONE, 0 and full; the longest %.1f s (%s)\n",
+           worst * SD_SUB / (double)SD_FS, SD_PATCH_NAME[slow]);
+}
 /* LFO's ONE CYCLE EACH BEAT (2026-11-27, the workshop: a pump without the drums): playing at 120 BPM, its restart
    comes on each beat, four in 2 s; and PANIC (GLO + PLAY): the voices out, the delay's and the reverb's tails out
    and emptied within its 1.16 s, no step past the sound's own on the way out, and after it a note heard again */
@@ -2241,11 +2268,63 @@ static void test_looper_wishes(void)
     CHECK(armed0 > 20 * none && armed0 > 1000, "looper armed at L-LEVEL 0: the loop faded in %.0f, unarmed %.0f", armed0, none);
     CHECK(quiet < 30, "looper at L-LEVEL 0 while it loops: silent (%.0f)", quiet);
     CHECK(lp < 0.25 * off && hp < 0.25 * off, "looper FILTER: lowpass shut %.2f, highpass high %.2f of none", lp / off, hp / off);
+    {                                           /* FILTER turned at once: the cutoff glides there, never past it */
+        uint32_t b, first = 0, there = 0, over = 0;
+        sd_engine_init(&e1);
+        e1.sm = &tsm;
+        e1.patch = space_patch(SD_SPMS(120u), 0, 0, 0, 65535, 30000);
+        e1.lp_filt = 8000;
+        for (b = 0; b < 400u; b++) {
+            sd_space_params(&e1);
+            if (!b) first = e1.sp.lff;
+            if (!there && e1.sp.lff == 8000u) there = b + 1u;
+            over |= e1.sp.lff < 8000u;
+        }
+        CHECK(first < 32768u && first > 8000u + 20000u && there && there < 200u && !over,
+              "looper FILTER: 32768 -> 8000 at once: %u after a tick, there after %u ticks, past it %u", first, there, over);
+    }
     CHECK(r1 > 2 * r0, "looper R-SEND: the reverb's tail after the loop with it %.0f, without %.0f", r1, r0);
     CHECK(d1 > 1.15 * d0, "looper D-SEND: the delay with it %.0f, without %.0f", d1, d0);
     printf("looper wishes: armed at L-LEVEL 0 it records (faded in: %.0f, unarmed %.0f, silent while at 0: %.0f); FILTER "
            "a lowpass shut %.0f dB, a highpass high %.0f dB on a 440 Hz loop; R-SEND %+.1f dB, D-SEND %+.1f dB\n",
            armed0, none, quiet, 20 * log10(lp / off), 20 * log10(hp / off), 20 * log10(r1 / r0), 20 * log10(d1 / d0));
+}
+/* The looper's PAN (its knob, the matrix's on it): the loop alone (0.9 .. 1.4 s, as lw_rms), both sides' RMS */
+static void lpan_rms(int16_t pan, int16_t mpn, double *l, double *r)
+{
+    static int32_t in[2u * SD_SUB], o[2u * (2u * SD_FS + SD_SUB)];
+    SdPatch p = space_patch(SD_SPMS(120u), 0, 0, 0, 0, 30000);
+    uint32_t i, b, frames = 2u * SD_FS;
+    double ph = 0, el = 0, er = 0;
+    memset(&tsm, 0, sizeof tsm);
+    memset(tl_mem, 0, sizeof tl_mem);
+    sd_engine_init(&e1);
+    e1.sm = &tsm;
+    sd_engine_looper_borrow(&e1, tl_mem, sizeof tl_mem);
+    e1.lp_len = SD_LPDIV(6u);
+    e1.bpm = 120;
+    sd_seq_retime(&e1);
+    e1.patch = p;
+    e1.lp_arm = 1; e1.lp_lvl = 52000; e1.lp_rsend = 0;
+    e1.lp_pan = pan; e1.lp_mpn = mpn;
+    for (b = 0; b * SD_SUB < frames; b++) {
+        double t = (double)b * SD_SUB / SD_FS;
+        e1.lp_on = t >= 0.6;
+        sd_space_params(&e1);
+        for (i = 0; i < SD_SUB; i++) {
+            int32_t x = t < 0.6 ? (int32_t)lround(12000 * sin(ph)) : 0;
+            ph += 2 * M_PI * 440 / SD_FS;
+            in[2u * i] = in[2u * i + 1u] = x;
+            o[2u * (b * SD_SUB + i)] = o[2u * (b * SD_SUB + i) + 1u] = 0;
+        }
+        sd_space_run(&e1, in, o + 2u * b * SD_SUB, SD_SUB, 0);
+    }
+    for (i = (uint32_t)(0.9 * SD_FS); i < (uint32_t)(1.4 * SD_FS); i++) {
+        el += (double)o[2u * i] * o[2u * i];
+        er += (double)o[2u * i + 1u] * o[2u * i + 1u];
+    }
+    *l = sqrt(el / (0.5 * SD_FS)) + 1e-9;
+    *r = sqrt(er / (0.5 * SD_FS)) + 1e-9;
 }
 /* the looper and the transport (STOP stops the tracks only: the loop plays on; PLAY puts its start on the one): START
  * at 0.1 s, LOOP at 1.03 s (off any beat: 0.93 s after START), STOP at 2.0 s: it plays on at its level, no step
@@ -2923,10 +3002,12 @@ static void test_plate(void)
     uint32_t i, k, f, clicks = 0, seed = 7;
     double worst = 1, h0, h1, z0, z1, a, b2, top, sh3, sh30, rt[4];
     p.s_dlevel = 0; p.s_rlevel = 65535; p.s_rtone = 50000; p.s_mode = 0;
-    /* T60 at 700 Hz (a burst of noise, 50 ms at -7 dBFS): DECAY 36000 and 48000, SIZE 0 and 65535: within 25 % */
+    /* T60 at 700 Hz (a burst of noise, 50 ms at -7 dBFS): DECAY 36000 and 48000, SIZE 0 and 65535: within 25 %. Over
+     * 20 dB (-5 .. -25, x 3): the band's last 10 dB of 30 lie near the rounding's floor, where a DC the delay's tone
+     * once held moved the reading by 4 % */
     for (k = 0; k < 4u; k++) {
         static const uint16_t D[2] = {36000, 48000};
-        double w = 2 * M_PI * 700 / SD_FS, al = sin(w) / 1.4, a0 = 1 + al, x1 = 0, x2 = 0, y1 = 0, y2 = 0, env, tp = -1e9, t5 = -1, t35 = -1, law;
+        double w = 2 * M_PI * 700 / SD_FS, al = sin(w) / 1.4, a0 = 1 + al, x1 = 0, x2 = 0, y1 = 0, y2 = 0, env, tp = -1e9, t5 = -1, t25 = -1, law;
         uint32_t n = 14u * SD_FS;
         p.s_decay = D[k & 1u]; p.s_size = k & 2u ? 65535 : 0;
         for (i = 0; i < n; i++) {
@@ -2944,14 +3025,14 @@ static void test_plate(void)
             env = pl_db(f, f + 2205u);
             if (env > tp) tp = env;
             if (t5 < 0 && env < tp - 5) t5 = f / (double)SD_FS;
-            if (t35 < 0 && env < tp - 35) { t35 = f / (double)SD_FS; break; }
+            if (t25 < 0 && env < tp - 25) { t25 = f / (double)SD_FS; break; }
         }
         law = SD_PL_T60[p.s_decay >> 9] / 1000.0;
-        a = t35 > 0 ? 2 * (t35 - t5) / law : 0;
+        a = t25 > 0 ? 3 * (t25 - t5) / law : 0;
         rt[k] = a;
         if (fabs(a - 1) > fabs(worst - 1)) worst = a;
         CHECK(a > 0.75 && a < 1.25, "the plate's T60 (DECAY %u, SIZE %u): %.1f s, the law %.1f s", p.s_decay, p.s_size,
-              2 * (t35 - t5), law);
+              3 * (t25 - t5), law);
     }
     /* clicks: a chord of three (A3 C#4 E4 at -12 dBFS, its own slow swell) while SIZE sweeps 0 .. 65535 and back */
     p.s_decay = 52000;
@@ -3393,6 +3474,104 @@ static void mod_init(SdEngine *e, const SdPatch *p)
     e->sm = &mod_sm;
     sd_engine_patch(e, p);
 }
+/* PAN (the matrix's, the synth's place before SPACE) and the looper's PAN: balances. A full source at +-100 % takes
+ * it to one side: the far side a quarter (-12 dB, never one side alone), the near as it was; in the middle nothing
+ * runs (bit for bit); it glides (~6 ms: a tick after a jump on its way, 90 % there in 20 ticks, 15 ms, all of it in 80,
+ * never past); a square LFO on it steps it with no step in the sound bigger than the note's own; any chunks the
+ * same */
+static void test_pan(void)
+{
+    static int32_t a[2u * SD_FS], b[2u * SD_FS];
+    uint32_t n = SD_FS / 2u, i, side, t;
+    double ql[2], qr[2];
+    SdPatch p = SD_PATCH[0];
+    p.fx_off = 0xFFu;
+    for (side = 0; side < 2u; side++) {         /* the wheel through a slot: right, then left (FX off: the pass on
+                                                   the output) */
+        double l0 = 0, r0 = 0, l1 = 0, r1 = 0;
+        SdPatch q = p;
+        mod_init(&e1, &q);
+        sd_engine_note(&e1, 45, 110);
+        run(&e1, a, n, 256);
+        q.mod[0] = (SdModSlot){SD_MS_WHEEL, SD_MD_PAN, (int16_t)(side ? -32767 : 32767)};
+        mod_init(&e1, &q);
+        e1.wheel = 127;
+        sd_engine_note(&e1, 45, 110);
+        run(&e1, b, n, 256);
+        for (i = n / 2u; i < n; i++) {
+            l0 += (double)a[2u * i] * a[2u * i]; r0 += (double)a[2u * i + 1u] * a[2u * i + 1u];
+            l1 += (double)b[2u * i] * b[2u * i]; r1 += (double)b[2u * i + 1u] * b[2u * i + 1u];
+        }
+        ql[side] = sqrt(l1 / l0); qr[side] = sqrt(r1 / r0);
+    }
+    printf("PAN: the wheel at +100 %%: left x %.3f right x %.3f; at -100 %%: left x %.3f right x %.3f\n",
+           ql[0], qr[0], ql[1], qr[1]);
+    CHECK(fabs(ql[0] - 0.25) < 0.01 && fabs(qr[0] - 1) < 0.002, "PAN +100 %%: left x %.3f right x %.3f", ql[0], qr[0]);
+    CHECK(fabs(qr[1] - 0.25) < 0.01 && fabs(ql[1] - 1) < 0.002, "PAN -100 %%: left x %.3f right x %.3f", ql[1], qr[1]);
+    {                                           /* in the middle (the slot there, the wheel at 0): bit for bit */
+        SdPatch q = p;
+        mod_init(&e1, &q);
+        sd_engine_note(&e1, 45, 110);
+        run(&e1, a, n, 256);
+        q.mod[0] = (SdModSlot){SD_MS_WHEEL, SD_MD_PAN, 32767};
+        mod_init(&e1, &q);
+        sd_engine_note(&e1, 45, 110);
+        run(&e1, b, n, 256);
+        CHECK(!memcmp(a, b, 2u * n * sizeof *a), "PAN in the middle changed the sound");
+    }
+    {                                           /* the glide */
+        SdPatch q = p;
+        int16_t v[100];
+        uint32_t there = 0, over = 0;
+        q.mod[0] = (SdModSlot){SD_MS_WHEEL, SD_MD_PAN, 32767};
+        mod_init(&e1, &q);
+        e1.wheel = 127;                         /* (the wheel at full: 32766, x 100 %: the target 32765) */
+        for (t = 0; t < 100u; t++) { run(&e1, a, SD_SUB, SD_SUB); v[t] = e1.pan_v; }
+        for (t = 0; t < 100u; t++) {
+            if (!there && v[t] == v[99]) there = t + 1u;
+            over |= v[t] > v[99] || v[t] < 0 || (t && v[t] < v[t - 1u]);
+        }
+        CHECK(v[99] > 32700 && v[0] > 0 && v[0] < 16384 && v[19] > v[99] / 10 * 9 && there && there < 80u && !over,
+              "PAN's glide: %d after a tick, %d after 20 (%d after 100), there after %u ticks, past it or back %u", v[0],
+              v[19], v[99], there, over);
+    }
+    {                                           /* a square LFO on it (SPACE on: the pass before it), in chunks of 7
+                                                   and of 256; its steps no bigger than the note's own */
+        SdPatch q = SD_PATCH[0];
+        int32_t s0 = 0, s1 = 0;
+        q.lfo_shape[0] = SD_LS_SQR; q.lfo_rate[0] = 40000;
+        mod_init(&e1, &q);
+        sd_engine_note(&e1, 45, 110);
+        run(&e1, a, n, 256);
+        for (i = 1; i < n; i++) { int32_t d = abs(a[2u * i] - a[2u * i - 2u]); s0 = d > s0 ? d : s0; }
+        q.mod[0] = (SdModSlot){SD_MS_LFO1, SD_MD_PAN, 32767};
+        mod_init(&e1, &q);
+        sd_engine_note(&e1, 45, 110);
+        run(&e1, a, n, 256);
+        for (i = 1; i < n; i++) { int32_t d = abs(a[2u * i] - a[2u * i - 2u]); s1 = d > s1 ? d : s1; }
+        mod_init(&e1, &q);
+        sd_engine_note(&e1, 45, 110);
+        run(&e1, b, n, 7);
+        CHECK(!memcmp(a, b, 2u * n * sizeof *a), "PAN under a square LFO: chunks of 7 differ from 256");
+        CHECK(s1 <= s0 + s0 / 20, "PAN under a square LFO: a step %d (the note's own %d)", s1, s0);
+        printf("PAN: a square LFO on it, SPACE on: its largest step %d (the note's own %d), the same in any chunks\n", s1, s0);
+    }
+    {                                           /* the looper's: its knob, the matrix's, and the two against each other */
+        double l, r, lr, rr, lm, rm, lc, rc;
+        lpan_rms(0, 0, &l, &r);
+        lpan_rms(32767, 0, &lr, &rr);
+        lpan_rms(0, -32767, &lm, &rm);
+        lpan_rms(32767, -32767, &lc, &rc);
+        printf("looper PAN: MID %.0f / %.0f; R99 left x %.3f right x %.3f; the matrix's -100 %% left x %.3f right x "
+               "%.3f; R99 and -100 %% left x %.3f right x %.3f\n", l, r, lr / l, rr / r, lm / l, rm / r, lc / l, rc / r);
+        CHECK(l > 1000 && fabs(l / r - 1) < 0.001, "looper PAN MID: left %.0f right %.0f", l, r);
+        CHECK(fabs(lr / l - 0.25) < 0.01 && fabs(rr / r - 1) < 0.002, "looper PAN R99: left x %.3f right x %.3f", lr / l, rr / r);
+        CHECK(fabs(rm / r - 0.25) < 0.01 && fabs(lm / l - 1) < 0.002, "looper PAN, the matrix's -100 %%: left x %.3f right x %.3f",
+              lm / l, rm / r);
+        CHECK(fabs(lc / l - 1) < 0.002 && fabs(rc / r - 1) < 0.002, "looper PAN R99 and the matrix's -100 %%: left x %.3f right x %.3f",
+              lc / l, rc / r);
+    }
+}
 /* The crossovers as destinations: D SPLIT1, D SPLIT2 and D SPLIT (the upper) each move their own; one
  * moved past another goes through it (sorted each tick). Then the wheel sweeps the lower one up through the middle
  * one, every band driven: no step at the crossing larger than the sound's own about it (the sweep's largest are
@@ -3518,9 +3697,9 @@ static void test_mod(void)
         p.mod_off[0] = 0;
     }
     {   /* the looper's SPEED: LFO1 at +3 % free (+-0.36 semitones: the wobble, a slot sending all the
-           while); RADAR at +50 % in whole semitones (+-6) */
-        int32_t mlo = 1 << 30, mhi = -(1 << 30), qn = 0, qbad = 0, qlo = 1 << 30, qhi = -(1 << 30);
-        uint32_t mon = 1;
+           while); RADAR at +50 % in whole semitones (+-6), on the master key's notes from its root (A minor) */
+        int32_t mlo = 1 << 30, mhi = -(1 << 30), qn = 0, qbad = 0, qlo = 1 << 30, qhi = -(1 << 30), kbad = 0, kr;
+        uint32_t mon = 1, kn = 0, kseen = 0;
         p = T_GLASS;
         p.lfo_rate[0] = 34000;
         p.mod[0] = (SdModSlot){SD_MS_LFO1, SD_MD_LSPEED, 983};
@@ -3529,9 +3708,15 @@ static void test_mod(void)
         mod_init(&e1, &p);
         e1.bpm = 120; sd_seq_retime(&e1);
         e1.t[0].seq_on = 1;
+        e1.t[e1.lead & 1u].pat.scale = SD_SC_MINOR;
+        e1.t[e1.lead & 1u].pat.step[0].note = 57;   /* (A: the key's root) */
+        e1.t[e1.lead & 1u].pat.root = 0;
         sd_engine_note(&e1, 60, 100);
         for (t = 0; t < 6000u; t++) {
             mod_run(&e1, &p, 1);
+            kr = ((e1.lp_mtq >> 8) % 12 + 12) % 12;   /* (from the root: A minor's 0 2 3 5 7 8 10) */
+            kbad += !(0x5ADu >> kr & 1u);
+            if (e1.lp_mtq) kseen |= 1u << kr, kn++;
             if (e1.lp_mfree < mlo) mlo = e1.lp_mfree;
             if (e1.lp_mfree > mhi) mhi = e1.lp_mfree;
             mon &= e1.lp_mon;
@@ -3541,9 +3726,12 @@ static void test_mod(void)
             qn += e1.lp_mtq != 0;
         }
         printf("mod: LFO1 -> L SPEED +3 %%: %.2f .. %.2f semitones, free; RADAR -> L SPEED +50 %%: %d .. %d, whole "
-               "semitones%s\n", mlo / 256.0, mhi / 256.0, qlo / 256, qhi / 256, qbad ? " NOT" : "");
+               "semitones%s, A minor's notes from its root (%u places of 7 met)\n", mlo / 256.0, mhi / 256.0, qlo / 256,
+               qhi / 256, qbad ? " NOT" : "", (unsigned)__builtin_popcount(kseen));
         CHECK(mlo < -80 && mlo > -100 && mhi > 80 && mhi < 100 && mon, "LFO1 -> L SPEED: %d .. %d (x 256)", mlo, mhi);
-        CHECK(!qbad && qn > 0 && qlo >= -6 * 256 && qhi <= 6 * 256, "RADAR -> L SPEED: %d .. %d, not whole semitones", qlo, qhi);
+        CHECK(!qbad && qn > 0 && qlo >= -7 * 256 && qhi <= 7 * 256, "RADAR -> L SPEED: %d .. %d, not whole semitones", qlo, qhi);
+        CHECK(!kbad && kn > 0 && __builtin_popcount(kseen) >= 3, "RADAR -> L SPEED: %d steps off A minor (%u places met)",
+              kbad, (unsigned)__builtin_popcount(kseen));
     }
     /* SYNC: 4 sixteenths (a beat) at 120 BPM is 0.5 s: 689 ticks a cycle */
     p = T_GLASS;
@@ -6618,8 +6806,10 @@ int main(void)
     test_reactor_r4();
     test_feedback();
     test_space();
+    test_rest_all();
     test_looper();
     test_looper_wishes();
+    test_pan();
     test_seq_src_off();
     test_mod();
     test_split_through();

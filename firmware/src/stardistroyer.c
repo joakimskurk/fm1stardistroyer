@@ -116,7 +116,7 @@
  *              it was heard at whatever patch comes (its TRIM); into the reverb as the synth goes; the delay goes
  *              on) LENGTH (a division, synced whatever TIME's MODE) SPEED L-LEVEL; SEND:
  *              FILTER (a lowpass left, a highpass right, none in
- *              the middle), R-SEND, D-SEND. EDIT arms it, at any L-LEVEL (0: it records, silent), or turns it off with
+ *              the middle), R-SEND, D-SEND, PAN. EDIT arms it, at any L-LEVEL (0: it records, silent), or turns it off with
  *              its loop KEPT (lp_hold: faded out, not recording, the same loop back when on; 2026-11-21). TOOLS: GLIDE
  *              (how long a new SPEED takes: OFF at once), REV (it plays it backwards), CLEAR (asked, OCT+ yes: the
  *              delay's line whole again), TEMPO (a new TEMPO under a loop: BEATS its pitch kept, TAPE with it). GLO + OCT: SPEED to the next octave down or up, over GLIDE (OFF: at once),
@@ -647,17 +647,47 @@ typedef struct {
     uint32_t ev_n;                              /* the inputs since the start (ev_ring holds the last EV_N) */
     uint32_t pc_n, pc[4];                       /* the main loop stood a second: the PCs the audio interrupted, a
                                                    quarter second apart (where it is stuck) */
-} LastRun;
+} LastRun;                                      /* (in a start's steps, LR_BOOT..LR_B_END, page is the step's progress,
+                                                   btn the timer's last ms and pc[] the PCs the timer interrupted, a
+                                                   second apart: a start that stands with the interrupts off leaves
+                                                   btn where it stopped and no PC; one stuck in the audio, its PCs) */
 #if defined(DINGHY_HOST)
 static LastRun last_run;
 #else
 static LastRun last_run __attribute__((section(".noinit")));
+static volatile uint8_t lr_own __attribute__((section(".pool")));   /* 1: this run's marks (the interrupts run before
+                                                   app_main has kept the last run's in boot_run: they leave it be) */
 #endif
 static LastRun boot_run __attribute__((unused));                      /* the last run's, as the start found it (the USB diagnosis says it) */
 static uint32_t boot_wd __attribute__((unused));                      /* 1: the watchdog made that start */
 /* where the main loop is (last_run.at): kept through the restart, so the diagnosis says where it stood */
-enum { LR_INPUT = 2, LR_DRAW = 50, LR_DRAWN = 51, LR_SAVE = 20, LR_SETTINGS = 30, LR_END = 99 };
+enum { LR_INPUT = 2, LR_DRAW = 50, LR_DRAWN = 51, LR_SAVE = 20, LR_SETTINGS = 30, LR_WORK = 31, LR_END = 99 };
 #define LR_AT(x) (last_run.at = (x))
+/* the start's own steps (last_run.at from LR_BOOT): the watchdog ending a start in one of them (it never reached the
+ * main loop: something saved it could not get past) makes the next one a safe start: that step left out, the sound on
+ * the boot patch (the saved ones kept, not loaded), nothing it left out saved over, and the freeze log says where */
+enum { LR_BOOT = 60, LR_B_SET, LR_B_PATS, LR_B_SEQS, LR_B_SONGS, LR_B_BEATS, LR_B_SOUND, LR_B_LOG, LR_B_SPLASH, LR_B_WORK,
+       LR_B_END };                              /* (in the start's order: WORK, SETTINGS .. BEATS, LOG, SOUND, SPLASH) */
+static const char *const LR_B_NAME[LR_B_END - LR_BOOT - 1] = {"SETTINGS", "PATCHES", "PATTERNS", "SONGS", "BEATS",
+                                                              "SOUND", "LOG", "SPLASH", "WORK"};
+#if defined(DINGHY_HOST)
+static uint32_t boot_safe, store_off;
+#define BOOT_AT(x) ((void)0)
+#else
+static uint32_t boot_safe __attribute__((section(".pool")));   /* a safe start: the step the last start stood in (0: a
+                                                   start as ever); in the pool (the RAM's .bss full), set at the start */
+static uint32_t store_off __attribute__((section(".pool")));   /* what it left out, kept in the flash as it is
+                                                   (save_pending's bits: 1 patches, 2 patterns, 4 songs, 8 beats; 16 the
+                                                   settings; 32 the work) */
+#ifdef SD_BOOT_HANG                             /* (a test build, DINGHY_DEFS=-DSD_BOOT_HANG=66: that step stands at a
+                                                   start as ever, so the watchdog's restart is a safe start) */
+static void boot_hang(uint32_t x) { volatile uint32_t z = 0; if (x == SD_BOOT_HANG && !boot_safe) for (;;) z++; }
+#else
+#define boot_hang(x) ((void)0)
+#endif
+#define BOOT_AT(x) (last_run.at = (x), last_run.ms = fm1_ms, last_run.page = 0, last_run.pc_n = 0, boot_hang(x))   /* (a step standing a
+                                                   second: the timer samples where, LastRun's note) */
+#endif
 static char last_said[40];                      /* (said for 8 s after the splash) */
 /* CLICK (SETUP's MORE; a metronome to record to, the drums being out): a tick on
  * each beat of the master's grid (sd_arp_tick's, 48 sixteenths from START), the bar's one higher; OFF, REC (while
@@ -710,7 +740,8 @@ SD_HOT static void app_audio(int32_t *out, uint32_t n)
                                                    where it is, the PC this interrupt came in on, eight a quarter second
                                                    apart (the freeze log) */
         uint32_t stood = fm1_ms - last_run.ms;
-        if (last_run.magic == LAST_RUN_MAGIC && stood >= 1000u && last_run.pc_n < 4u && stood >= 1000u + 250u * last_run.pc_n)
+        if (lr_own && last_run.magic == LAST_RUN_MAGIC && stood >= 1000u && last_run.pc_n < 4u && stood >= 1000u + 250u * last_run.pc_n &&
+            !(last_run.at > LR_BOOT && last_run.at < LR_B_END))
             last_run.pc[last_run.pc_n++] = fm1_reti();
     }
 #endif
@@ -1173,9 +1204,9 @@ static void orb_hold_step(uint32_t s)           /* the step edited: held, heard,
     orb_hold_at = fm1_ms;
 }
 static void orb_push(void) { sd_engine_orbit(&eng, &orbp); }
-static void orb_load(uint32_t i)                /* song i (none saved: off, 4 steps) */
+static void orb_load(uint32_t i)                /* song i (none saved, or USONGS: off, 4 steps) */
 {
-    if (usong.used >> i & 1u) orbp = usong.o[i];
+    if (i < USONGS && usong.used >> i & 1u) orbp = usong.o[i];
     else { uint8_t *z = (uint8_t *)&orbp; uint32_t k; for (k = 0; k < sizeof orbp; k++) z[k] = 0; }
     if (orb_cur >= SD_ORB_LEN(&orbp)) orb_cur = 0;
     orb_push();
@@ -1183,11 +1214,48 @@ static void orb_load(uint32_t i)                /* song i (none saved: off, 4 st
 /* the ORBITs saved with the patterns till 2026-11-19 (slot 3 as it was: 32 of them, 8 steps, one RATE) into songs:
  * each that changes something, in order, a song of its own (16 at most), its pattern SEQ A's on its step 1, its
  * RATE each step's LOOPS (as it played). The slot keeps the old ones till a song is saved. None: no songs */
+/* ---- the work: what is played and edited, saved with SAVE or not, kept in the flash as it goes (store_io.h's
+ * work_*: a ring of its own), so the next start finds it as it was left, the power cut or not: the settings, the
+ * patch as the knobs left it (its place's saved one stays COMPARE's), SEQ A's and B's patterns, ORBIT's song, ARP and
+ * the tracks on or off. A record 2 s after the last change, playing or not: the parts of it that changed (a knob, a
+ * step: a part or two), at once while nothing plays, and while it plays a piece between the audio's blocks (nothing
+ * erased, so the sound never holds). The looper's recording and FREEZE are the moment's, not kept */
+#define WORK_VER 1u
+typedef struct {
+    uint32_t ver;                               /* WORK_VER (another firmware's record: its length differs, not loaded) */
+    uint8_t st[sizeof set];                     /* the settings */
+    SdPatch pat;
+    SdPattern a, b;                             /* SEQ A's, SEQ B's */
+    SdOrbit orb;
+    uint8_t trk, arp, mute[2];                  /* the track SEQ edits; ARP on; each track off */
+} WorkRec;
+_Static_assert(sizeof(WorkRec) <= WORK_MAX && sizeof(WorkRec) + 12u + STORE_FOOT <= 0x1000u,
+               "a work record fits store.h's WORK_MAX, and a sector with its header and number");
+static struct {
+    uint32_t seen, t, chk, done, wsum;          /* the record's sum when last looked at (once a second), when it last
+                                                   changed, when looked (0: not yet: the first look is what the start
+                                                   left, not to keep), the sum of the newest written, the sum of the
+                                                   one being written */
+    uint8_t ok, want;                           /* 1: the start found one (the work as it was left); 1: a record in
+                                                   the store's buffer, to write when the moment comes */
+} wk;
+static int set_load(void *p, uint32_t n)        /* (the work's settings, if the start found one) */
+{
+    if (boot_safe == LR_B_SET) return -1;
+    if (wk.ok && n == sizeof set) { memcpy(p, ((const WorkRec *)work_buf())->st, n); return 0; }
+    return settings_load(p, n);
+}
+static int sl_load(uint32_t i, void *p, uint32_t n)   /* the start's: a slot the safe start leaves out reads as none */
+{
+    static const uint8_t STEP[5] = {LR_B_PATS, LR_B_SEQS, LR_B_SEQS, LR_B_SONGS, LR_B_BEATS}, BIT[5] = {1, 2, 2, 4, 8};
+    if (i < 5u && boot_safe == STEP[i]) { store_off |= BIT[i]; return -1; }
+    return slot_load(i, p, n);
+}
 static void song_migrate(void)
 {
     uint8_t *z = (uint8_t *)&usong, from[USONGS];
     uint32_t i, k, m = 0, used;
-    if (slot_load(3, &usong, UORB_V1)) { for (k = 0; k < sizeof usong; k++) z[k] = 0; return; }
+    if (sl_load(3, &usong, UORB_V1)) { for (k = 0; k < sizeof usong; k++) z[k] = 0; return; }
     used = usong.used;
     for (i = 0; i < UPATTERNS && m < USONGS; i++) {   /* those with something in them to the front (in the old
                                                    size: a place at or below where each was) */
@@ -1222,7 +1290,6 @@ static void song_migrate(void)
     usong.used = m ? (1u << m) - 1u : 0u;
 }
 #define NPATCHES (SD_PATCHES + UPATCHES)
-#define LOOP_PLAYS (eng.sp.loop && eng.sp.lact)   /* the looper plays its loop (a save waits for it to stop) */
 static uint32_t save_mode, save_to, save_pending, save_at, saved_at, save_kind;   /* SAVE: picking (1 patch, 2
                                                    pattern, 3 song, 4 beat), where, what waits to be written (bits 1,
                                                    2, 4 and 8: the patches', the patterns', the songs', the beats'),
@@ -1417,9 +1484,38 @@ static uint32_t setup_log;                      /* SETUP's SELECT: 0 the setting
 #ifndef DINGHY_HOST
 _Static_assert(FRZ_RECS == LOG_SECT * 8u, "the freeze log: 8 records a sector");
 static uint32_t frz_crc(const FrzRec *r) { return crc32((const uint8_t *)r + 16, sizeof *r - 16u); }
+/* the log's reads in a start's step: st_read's, each stage marked in last_run, so a start that stands in one says
+ * which (the status page: the last run's core 2, STOP and PLAY words). c1: 10 the gate, 11 the read (20..25 inside
+ * it: fm1_flash.h's FL_MARK), 12 the way back, 13 done; stop_ms: fl_gate_state as the gate left the second core;
+ * play_ms: the gate's wait, us */
+static int frz_st_read(uint32_t off, void *dst, uint32_t n)
+{
+    uint8_t *d = dst;
+    if (!(last_run.at > LR_BOOT && last_run.at < LR_B_END)) return st_read(off, dst, n);
+    while (n) {
+        uint32_t k = n > 256u ? 256u : n, f, t0 = fm1_ticks();
+        int rc;
+        last_run.c1 = 10u;
+        f = irq_save();
+        last_run.play_ms = (fm1_ticks() - t0) / FM1_TICKS_PER_US;
+        last_run.stop_ms = fl_gate_state();
+        last_run.c1 = 11u;
+        fl_mark = &last_run.c1;
+        rc = FL_FAR(fl_read_ram)(off, d, k);
+        fl_mark = 0;
+        last_run.c1 = 12u;
+        irq_restore(f);
+        last_run.c1 = 13u;
+        if (rc) return rc;
+        off += k;
+        d += k;
+        n -= k;
+    }
+    return 0;
+}
 static int frz_read(uint32_t i, FrzRec *r)      /* place i: 0 if a whole record */
 {
-    if (!flash_ok || st_read(LOG_AT + i * 512u, r, sizeof *r)) return -1;
+    if (!flash_ok || frz_st_read(LOG_AT + i * 512u, r, sizeof *r)) return -1;
     return r->magic == FRZ_MAGIC && r->crc == frz_crc(r) ? 0 : -1;
 }
 static void frz_write(FrzRec *r)                /* at its number's place; a sector erased when its first place comes,
@@ -1429,11 +1525,15 @@ static void frz_write(FrzRec *r)                /* at its number's place; a sect
     r->magic = FRZ_MAGIC;
     r->crc = frz_crc(r);
     if (!flash_ok) return;
+    last_run.page = 101u;                       /* (a start's progress: the place read, erased, written) */
     for (k = 0; k < 512u && blank; k += sizeof w)
-        if (st_read(at + k, w, sizeof w)) blank = 0;
+        if (frz_st_read(at + k, w, sizeof w)) blank = 0;
         else for (j = 0; j < 16u; j++) blank &= w[j] == 0xFFFFFFFFu;
+    last_run.page = 102u;
     if (i % 8u == 0u || !blank) fl_erase4k(LOG_AT + (i / 8u) * 0x1000u, &took);
+    last_run.page = 103u;
     fl_write(at, (const uint8_t *)r, sizeof *r);
+    last_run.page = 104u;
 }
 #else
 static FrzRec frz_host[FRZ_RECS];               /* (on a computer, in a browser: in RAM, for the tests) */
@@ -1446,7 +1546,7 @@ static void frz_scan(void)                      /* the start: how many, the newe
     uint32_t i;
     frz_n = frz_top = 0;
     for (i = 0; i < FRZ_RECS; i++)
-        if (!frz_read(i, &r)) { if (!frz_n || (int32_t)(r.seq - frz_top) > 0) frz_top = r.seq; frz_n++; }
+        if (last_run.page = 1u + i, !frz_read(i, &r)) { if (!frz_n || (int32_t)(r.seq - frz_top) > 0) frz_top = r.seq; frz_n++; }
 }
 static int frz_get(uint32_t k, FrzRec *r)       /* the k-th newest (0: the newest) */
 {
@@ -1514,7 +1614,7 @@ static const char *const DST_NAME[SD_MDSTS] = {
     "PAN TOP", "ALT LOW", "ALT LM", "ALT HM", "ALT TOP", "DYN ALL", "BDY ALL", "F KEY", "SUB LVL", "SUB SHP",
     "SEARCH", "RDR OFS", "MUTATE", "MOVE", "BREAK", "M BODY", "M AIR", "DROWN", "GATE", "AMT 1", "AMT 2", "AMT 3",
     "AMT 4", "AMT 5", "AMT 6", "AMT 7", "AMT 8", "AMT 9", "AMT 10", "AMT 11", "AMT 12", "D-LOCUT", "R-LOCUT",
-    "L-START"};
+    "L-START", "PAN", "L PAN"};
 /* the destinations' list (as PRESETS' list: easier to see and hit): each its page and its knob's name there, in
    SD_MD_ORDER (the pages' order, and on each its knobs': K1..K4, then GLO's) */
 enum { DG_NONE, DG_VOICE, DG_NAV, DG_ENV1, DG_ENV2, DG_FILT, DG_ENV3, DG_REACT, DG_DEST, DG_SPACE, DG_TIME, DG_LFO1,
@@ -1532,7 +1632,7 @@ static const uint8_t DST_GRP[SD_MDSTS] = {
     DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST,
     DG_DEST, DG_FILT, DG_SUB, DG_SUB, DG_RADAR, DG_RADAR, DG_MACRO, DG_MACRO, DG_MACRO, DG_MACRO, DG_MACRO, DG_MACRO,
     DG_ARP, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD,
-    DG_TIME, DG_SPACE, DG_LOOP};
+    DG_TIME, DG_SPACE, DG_LOOP, DG_SYNTH, DG_LOOP};
 static const char *const DST_PARAM[SD_MDSTS] = {
     "OFF", "PITCH", "XM", "WARP", "FOLD", "DETUNE", "X", "Y", "WIDTH", "POS", "FREQ", "RES", "DRIVE", "MIX",
     "ALL DRIVE", "ALL BIAS", "LOOP FDBK", "LOOP TAME", "LOOP MIX", "FDBK", "D-LEVEL", "R-LEVEL", "DECAY",
@@ -1545,7 +1645,7 @@ static const char *const DST_PARAM[SD_MDSTS] = {
     "LOW ALT", "LO-MID ALT", "HI-MID ALT", "TOP ALT", "ALL DYNAMIC", "ALL BODY", "KEY", "LEVEL", "SHAPE", "SEARCH",
     "OFFSET", "MUTATE", "MOVE", "BREAK", "BODY", "AIR", "DROWN", "GATE", "AMOUNT 1", "AMOUNT 2", "AMOUNT 3",
     "AMOUNT 4", "AMOUNT 5", "AMOUNT 6", "AMOUNT 7", "AMOUNT 8", "AMOUNT 9", "AMOUNT 10", "AMOUNT 11", "AMOUNT 12",
-    "LO CUT", "LO CUT", "START"};
+    "LO CUT", "LO CUT", "START", "PAN", "PAN"};
 /* RADAR 1's own DESTs (SD_TG_*): on a knob and in MOD's table; in the list each its page and what it does there */
 static const char *const TG_NAME[SD_TGS] = {"RESTART", "R NEXT", "SEQ A", "SEQ B", "ARP", "REPEAT"};
 static const char *const TG_GRP[SD_TGS] = {"ENV 1 2 3", "REACTOR", "SEQ A", "SEQ B", "ARP", "LOOPER"};
@@ -1822,6 +1922,7 @@ static uint16_t home_filt;                      /* HOME's DARK (MORE's K4; FILTE
                                                    open (eng.filt; the player's, not the patch's: kept as patches change) */
 static uint16_t lp_filt = 32768u, lp_rsend = 65535u, lp_dsend;   /* LOOPER's SEND: FILTER (none in the middle),
                                                    R-SEND (whole: as it always went into the reverb), D-SEND (none) */
+static int16_t lp_pan;                          /* ... and PAN (the middle) */
 static int16_t lp_speed;
 static void lp_octave(uint32_t up)              /* GLO + OCT on LOOPER: SPEED to the next octave (-12 0 +12), over
                                                    GLIDE (TOOLS' K3 from 2026-11-23 till 25) */
@@ -2595,6 +2696,59 @@ static SdPattern seq_other;                     /* the track SEQ does not edit n
    own there (sd_key_pat); CHROM, the player's choice (SETUP's XPOSE), frees it */
 static uint32_t key_trk(void) { return set.master & 1u; }
 static const SdPattern *key_pat(void) { return key_trk() == seq_trk ? &seqp : &seq_other; }
+static void work_fill(void)                     /* the work as it stands into the store's record (WorkRec) */
+{
+    WorkRec *w = (WorkRec *)work_buf();
+    memset(w, 0, sizeof *w);
+    w->ver = WORK_VER;
+    memcpy(w->st, &set, sizeof set);
+    w->pat = pat;
+    w->a = seq_trk ? seq_other : seqp;
+    w->b = seq_trk ? seqp : seq_other;
+    w->orb = orbp;
+    w->trk = (uint8_t)seq_trk;
+    w->arp = eng.arp_on;
+    w->mute[0] = eng.t[0].mute;
+    w->mute[1] = eng.t[1].mute;
+}
+static void work_take(void)                     /* the record the start found, over what its places loaded */
+{
+    const WorkRec *w = (const WorkRec *)work_buf();
+    pat = w->pat;                               /* (its place's saved one stays pat_ref: COMPARE's, edited said) */
+    patch_fix(&pat);
+    push_pat();
+    seq_trk = w->trk & 1u;
+    seqp = seq_trk ? w->b : w->a;
+    seq_other = seq_trk ? w->a : w->b;
+    root_own(&seqp);
+    root_own(&seq_other);
+    sd_engine_pattern_to(&eng, seq_trk, &seqp);
+    sd_engine_pattern_to(&eng, 1u - seq_trk, &seq_other);
+    orbp = w->orb;
+    if (orb_cur >= SD_ORB_LEN(&orbp)) orb_cur = 0;
+    orb_push();
+    eng.arp_on = w->arp ? 1u : 0u;
+    eng.t[0].mute = w->mute[0] ? 1u : 0u;
+    eng.t[1].mute = w->mute[1] ? 1u : 0u;
+}
+static uint32_t wk_sum(const uint8_t *p, uint32_t n)   /* (FNV-1a: has it changed) */
+{
+    uint32_t h = 2166136261u;
+    while (n--) h = (h ^ *p++) * 16777619u;
+    return h;
+}
+static int wk_moment(void)                      /* while it plays: now, a piece of the work between the audio's blocks
+                                                   (the second core at no job, a millisecond or more to the next) */
+{
+#ifdef DINGHY_HOST
+    return 1;
+#else
+#if FM1_CPU1
+    if (fm1_cpu1_on && fm1_cpu1_mb.request != fm1_cpu1_mb.complete) return 0;
+#endif
+    return sd_ticks() - aud_at + 1000u * SD_TICKS_PER_US < HALF_FRAMES * 10000u / 441u * SD_TICKS_PER_US;
+#endif
+}
 static uint32_t key_has(uint32_t n)             /* note n in the key (CHROM: every note) */
 {
     const SdPattern *k = key_pat();
@@ -2654,6 +2808,15 @@ static uint32_t key_seen;                       /* the keys as the stamps last s
 static inline void key_stamp(void)              /* the timer's (on a computer the main loop's, a pass's start) */
 {
     uint32_t n = fm1_in.notes & 0x07FFFFFFu, c = n ^ key_seen, k;
+#ifndef DINGHY_HOST
+    if (lr_own && last_run.at > LR_BOOT && last_run.at < LR_B_END) {   /* (a start's step: the timer's marks, LastRun's
+                                                   note) */
+        uint32_t stood = fm1_ms - last_run.ms;
+        last_run.btn = fm1_ms;
+        if (last_run.magic == LAST_RUN_MAGIC && stood >= 1000u && last_run.pc_n < 4u && stood >= 1000u + 1000u * last_run.pc_n)
+            last_run.pc[last_run.pc_n++] = fm1_reti();
+    }
+#endif
     if (!c) return;
     key_seen = n;
     for (k = 0; c; k++, c >>= 1)
@@ -3085,7 +3248,7 @@ static void clear_all(void)
     pat.course = 0;
     push_pat();
     eng.arp_on = 0;
-    lp_on = 0; lp_rev = 0; lp_tape = 0; lp_arm = 0; lp_hold = 0; lp_clr_at = 0; lp_speed = 0; lp_filt = 32768u; lp_rsend = 65535u; lp_dsend = 0;
+    lp_on = 0; lp_rev = 0; lp_tape = 0; lp_arm = 0; lp_hold = 0; lp_clr_at = 0; lp_speed = 0; lp_filt = 32768u; lp_rsend = 65535u; lp_dsend = 0; lp_pan = 0;
     lp_start = 0; lp_grid = 1;
     sp_frz = 0; sp_pitch = 0;
     for (k = 0; k < SD_DRS * SD_DR_STEPS; k++) sd_dr_step_set(&set.dpat, k / SD_DR_STEPS, k % SD_DR_STEPS, SD_DS_OFF);
@@ -3631,8 +3794,7 @@ static void draw_save(void)                     /* in the picture's place (the f
     if (!save_mode) {
         *put_place(put(s, "SAVED TO "), kind, save_to) = 0;
         cv_text(10, 44, &FONT_S, s, C_RED);
-        if (save_pending) cv_text(10, 66, &FONT_S, eng.seq_run ? "IN THE FLASH AT STOP" : LOOP_PLAYS ? "IN THE FLASH AT LOOP OFF" :
-                                  "INTO THE FLASH ...", C_ICE_D);
+        if (save_pending) cv_text(10, 66, &FONT_S, demo_st ? "IN THE FLASH AFTER THE DEMO" : "INTO THE FLASH ...", C_ICE_D);
         return;
     }
     cv_text(10, 22, &FONT_S, TITLE[kind < 5u ? kind : 0u], C_RED);
@@ -3688,8 +3850,14 @@ static void save_commit(void)
         pat_init = 0;
         pat_took();                             /* (COMPARE's from now: this one) */
     }
-    save_pending |= save_mode == 4u ? 8u : save_mode == 3u ? 4u : save_mode;   /* (into the flash once PLAY stops and the sound is quiet: an
-                                                   erase stalls the sound. It never stops the sequencer) */
+    save_pending |= save_mode == 4u ? 8u : save_mode == 3u ? 4u : save_mode;   /* (into the flash at once, the main loop's
+                                                   next pass, the settings with it: a save that waited for STOP was lost
+                                                   to a restart while it played. An erase holds the sound a moment; the
+                                                   sequencer plays on) */
+    if (save_pending & store_off) {             /* (a safe start left those out: the flash keeps them as they are) */
+        save_pending &= ~store_off;
+        msg("SAFE START: NOT SAVED");
+    }
     save_kind = save_mode;
     save_at = saved_at = fm1_ms ? fm1_ms : 1u;
     save_mode = 0;
@@ -4314,7 +4482,7 @@ static void knobs_of(void)
         ku(1, "FDBK", q99(pat.s_fb)); ku(2, "TONE", q99(pat.s_dtone)); ku(3, "D-LEVEL", q99(pat.s_dlevel));
         break;
     case PAGE_LOOP:                             /* LOOPER: LOOP LENGTH SPEED L-LEVEL; SLICE: START GRID; SEND: FILTER
-                                                   R-SEND D-SEND; TOOLS: GLIDE REV CLEAR TEMPO (the octave GLO + OCT again
+                                                   R-SEND D-SEND PAN; TOOLS: GLIDE REV CLEAR TEMPO (the octave GLO + OCT again
                                                    since 2026-11-25) */
         if (l == LL_SLICE) {                    /* (where in the sample the loop is: on the grid by
                                                    default, a little off it when wanted) */
@@ -4344,7 +4512,14 @@ static void knobs_of(void)
             else { p = put(t, f < 0 ? "LP " : "HP "); *put_u(p, (uint32_t)(f < 0 ? -f : f) * 99u / 32768u) = 0; kb(0, "FILTER", t, f * 99 / 32768); }
             ku(1, "R-SEND", q99(lp_rsend));
             ku(2, "D-SEND", q99(lp_dsend));
-            k0(3);
+            {                                   /* PAN: MID, or L / R and how far (99 the furthest: the far side
+                                                   still a quarter) */
+                int32_t pn = lp_pan * 99 / 32767;
+                p = t;
+                if (!pn) p = put(p, "MID"); else { *p++ = pn < 0 ? 'L' : 'R'; p = put_u(p, (uint32_t)(pn < 0 ? -pn : pn)); }
+                *p = 0;
+                kb(3, "PAN", t, pn);
+            }
             break;
         }
         {
@@ -5579,12 +5754,52 @@ static uint32_t lp_col_peak(const SdLpMem *L, uint32_t k, uint32_t n)   /* the l
     m = m * 54u / 16384u;                       /* (Q14: full scale the strip's height) */
     return m > 54u ? 54u : m;
 }
+static uint32_t lp_near, lp_far, lp_near_est, lp_far_est;   /* the loop's picture: the nearest and farthest the
+                                                   matrix has moved its START (half-rate samples back), and as the
+                                                   slots say they reach */
+static void lp_reach(int32_t *lo, int32_t *hi)  /* the matrix's START (L-START) at its two ends, Q15 as the engine sums
+                                                   it: each slot's source over its whole range, its OFFSET on it
+                                                   (CHOP's slot among them), RADAR's own DEST; RADAR off: none from it */
+{
+    int32_t a = 0, b = 0, x, y, o;
+    uint32_t k, tur = SD_TUR_ON(&pat) != 0;
+    for (k = 0; k < SD_MODS; k++) {
+        const SdModSlot *m = &pat.mod[k];
+        uint32_t sr = m->src;
+        int32_t l, h = 32767;
+        if (m->dst != SD_MD_LSTART || !sr || sr >= SD_MSRCS || !m->amt) continue;
+        if (!tur && (sr == SD_MS_TUR || sr == SD_MS_TUR1)) continue;
+        l = sr == SD_MS_ENV1 || sr == SD_MS_ENV2 || sr == SD_MS_ENV3 || sr == SD_MS_VEL || sr == SD_MS_WHEEL ||
+            sr == SD_MS_AFTER || sr == SD_MS_DLOW || sr == SD_MS_DTOP || sr == SD_MS_ECHO || sr == SD_MS_KICK ||
+            sr == SD_MS_SNARE || sr == SD_MS_TUR1 ? 0 : -32767;   /* (the sources 0 .. 1; the rest -1 .. 1) */
+        o = pat.mod_off[k];
+        o = o < -100 ? -100 : o > 100 ? 100 : o;
+        if (o) { l = (l * 100 + o * 32767) / (100 + (o < 0 ? -o : o)); h = (h * 100 + o * 32767) / (100 + (o < 0 ? -o : o)); }
+        x = (l * m->amt) >> 15; y = (h * m->amt) >> 15;
+        a += x < y ? x : y; b += x < y ? y : x;
+    }
+    if (tur && pat.tur_dst == SD_MD_LSTART && pat.tur_amt) {
+        x = (32767 * ((int32_t)pat.tur_amt * 327)) >> 15;
+        x = x < 0 ? -x : x;
+        a -= x; b += x;
+    }
+    *lo = a < -32767 ? -32767 : a > 32767 ? 32767 : a;
+    *hi = b < -32767 ? -32767 : b > 32767 ? 32767 : b;
+}
+static uint32_t lp_back(uint32_t db, int32_t m, uint32_t q)   /* START at db (half-rate samples) with the matrix's m
+                                                   on it: in whole 16ths of q samples, as sd_lp_start (none past 0) */
+{
+    int32_t qm = (m * (64 * 192)) >> 15, d;
+    qm = qm < 0 ? -((-qm + 96) / 192) : (qm + 96) / 192;
+    d = (int32_t)db + qm * (int32_t)q;
+    return d > 0 ? (uint32_t)d : 0u;
+}
 static void pic_loop(void)
 {
     enum { X0 = 6, W = 228, SY = 20, SH = UI_V2 ? 72 : 56, SM = SY + SH / 2 };
     SdLpMem L;
     char pd[16], *p;
-    uint32_t n = sd_lp_total(&eng), w = eng.sp.lw, ln = (uint32_t)eng.sp.llen >> 8, span, spc, i, k, dd;
+    uint32_t n = sd_lp_total(&eng), w = eng.sp.lw, ln = (uint32_t)eng.sp.llen >> 8, span, spc, i, k, dd, db, dn, df;
     uint32_t sync = eng.seq_run && eng.seq_len_q8, looping = eng.sp.pon && lp_on;   /* (LENGTH synced always: the
                                                    grid while the tracks play) */
     uint16_t lc = lp_hold ? C_ICE_D : C_RED;    /* (the loop held, LOOPER off: dim, its head going round in time) */
@@ -5602,9 +5817,26 @@ static void pic_loop(void)
         uint32_t q = (uint32_t)eng.seq_len_q8 / 512u;   /* (a 16th, half-rate samples) */
         dd = looping ? (uint32_t)eng.sp.pd * 2u : (uint32_t)lp_start * q / 192u;
         if (!looping && lp_grid) dd = (lp_start + 96u) / 192u * q;
+        db = looping ? (uint32_t)eng.lp_dk * 2u : dd;   /* (START as its knob has it) */
+        if (looping) {                          /* the matrix's START at its two ends (CHOP, RADAR or any source in
+                                                   a slot): the frame, which stands while the piece a step plays
+                                                   moves in it */
+            int32_t lo, hi;
+            lp_reach(&lo, &hi);
+            dn = lp_back(db, lo, q); df = lp_back(db, hi, q);
+            if (dn != lp_near_est || df != lp_far_est) {   /* (a slot, START or the tempo turned: anew) */
+                lp_near = lp_near_est = dn; lp_far = lp_far_est = df;
+            }
+            if (dd > lp_far + 4u) lp_far = dd;  /* (ORBIT's lanes, a moved AMOUNT: as far as it went. The head's
+                                                   START is rounded to 2 samples, the knob's too: within that, the
+                                                   slots' own) */
+            if (dd + 4u < lp_near) lp_near = dd;
+            dn = lp_near; df = lp_far;
+        } else dn = df = dd;
     }
-    span = 2u * ln + dd;                        /* the tape: two LENGTHs (and START), a bar at least while synced;
-                                                   inside what it holds */
+    span = 2u * ln + df;                        /* the tape: two LENGTHs (and START, the matrix's reach), a bar at least
+                                                   while synced; inside what it holds. (Not the head's START as it
+                                                   plays: CHOP's steps rescaled it, the whole picture jumping) */
     if (sync && span < bar) span = bar;
     if (span > n - SD_LP_XF - 64u) span = n - SD_LP_XF - 64u;
     spc = span / LP_COLS ? span / LP_COLS : 1u;
@@ -5621,15 +5853,18 @@ static void pic_loop(void)
         lp_cw = (lp_cw + spc) % n;
     }
     {   /* the window LOOP takes (or holds): its ends on the tape, columns back from the head */
-        int32_t xe, xs, xn = -1, q;
+        int32_t xe, xs, xn = -1, q, ps = 0, pe = -1;
         if (looping) {                          /* the loop it holds: ending at lbase, as long as it was taken */
             uint32_t pl = eng.sp.pln >> 8 ? eng.sp.pln >> 8 : ln, ahead = (eng.sp.lbase % n + n - lp_cw) % n;
             xe = X0 + W - 1 - (ahead < n / 2u ? 0 : (int32_t)((n - ahead) / spc));   /* (its end past the last
                                                    column: at the head. The columns lag the write head by up to one,
                                                    and LOOP taken on a line ahead ends right at it: taken as all the
                                                    tape back, the window went off the left, a 4 px sliver there) */
-            xe -= (int32_t)(dd / spc);
-            xs = xe - (int32_t)(pl / spc);
+            pe = xe - (int32_t)(dd / spc);      /* the piece it plays now (CHOP: a step's) */
+            ps = pe - (int32_t)(pl / spc);
+            xs = xe - (int32_t)((df + pl) / spc);   /* the frame: from the nearest START the matrix gives it to
+                                                   the farthest: it stands, the piece and the head move in it */
+            xe -= (int32_t)(dn / spc);
         } else if (sync) {                      /* the last whole one on its grid (the loop's lines, a bar at most) */
             uint32_t g = ln < bar ? ln : bar, since = g ? now % g : 0u;
             xe = X0 + W - 1 - (int32_t)(since / spc);
@@ -5642,7 +5877,8 @@ static void pic_loop(void)
         }
         for (i = 0; i < LP_COLS; i++) {         /* the tape: what it recorded, the window bright */
             int32_t x = X0 + (int32_t)i, a = lp_col[i] / 2;
-            uint16_t c = x >= xs && x <= xe ? (looping ? lc : lp_arm ? C_ICE : C_ICE_D) : xn >= 0 && x > xn ? C_ICE_D : C_GRID;
+            uint16_t c = x >= ps && x <= pe ? lc : x >= xs && x <= xe ? (looping ? C_ICE_D : lp_arm ? C_ICE : C_ICE_D) :
+                         xn >= 0 && x > xn ? C_ICE_D : C_GRID;
             if (a) cv_line(x, SM - a, x, SM + a, c);
             else cv_pset(x, SM, c);
         }
@@ -5659,7 +5895,8 @@ static void pic_loop(void)
         if (xs < X0) xs = X0;
         cv_frame(xs, SY - 1, xe - xs + 1 > 4 ? xe - xs + 1 : 4, SH + 2, looping ? lc : lp_arm ? C_ICE : C_GRID);
         if (looping) {                          /* its head, through the loop */
-            int32_t xh = xs + (int32_t)((uint32_t)(xe - xs) * eng.lp_at / 4096u);
+            int32_t xh = ps + (int32_t)((uint32_t)(pe - ps > 0 ? pe - ps : 0) * eng.lp_at / 4096u);
+            xh = xh < X0 ? X0 : xh;
             cv_rect(xh, SY - 3, 2, SH + 6, lp_hold ? C_ICE : C_GLINT);
         } else if (lp_arm) {                    /* the record head, on the right */
             cv_rect(X0 + W - 2, SY - 3, 2, SH + 6, C_RED);
@@ -6236,9 +6473,11 @@ static void pic_frz(void)                       /* SETUP, SELECT: a freeze (or a
     if (r.run.at == LR_INPUT) p = put(p, "INPUT");   /* (where the main loop stood, LR_*) */
     else if (r.run.at >= LR_SAVE && r.run.at < LR_SETTINGS) p = put(p, "SAVE");
     else if (r.run.at == LR_SETTINGS) p = put(p, "SETUP");
+    else if (r.run.at == LR_WORK) p = put(p, "WORK");
     else if (r.run.at == LR_DRAW) p = put(p, "DRAW");
     else if (r.run.at == LR_DRAWN) p = put(p, "DRAWN");
     else if (r.run.at == LR_END) p = put(p, "END");
+    else if (r.run.at > LR_BOOT && r.run.at < LR_B_END) p = put(put(p, "START "), LR_B_NAME[r.run.at - LR_BOOT - 1u]);
     else p = put_u(p, r.run.at);
     *p = 0;
     cv_text(6, 36, &FONT_S, s, C_ICE);
@@ -7142,6 +7381,9 @@ static uint32_t cv_hash(void)
     return h;
 }
 static uint32_t shown[8] = {~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
+static uint8_t scr_anew;                        /* 1: the next frame clears the panel and draws every part (the demo's
+                                                   screen in or out: its parts lie where the page's do not, and a part
+                                                   the page draws as it was before would stay under the demo's) */
 static void cv_show(uint32_t y, uint32_t r)
 {
     uint32_t h = cv_hash();
@@ -7170,8 +7412,10 @@ static void draw_demo(void)
     char s[32], *p;
     const DemoSong *d = &DEMOS[demo_k & 1u];
     uint32_t r = demo_r, k, played = r > d->settle ? r - d->settle : 0u, all = d->renders - d->settle;
-    uint32_t sec = played * 256u / SD_FS, tot = all * 256u / SD_FS;
-    uint32_t bar = played * 256u / 60u * d->bpm / SD_FS * 4u / 16u + 1u;   /* (sixteenths: frames x BPM x 4 / 60) */
+    uint32_t at = played < all ? played : (all ? all - 1u : 0u);   /* (the last notes ringing out: the clock and the bar
+                                                   stand at the end) */
+    uint32_t sec = (played < all ? played : all) * 256u / SD_FS, tot = all * 256u / SD_FS;
+    uint32_t bar = at * 256u / 60u * d->bpm / SD_FS * 4u / 16u + 1u;   /* (sixteenths: frames x BPM x 4 / 60) */
     int32_t w;
     demo_take_said();
     cv_begin(240, 20, C_BG);
@@ -7217,6 +7461,7 @@ static void demo_go(uint32_t k)                 /* SETUP's DEMO k + 1, OCT+: wha
     for (i = 0; i < 3u; i++) demo_said[i][0] = 0;
     demo_says_seen = 0;
     demo_st = DEMO_START;
+    scr_anew = 1;
 }
 static void demo_restore(void)                  /* after it: the engine fresh, all the player had there handed back */
 {
@@ -7235,6 +7480,7 @@ static void demo_restore(void)                  /* after it: the engine fresh, a
     eng.dr.on = dr_keep_on;
     eng.filt = home_filt;
     demo_st = DEMO_OFF;
+    scr_anew = 1;
     msg("DEMO OVER: YOUR SOUND BACK");
 }
 static void draw_frame(void)
@@ -7243,6 +7489,12 @@ static void draw_frame(void)
                                                    the hint drawn over its picture's foot; RADAR the last frame */
     uint32_t tall = page == 4u && dmod == DMOD_TUR && !save_mode && !saved_at && !browse_at && !dlist_at, hint_on = 0;
     if (!hb.ok) { cv_begin(240, 16, C_BG); hb.blank = cv_hash(); hb.ok = 1; }
+    if (scr_anew) {
+        uint32_t i;
+        lcd_fill(0, 0, 240, 240, C_BG);
+        for (i = 0; i < 8u; i++) shown[i] = ~0u;
+        scr_anew = 0;
+    }
     if (demo_st) { draw_demo(); return; }
     draw_info(); cv_show(0, 1);
     draw_nav(); cv_show(Y_NAV, 2);
@@ -7506,7 +7758,7 @@ static void midi_in(void)
 #define SD_DIAG_MAXW 121u
 _Static_assert(1u + 6u + 2u * (sizeof(fm1_dump_t) / 4u) <= SD_DIAG_MAXW, "the second page holds both records");
 #else
-#define SD_DIAG_MAXW 96u                       /* (the status page is 91 words: a page longer than this overruns
+#define SD_DIAG_MAXW 100u                      /* (the status page is 99 words: a page longer than this overruns
                                                    v and out on the one-core builds, the SMK-37's too) */
 #endif
 #define SD_STK_MARK 0x5DA75DA7u
@@ -7534,6 +7786,18 @@ static void sd_diag_send(uint32_t kind, const uint32_t *v, uint32_t k)
         for (j = 0; j < 8u; j++) out[6u + 8u * i + j] = (uint8_t)(v[i] >> (28u - 4u * j) & 15u);
     out[6u + 8u * k] = 0xF7u;
     (void)ota_wire_send(out, 7u + 8u * k);
+}
+static __attribute__((noinline)) void sd_store_send(uint32_t at)   /* 256 bytes of the saves (its buffers on the stack
+                                                   only while it sends) */
+{
+    uint8_t b[256], out[9u + 512u];
+    uint32_t i, k = 0;
+    out[0] = 0xF0u; out[1] = 0x7Du; out[2] = 0x53u; out[3] = 0x44u; out[4] = 0x0Eu;
+    out[5] = (uint8_t)(at >> 14 & 127u); out[6] = (uint8_t)(at >> 7 & 127u); out[7] = (uint8_t)(at & 127u);
+    if (!(at & 255u) && FL_STORE_OK(at, 256u) && !st_read(at, b, 256u))
+        for (i = 0; i < 256u; i++) { out[8u + k++] = b[i] & 15u; out[8u + k++] = b[i] >> 4; }
+    out[8u + k] = 0xF7u;
+    (void)ota_wire_send(out, 9u + k);
 }
 static void con_tick(void)                      /* the console's frames: 25 a second while asked, each only when
                                                    the last has left (a host not reading: none, never a wait) */
@@ -7587,6 +7851,16 @@ static void sd_diag_service(void)
         for (i = 0; i < sizeof pat; i++) { out[7u + 2u * i] = b[i] & 15u; out[8u + 2u * i] = b[i] >> 4; }
         out[7u + 2u * sizeof pat] = 0xF7u;
         (void)ota_wire_send(out, 8u + 2u * sizeof pat);
+        return;
+    }
+    if (n == 7u && p[0] == 0x7Du && p[1] == 0x53u && p[2] == 0x44u && p[3] == 0x0Du) {   /* the saves, read: F0 7D 53 44
+                                                   0D <the address, three 7-bit bytes, high first> F7, answered F0 7D 53
+                                                   44 0E <the same three> <256 bytes, each as two nibbles, low first> F7,
+                                                   no bytes outside the store (FL_STORE_OK); never a write (tools/fm1_diag
+                                                   -d: a copy of them, to play them on a computer) */
+        uint32_t at = (uint32_t)p[4] << 14 | (uint32_t)p[5] << 7 | p[6];
+        ota_frame_done();
+        sd_store_send(at);
         return;
     }
     if (n == 5u && p[0] == 0x7Du && p[1] == 0x53u && p[2] == 0x44u && p[3] == 0x05u) {   /* the freeze log: F0 7D 53
@@ -7692,6 +7966,11 @@ static void sd_diag_service(void)
     v[k++] = boot_run.play_ms;                  /* after how long a PLAY */
     for (i = 0; i < 8u; i++) v[k++] = recovery_seen[i];   /* the two looks for OCT- at the start */
     v[k++] = stk_used();
+    v[k++] = boot_safe;                         /* a safe start: the step the last start stood in (LR_B_*; 0 none) */
+    v[k++] = boot_run.pc_n;                     /* the PCs where it stood (LastRun's) */
+    for (i = 0; i < 4u; i++) v[k++] = boot_run.pc[i];
+    v[k++] = work_info(0);                      /* the work: records written | sectors ahead erased << 16 | ... */
+    v[k++] = work_info(1);                      /* its slowest piece, us */
     sd_diag_send(0x02u, v, k);
 }
 #endif
@@ -7818,6 +8097,13 @@ static void app_main(void)
 
 #if !defined(DINGHY_HOST)
     stk_mark();
+    boot_run = last_run;                        /* (the last run's marks, before this start's own) */
+    boot_wd = boot_run.magic == LAST_RUN_MAGIC && (fm1_boot.p3_rst & 4u);
+    boot_safe = boot_wd && boot_run.at > LR_BOOT && boot_run.at < LR_B_END ? boot_run.at : 0u;
+    store_off = 0;
+    last_run.magic = LAST_RUN_MAGIC;
+    BOOT_AT(LR_BOOT);
+    lr_own = 1;
 #endif
     sd_engine_init(&eng);
     eng_setup();                                /* (the pool is not cleared at boot: SPACE's lines start silent) */
@@ -7833,32 +8119,42 @@ static void app_main(void)
         }
     }
 #endif
-    k = !settings_load(&set, sizeof set);       /* (the drums' kit and beat in it) */
-    if (!k && !settings_load(&set, (uint32_t)((uint8_t *)&set.midi_co - (uint8_t *)&set))) {   /* (as saved before
+    BOOT_AT(LR_B_WORK);                         /* the work as it was left (one the start could not get past, or whose
+                                                   sound it stood at: not taken; its flash left alone, the first) */
+    wk.ok = 0;
+    wk.want = 0;
+    if (boot_safe == LR_B_WORK) store_off |= 32u;
+    else wk.ok = !work_load(sizeof(WorkRec)) && ((const WorkRec *)work_buf())->ver == WORK_VER &&
+                 boot_safe != LR_B_SOUND && boot_safe != LR_B_SPLASH;
+    wk.chk = 0;
+    BOOT_AT(LR_B_SET);
+    if (boot_safe == LR_B_SET) store_off |= 16u;
+    k = !set_load(&set, sizeof set);       /* (the drums' kit and beat in it) */
+    if (!k && !set_load(&set, (uint32_t)((uint8_t *)&set.midi_co - (uint8_t *)&set))) {   /* (as saved before
                                                    SETUP's MIDI, 2026-11-28: as before, ALL, channel 1) */
         set.midi_co = 0; set.midi_ci = 0; set.midi_cho = 0;
         k = 1;
     }
-    if (!k && !settings_load(&set, (uint32_t)((uint8_t *)&set.nfac - (uint8_t *)&set))) {   /* (as saved before nfac,
+    if (!k && !set_load(&set, (uint32_t)((uint8_t *)&set.nfac - (uint8_t *)&set))) {   /* (as saved before nfac,
                                                    2026-11-27: 29 factory patches) */
         set.nfac = 0;
         k = 1;
     }
-    if (!k && !settings_load(&set, (uint32_t)((uint8_t *)&set.rec_poly - (uint8_t *)&set))) {   /* (as saved before
+    if (!k && !set_load(&set, (uint32_t)((uint8_t *)&set.rec_poly - (uint8_t *)&set))) {   /* (as saved before
                                                    SEQ's REC MONO / POLY, 2026-11-26: MONO) */
         set.rec_poly = 0;
         k = 1;
     }
-    if (!k && !settings_load(&set, (uint32_t)((uint8_t *)&set.dmore - (uint8_t *)&set))) {   /* (as saved before the
+    if (!k && !set_load(&set, (uint32_t)((uint8_t *)&set.dmore - (uint8_t *)&set))) {   /* (as saved before the
                                                    steps' ROLL and PROB and the fourth's ENGINE, 2026-11-20) */
         uint8_t *z = (uint8_t *)&set.dmore;
         for (k = 0; k < sizeof set.dmore; k++) z[k] = 0;
         set.dperc = 0;
         k = 1;
     }
-    if ((!k && settings_load(&set, (uint32_t)(&set.drum - &set.oct)) && settings_load(&set, (uint32_t)(&set.song - &set.oct)) &&
-         settings_load(&set, (uint32_t)(&set.one_core - &set.oct)) &&
-         settings_load(&set, (uint32_t)(&set.accent - &set.oct)))   /* (or as they were saved before the drums and
+    if ((!k && set_load(&set, (uint32_t)(&set.drum - &set.oct)) && set_load(&set, (uint32_t)(&set.song - &set.oct)) &&
+         set_load(&set, (uint32_t)(&set.one_core - &set.oct)) &&
+         set_load(&set, (uint32_t)(&set.accent - &set.oct)))   /* (or as they were saved before the drums and
                                                    the songs, 2026-11-19, before CORES, 2026-11-18, before COLOUR,
                                                    2026-11-16) */
         || (int8_t)set.oct < -OCT_MAX || (int8_t)set.oct > OCT_MAX || set.bpm < 40u ||
@@ -7900,7 +8196,8 @@ static void app_main(void)
     }
     set.dpad = 0;
     accent_set(set.accent);
-    if (slot_load(0, &upat, sizeof upat)) {    /* (or as saved before the LOW CUTs, 2026-11-26: each patch that less
+    BOOT_AT(LR_B_PATS);
+    if (sl_load(0, &upat, sizeof upat)) {    /* (or as saved before the LOW CUTs, 2026-11-26: each patch that less
                                                    its last two bytes, 0; or with eight MOD slots, before 2026-11-25;
                                                    before HOME's MORE, 2026-11-23, before SUB, 2026-11-21, before TRIM
                                                    and the make-ups' mark, before RADAR's OFFSET, 2026-11-21, or before
@@ -7915,7 +8212,7 @@ static void app_main(void)
         const uint32_t b = (uint32_t)__builtin_offsetof(SdPatch, mod_off) - ns + 8u;   /* (in the eight's layout) */
         uint8_t *z = (uint8_t *)&upat;
         uint32_t v;
-        for (v = 0; v < 7u && slot_load(0, &upat, po + UPATCHES * OLD[v]); v++) ;
+        for (v = 0; v < 7u && sl_load(0, &upat, po + UPATCHES * OLD[v]); v++) ;
         if (v < 7u) {
             for (k = UPATCHES; k-- > 0u;) {     /* (the last first, back to front: the new place lies above) */
                 uint8_t q[sizeof(SdPatch)], *d = z + po + k * sz;
@@ -7929,11 +8226,13 @@ static void app_main(void)
             for (k = 0; k < sizeof upat; k++) z[k] = 0;
         }
     }
-    if (slot_load(1, &useq, USEQ_HALF) || slot_load(2, (uint8_t *)&useq + USEQ_HALF, sizeof useq - USEQ_HALF)) {
+    BOOT_AT(LR_B_SEQS);
+    if (sl_load(1, &useq, USEQ_HALF) || sl_load(2, (uint8_t *)&useq + USEQ_HALF, sizeof useq - USEQ_HALF)) {
         uint8_t *z = (uint8_t *)&useq;
         for (k = 0; k < sizeof useq; k++) z[k] = 0;
     }
-    if (slot_load(3, &usong, sizeof usong)) {  /* (or as saved before LOOP's and FREEZE's pitch, 2026-11-22, or
+    BOOT_AT(LR_B_SONGS);
+    if (sl_load(3, &usong, sizeof usong)) {  /* (or as saved before LOOP's and FREEZE's pitch, 2026-11-22, or
                                                    before their drums, 2026-11-19: each song that less its end, moved
                                                    to its place, the rest 0 (as they play, no pitch); or the ORBITs
                                                    saved with the patterns; or nothing) */
@@ -7942,7 +8241,7 @@ static void app_main(void)
         uint32_t v, done = 0;
         for (v = 0; v < 2u && !done; v++) {
             const uint32_t old = (uint32_t)sizeof(SdOrbit) - LESS[v];
-            if (slot_load(3, &usong, 4u + USONGS * old)) continue;
+            if (sl_load(3, &usong, 4u + USONGS * old)) continue;
             done = 1;
             for (k = USONGS; k-- > 0u;) {       /* (the last first, back to front: the new place lies above) */
                 uint8_t *d = z + 4u + k * sizeof(SdOrbit);
@@ -7954,9 +8253,10 @@ static void app_main(void)
         }
         if (!done) song_migrate();
     }
-    if (slot_load(4, &udr, sizeof udr)) {      /* the beats (none saved: the factory's) */
+    BOOT_AT(LR_B_BEATS);
+    if (sl_load(4, &udr, sizeof udr)) {      /* the beats (none saved: the factory's) */
         uint8_t *z = (uint8_t *)&udr;
-        if (slot_load(4, &udr, (uint32_t)__builtin_offsetof(UserDrums, m))) for (k = 0; k < sizeof udr; k++) z[k] = 0;
+        if (sl_load(4, &udr, (uint32_t)__builtin_offsetof(UserDrums, m))) for (k = 0; k < sizeof udr; k++) z[k] = 0;
         else for (k = (uint32_t)__builtin_offsetof(UserDrums, m); k < sizeof udr; k++) z[k] = 0;   /* (saved before
                                                    their ROLLs, 2026-11-20) */
     }
@@ -7970,8 +8270,35 @@ static void app_main(void)
     dr_places();
     dr_kit_push();
     dr_push(0);                                 /* (the drums themselves off: EDIT on DRUM) */
+#ifndef DINGHY_HOST
+    {                                           /* the freeze log: what the last run left, when the watchdog made this
+                                                   start (a freeze: the main loop stood 8 s) or a crash's screen did (its
+                                                   count new); said for 12 s after the splash, SETUP shows it whole */
+        static uint32_t crash_seen __attribute__((section(".noinit")));   /* (the crash count last logged) */
+        BOOT_AT(LR_B_LOG);
+        if (boot_run.magic != LAST_RUN_MAGIC) boot_run.pc_n = 0;
+        if (boot_safe != LR_B_LOG) {            /* (the log itself stood: left out this once) */
+            frz_scan();
+            if (boot_wd) {
+                frz_add(FRZ_FREEZE, &boot_run, 0);
+                *put(last_said, "FREEZE LOGGED: SETUP, SELECT") = 0;
+            } else if (!(fm1_boot.p3_rst & 1u) && fm1_crash.magic == FM1_CRASH_MAGIC && fm1_crash.count != crash_seen) {
+                frz_add(FRZ_CRASH, &boot_run, (const uint32_t *)(const void *)&fm1_crash);
+                *put(last_said, "CRASH LOGGED: SETUP, SELECT") = 0;
+            }
+        }
+        crash_seen = fm1_crash.count;
+        if (boot_safe)                          /* (said after the splash, over the freeze's line) */
+            *put(put(last_said, "SAFE START: STOOD AT "), LR_B_NAME[(boot_safe - LR_BOOT - 1u) % (LR_B_END - LR_BOOT - 1u)]) = 0;
+    }
+#endif
+    BOOT_AT(LR_B_SOUND);
     eng.pats = useq.p;                          /* (the songs' steps load the saved patterns from here) */
     eng.pats_used = useq.used;
+    if (boot_safe == LR_B_SOUND || boot_safe == LR_B_SPLASH)   /* (a start that stood at the sound or after it: the
+                                                   boot patch, the first places, what is saved kept as it is; one that
+                                                   stood before it keeps the sound) */
+        set.patch = SD_PATCH_WORST, set.pattern = 0, set.song = 0;
     if (!patch_ok(set.patch)) set.patch = SD_PATCH_WORST;
     eng.mode = set.mode;
     eng.bpm = set.bpm;
@@ -7991,15 +8318,16 @@ static void app_main(void)
 #endif
     pat_took();
     push_pat();
-    if (useq.used >> set.pattern & 1u) seqp = useq.p[set.pattern];
+    if (!(boot_safe == LR_B_SOUND || boot_safe == LR_B_SPLASH) && (useq.used >> set.pattern & 1u)) seqp = useq.p[set.pattern];
     else sd_pattern_default(&seqp);
     root_own(&seqp);
     seq_push();
-    orb_load(set.song);
+    orb_load(boot_safe == LR_B_SOUND || boot_safe == LR_B_SPLASH ? USONGS : set.song);
     sd_pattern_empty(&seq_other);               /* track B: silent until it has notes */
     root_own(&seq_other);
     sd_engine_pattern_to(&eng, 1, &seq_other);
     eng.seqb = 1;
+    if (wk.ok) work_take();                     /* (the work as it was left, over the places') */
 #ifdef SD_CPU_WORST                             /* a measure, never shipped (DINGHY_DEFS=-DSD_CPU_WORST=1 ./build.sh, then
                                                    tools/emu_cpu.sh with keys held for ARP): the costliest patch with
                                                    every engine on, POLY, both tracks (B in fifths), ARP; 1: also all 8
@@ -8071,25 +8399,6 @@ static void app_main(void)
     }
     do {                                        /* one pass (a millisecond) a call */
 #else
-#ifndef DINGHY_HOST
-    {                                           /* the freeze log: what the last run left, when the watchdog made this
-                                                   start (a freeze: the main loop stood 8 s) or a crash's screen did (its
-                                                   count new); said for 12 s after the splash, SETUP shows it whole */
-        static uint32_t crash_seen __attribute__((section(".noinit")));   /* (the crash count last logged) */
-        boot_run = last_run;
-        boot_wd = last_run.magic == LAST_RUN_MAGIC && (fm1_boot.p3_rst & 4u);
-        if (last_run.magic != LAST_RUN_MAGIC) boot_run.pc_n = 0;
-        frz_scan();
-        if (boot_wd) {
-            frz_add(FRZ_FREEZE, &boot_run, 0);
-            *put(last_said, "FREEZE LOGGED: SETUP, SELECT") = 0;
-        } else if (!(fm1_boot.p3_rst & 1u) && fm1_crash.magic == FM1_CRASH_MAGIC && fm1_crash.count != crash_seen) {
-            frz_add(FRZ_CRASH, &boot_run, (const uint32_t *)(const void *)&fm1_crash);
-            *put(last_said, "CRASH LOGGED: SETUP, SELECT") = 0;
-        }
-        crash_seen = fm1_crash.count;
-    }
-#endif
 #if defined(DINGHY_HOST) && defined(SD_FRZ_FAKE)  /* (a test build: a freeze in the log, to see SETUP show it) */
     {
         static const uint8_t EVK[12][3] = {{EV_BTN, BTN_PLAY, 1}, {EV_KEY, 7, 1}, {EV_KEY_UP, 7, 0}, {EV_ENC, ENC_KNOB3, 2},
@@ -8108,9 +8417,10 @@ static void app_main(void)
     }
 #endif
     last_run.ev_n = 0;                          /* (this run's inputs from here) */
-    last_run.magic = 0;
-    last_run.at = 0; last_run.stop_ms = 0; last_run.play_ms = 0;
-    splash();
+    last_run.stop_ms = 0; last_run.play_ms = 0; last_run.btn = 0;   /* (btn: the start's timer marks, LastRun's note) */
+    BOOT_AT(LR_B_SPLASH);
+    if (boot_safe != LR_B_SPLASH) splash();
+    LR_AT(LR_END);
     lcd_fill(0, 0, 240, 240, C_BG);
 
     for (;;) {
@@ -8879,16 +9189,27 @@ static void app_main(void)
                 if ((e = enc_take(ENC_KNOB3)) != 0) { chop_turn(e); changed = 1; }   /* CHOP */
                 (void)enc_take(ENC_KNOB4);
             } else if (page == PAGE_LOOP && l == LL_SEND) {   /* LOOPER's SEND: FILTER (left a lowpass, right a
-                                                   highpass, none in the middle: it stops there), R-SEND, D-SEND */
-                if ((e = enc_take(ENC_KNOB1)) != 0) {
-                    int32_t v = (int32_t)lp_filt + enc_far(e, 64u) * 1024, was = (int32_t)lp_filt - 32768;
-                    v = v < 0 ? 0 : v > 65535 ? 65535 : v;
-                    if ((v - 32768 > -1024 && v - 32768 < 1024) || (was < 0) != (v - 32768 < 0)) v = was ? 32768 : v;
-                    lp_filt = (uint16_t)v;
+                                                   highpass, none in the middle: it stops there), R-SEND, D-SEND,
+                                                   PAN */
+                if ((e = enc_take(ENC_KNOB1)) != 0) {   /* (fine: 128 detents a side, faster turned further;
+                                                   the engine glides between them) */
+                    int32_t d = enc_far(e, 256u) * 256, was = (int32_t)lp_filt - 32768, v;
+                    if (!was) v = d > 0 ? 768 + d : -768 + d;   /* (out of OFF: from where it is heard) */
+                    else {
+                        v = was + d;
+                        if ((v > -1024 && v < 1024) || (was < 0) != (v < 0)) v = 0;   /* (back to OFF: it stops there) */
+                    }
+                    v += 32768;
+                    lp_filt = (uint16_t)(v < 0 ? 0 : v > 65535 ? 65535 : v);
                 }
                 if ((e = enc_take(ENC_KNOB2)) != 0) lp_rsend = (uint16_t)knob_q(lp_rsend, e);
                 if ((e = enc_take(ENC_KNOB3)) != 0) lp_dsend = (uint16_t)knob_q(lp_dsend, e);
-                (void)enc_take(ENC_KNOB4);
+                if ((e = enc_take(ENC_KNOB4)) != 0) {   /* PAN: a percent a detent (faster turned further), MID
+                                                   a stop on the way across */
+                    int32_t v = lp_pan + enc_far(e, 99u) * 331;
+                    if (lp_pan && (v < 0) != (lp_pan < 0)) v = 0;
+                    lp_pan = (int16_t)(v < -32767 ? -32767 : v > 32767 ? 32767 : v);
+                }
             } else if (page == PAGE_TIME && l == 1u) {   /* TIME's MODE: SYNC (a turn right) or FREE, PING-PONG on
                                                    (right) or off */
                 if ((e = enc_take(ENC_KNOB1)) != 0) {
@@ -9130,7 +9451,7 @@ static void app_main(void)
                                                    holds; held: its level, faded out by LOOP's own fade) */
         eng.lp_arm = lp_arm;
         eng.lp_hold = lp_hold;
-        eng.lp_filt = lp_filt; eng.lp_rsend = lp_rsend; eng.lp_dsend = lp_dsend;
+        eng.lp_filt = lp_filt; eng.lp_rsend = lp_rsend; eng.lp_dsend = lp_dsend; eng.lp_pan = lp_pan;
         eng.lp_on = lp_on;
         eng.lp_rev = lp_rev;
         eng.lp_tape = lp_tape;
@@ -9220,11 +9541,8 @@ static void app_main(void)
             idle_ok = 0;
         }
 
-        if (save_pending && eng.seq_run) save_at = fm1_ms;   /* (the wait counts from STOP) */
-        if (save_pending && (eng.seq_run || demo_st)) save_at = fm1_ms;   /* (the demo: after it) */
-        if (save_pending && !eng.seq_run && !demo_st && (out_quiet() || (fm1_ms - save_at > 3000u && !LOOP_PLAYS))) {
-                                                /* stopped, quiet (or 3 s on, unless the loop plays: an erase would
-                                                   break it; LOOPER off or PANIC lets the save in): write */
+        if (save_pending && !demo_st) {         /* SAVE: written now, playing or not (a demo: after it, as it plays
+                                                   its recording) */
             int bad = 0;                        /* (the device reads each save back: one that did not take says so;
                                                    the last whole copy stays, store_io.h) */
             if (save_pending & 2u) {
@@ -9239,15 +9557,43 @@ static void app_main(void)
             if (save_pending & 8u) bad |= slot_save(4, &udr, sizeof udr);
             LR_AT(LR_SAVE + 5);
             if (save_pending & 1u) bad |= slot_save(0, &upat, sizeof upat);
+            if (!(store_off & 16u)) {           /* (the settings with it: the start takes the patch and pattern saved) */
+                LR_AT(LR_SETTINGS);
+                bad |= settings_save(&set, sizeof set);
+                dirty = 0;
+            }
             if (bad) msg("SAVE FAILED");
             save_pending = 0;
-            dirty = 1;
-            t_change = fm1_ms - 2000u;
         }
-        if (dirty && !eng.seq_run && !demo_st && out_quiet() && fm1_ms - t_change > 2000u) {   /* quiet: an erase stalls the sound */
+        if (dirty && !(store_off & 16u) && !eng.seq_run && !demo_st && out_quiet() && fm1_ms - t_change > 2000u) {   /* quiet: an erase stalls the sound */
             LR_AT(LR_SETTINGS);
             if (settings_save(&set, sizeof set)) msg("SAVE FAILED");
             dirty = 0;
+        }
+        if (!(store_off & 32u) && !demo_st) {   /* the work (WorkRec), kept as it goes */
+            int quiet = !eng.seq_run && !save_pending && out_quiet(), r = -9;
+            LR_AT(LR_WORK);
+            if (work_busy() || wk.want) {       /* a record to write, or half written: at once, or a piece now */
+                if (quiet || wk_moment()) {
+                    wk.want = 0;
+                    r = work_put(sizeof(WorkRec), quiet);
+                }
+            } else if (fm1_ms - wk.chk >= 1000u) {   /* once a second: has it changed; settled 2 s, to write */
+                uint32_t sum;
+                work_fill();
+                sum = wk_sum(work_buf(), sizeof(WorkRec));
+                if (!wk.chk) wk.done = wk.seen = sum;   /* (the first look: what the start left; kept once changed) */
+                if (sum != wk.seen) wk.seen = sum, wk.t = fm1_ms;
+                else if (sum != wk.done && fm1_ms - wk.t >= 2000u) wk.want = 1, wk.wsum = sum;
+                wk.chk = fm1_ms | 1u;
+            } else if (quiet) {                 /* the sectors ahead erased while it is quiet (one the flash would
+                                                   not erase: the work left be this run); the changes past the whole
+                                                   record's sector: a whole one, to free theirs */
+                int p = work_prep();
+                if (p < 0) store_off |= 32u;
+                else if (p == 3) work_fill(), wk.wsum = wk_sum(work_buf(), sizeof(WorkRec)), wk.want = 1;
+            }
+            if (r == 0) wk.done = wk.wsum;      /* (written, or the same as the newest) */
         }
         LR_AT(LR_END);
 #ifdef DINGHY_WEB

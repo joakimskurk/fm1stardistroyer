@@ -46,8 +46,13 @@ run "SEQ's REC ends from any page; ENV and LFO go to their pages" "$OUT/app_reco
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_recgate_test" tests/app_recgate_test.c
 run "REC writes each note's GATE from how long it was held" "$OUT/app_recgate_test" "$OUT/app_recgate_test" tests/scripts/recg.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_save_test" tests/app_save_test.c
-run "SAVE while it plays: on, the flash at STOP; PRESETS at the one" "$OUT/app_save_test" "$OUT/app_save_test" tests/scripts/sv1.txt
+run "SAVE while it plays: on, in the flash at once; PRESETS at the one" "$OUT/app_save_test" "$OUT/app_save_test" tests/scripts/sv1.txt
 run "SAVE while it plays, then STOP: in the flash" "$OUT/app_save_test" "$OUT/app_save_test" tests/scripts/sv2.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_work_test" tests/app_work_test.c
+rm -f "$OUT/work.bin"
+run "the work kept as it goes: edited, not saved, in the store once settled" env WK_PHASE=1 WORK_FILE="$OUT/work.bin" "$OUT/app_work_test" "$OUT/app_work_test" tests/scripts/wk1.txt
+run "the work at the next start: as it was left" env WK_PHASE=2 WORK_FILE="$OUT/work.bin" "$OUT/app_work_test" "$OUT/app_work_test" tests/scripts/wk2.txt
+run "the work while it plays: each change kept, no STOP" env WK_PHASE=3 "$OUT/app_work_test" "$OUT/app_work_test" tests/scripts/wk3.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_song_test" tests/app_song_test.c
 run "the songs: the old ORBITs moved over, a song's pattern played" "$OUT/app_song_test" "$OUT/app_song_test" tests/scripts/sg1.txt
 run "the songs: SAVE on ORBIT, in the flash" "$OUT/app_song_test" "$OUT/app_song_test" tests/scripts/sg2.txt
@@ -79,6 +84,9 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "NAV: the oscillator SELECT is on, grey knobs that set and say why, ROUND in the COURSE byte, an engine off says so" "$OUT/app_nav_test" "$OUT/app_nav_test" tests/scripts/nav1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_cmp_test" tests/app_cmp_test.c
 run "COMPARE and its lamp, INIT, SLICE's CHOP, PANIC (the workshop's, 2026-11-27)" "$OUT/app_cmp_test" "$OUT/app_cmp_test" tests/scripts/cmp1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_chop_test" tests/app_chop_test.c
+run "the chopped loop's picture stands while CHOP's steps move the head" "$OUT/app_chop_test" "$OUT/app_chop_test" tests/scripts/ch1.txt
+run "the chopped loop's picture stands with RADAR in a MOD slot" env CH_PHASE=2 "$OUT/app_chop_test" "$OUT/app_chop_test" tests/scripts/ch1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_switch_test" tests/app_switch_test.c
 run "the switches: EDIT alone turns an engine on, its knobs set it while off; the factory's sound as it was" "$OUT/app_switch_test" "$OUT/app_switch_test" tests/scripts/sw1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_khold_test" tests/app_khold_test.c

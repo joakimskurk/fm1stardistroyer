@@ -15,6 +15,17 @@
 #include "fm1_xip.h"
 #include "fm1_cpu1_stop.h"                  /* the second core: the gate in irq_save */
 
+/* Star Distroyer: where a transaction stands, for the app's record of a start that stood in one (it points fl_mark
+ * at a word kept through a restart, for the reads it wants marked; 0: none): 20 entered, 21 the cache idle, 22 the
+ * flash controller idle and switched off, 23 the SPI read done, 24 the controller idle again, 25 back on. Nothing
+ * in the update loader (it stays as it was) */
+#if defined(FELUCCA_LOADER) && FELUCCA_LOADER
+#define FL_MARK(v) ((void)0)
+#else
+static volatile uint32_t *volatile fl_mark __attribute__((section(".pool")));
+#define FL_MARK(v) do { volatile uint32_t *fl_m_ = fl_mark; if (fl_m_) *fl_m_ = (v); } while (0)
+#endif
+
 #define RAMFN  __attribute__((section(".ram_text"), noinline, used))
 #define RAMINL static inline __attribute__((always_inline))
 
@@ -82,7 +93,9 @@ RAMINL void fl_wren(void) { fl_cs(0); fl_tx(0x06); fl_cs(1); }
 RAMINL int fl_enter(fl_saved_t *s)
 {
     uint32_t mode;
+    FL_MARK(20u);
     fl_cache_idle();
+    FL_MARK(21u);
     s->sfc_con = SFC_CON;
     s->spi_con = SPI0_CON;
     mode = (s->sfc_con >> 8) & 0xFu;
@@ -95,6 +108,7 @@ RAMINL int fl_enter(fl_saved_t *s)
     SPI0_CON = 0;
     SPI0_CON = 0x1029u;                           /* SDK default */
     fl_csync();
+    FL_MARK(22u);
     return 0;
 }
 RAMINL void fl_exit(const fl_saved_t *s)
@@ -103,8 +117,10 @@ RAMINL void fl_exit(const fl_saved_t *s)
     IOMAP_CON0 |= 0x20u;
     fl_csync();
     while ((int32_t)SFC_CON < 0) ;
+    FL_MARK(24u);
     SFC_CON = s->sfc_con;                         /* XIP back on */
     fl_csync();
+    FL_MARK(25u);
 }
 RAMINL void fl_inval(uint32_t off, uint32_t len)
 {
@@ -192,6 +208,7 @@ static RAMFN int fl_read_ram(uint32_t off, uint8_t *dst, uint32_t n)   /* 0x0B f
     fl_cs(0); fl_tx(0x0B); fl_addr(off); fl_tx(0xFF);
     for (i = 0; i < n; i++) dst[i] = fl_rx();
     fl_cs(1);
+    FL_MARK(23u);
     fl_exit(&s);
     return 0;
 }
@@ -212,6 +229,15 @@ static void fl_plain_window_init(void)
 }
 
 /* (the flash goes off after this: a second core's job runs from it, so wait until it is idle, fm1_cpu1_stop.h) */
+#if !(defined(FELUCCA_LOADER) && FELUCCA_LOADER)
+/* Star Distroyer: the gate as it left the second core (C1_CON's low half, its idle word bit 16, held at the gate
+ * bit 20, the cache idle bit 24), for the app's record of a start that stood in a transaction */
+static inline uint32_t fl_gate_state(void)
+{
+    return (CACHE_CON & 0x4000u ? 1u << 24 : 0u) | (fm1_flash_cpu1_cut ? 1u << 20 : 0u) |
+           (fm1_flash_cpu1_idle == 1u ? 1u << 16 : 0u) | (*(volatile uint32_t *)0x1EEE004u & 0xFFFFu);
+}
+#endif
 static inline uint32_t irq_save(void) { __asm__ volatile("cli" ::: "memory"); fm1_flash_cpu1_gate(); return 0; }
 static inline void irq_restore(uint32_t f) { (void)f; fm1_flash_cpu1_ungate(); __asm__ volatile("csync\n\tsti" ::: "memory"); }
 

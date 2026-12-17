@@ -19,8 +19,8 @@
  * (fm1_flash.h) calls fm1_flash_cpu1_gate with CPU0's interrupts off, so no new job comes: it sets
  * fm1_flash_cpu1_park and waits for CPU1 to park in RAM (fm1_cpu1.h's fm1_cpu1_park sets fm1_flash_cpu1_idle: after the
  * job under way, an audio block's share, about a millisecond), and holds CPU1 if it has not parked in 8 ms (it
- * faulted, or hangs); irq_restore lets it go back (fm1_flash_cpu1_ungate). fm1_flash_cpu1_cut tells fm1_cpu1.h it was
- * held there. (Star Distroyer's park, 2026-11-17: the loop was in RAM, idle there itself.) */
+ * faulted, or hangs); irq_restore lets it go back (fm1_flash_cpu1_ungate) and waits till it has left the park, so
+ * the next gate never reads a park it is leaving. fm1_flash_cpu1_cut tells fm1_cpu1.h it was held there. (Star Distroyer's park, 2026-11-17: the loop was in RAM, idle there itself.) */
 #pragma once
 #include <stdint.h>
 #include "fm1_cc.h"
@@ -87,11 +87,31 @@ FM1_INLINE void fm1_flash_cpu1_gate(void)
             return;
         }
 }
-/* CPU0, the flash back on (irq_restore): CPU1 leaves its RAM park for its loop in the flash */
+/* CPU0, the flash back on (irq_restore): CPU1 leaves its RAM park for its loop in the flash, and CPU0 waits till it
+ * has (its idle word back to 0). Else the next gate, a few instructions on (st_read's next 256 bytes), could read the
+ * idle word CPU1 has not yet cleared on its way out, and take the flash off under a CPU1 already back in it: its fetch
+ * never ends, the cache waits on it, and so does CPU0's flash transaction, its interrupts off, till the watchdog. Not
+ * parked (never started, held): no wait; still parked after 200 us: held, as the gate holds one that does not park */
 FM1_INLINE void fm1_flash_cpu1_ungate(void)
 {
+    uint32_t t0, c;
     __asm__ volatile("csync" ::: "memory");
     fm1_flash_cpu1_park = 0;
     __asm__ volatile("csync" ::: "memory");
+    if (fm1_flash_cpu1_idle != 1u)
+        return;
+    t0 = *(volatile uint32_t *)0x10804u;                   /* TIMER4, 24 MHz */
+    for (;;) {
+        __asm__ volatile("csync" ::: "memory");
+        c = *(volatile uint32_t *)0x1EEE004u;
+        if (fm1_flash_cpu1_idle != 1u || !(c & 8u) || (c & 2u))
+            return;
+        if ((uint32_t)(*(volatile uint32_t *)0x10804u - t0) >= 200u * 24u) {
+            fm1_cpu1_stop();
+            fm1_flash_cpu1_cut = 1;
+            __asm__ volatile("csync" ::: "memory");
+            return;
+        }
+    }
 }
 #endif

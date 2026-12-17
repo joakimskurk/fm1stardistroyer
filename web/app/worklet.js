@@ -104,8 +104,8 @@ class StarDistroyer extends AudioWorkletProcessor {
       try {
         const { instance } = await WebAssembly.instantiate(m.wasm, {});
         const x = instance.exports;
-        if (m.store && m.store.length === x.web_store_size())   // the flash the page kept, before the app reads it
-          new Uint8Array(x.memory.buffer, x.web_store(), m.store.length).set(m.store);
+        if (m.store && m.store.length <= x.web_store_size())   // the flash the page kept, before the app reads it (one
+          new Uint8Array(x.memory.buffer, x.web_store(), m.store.length).set(m.store);   // kept before the work: its part)
         x.web_init();
         this.storeRev = x.web_store_rev();
         this.x = x;

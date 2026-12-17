@@ -6,7 +6,9 @@
  * half set. After each cut, as at the next start: the load must give the save before or the new one, never nothing
  * and never a mix; the next save must work. Twice in a row too; and the saves from before the copies (no number),
  * a part that does not take a byte (read back: -7, the old one stays), the places (each its own sectors, all in the
- * app's allow-list), the sectors a save erases.
+ * app's allow-list), the sectors a save erases. The work's log (work_*) the same way: a whole record and a change cut
+ * at every step, written at once or in pieces; a change writes only its parts; no erase while it plays, on till only
+ * the sector before the whole record is left; round the ring, each sector erased alike.
  *   cc -Ifirmware/hal -Ifirmware/src -o store_test tests/store_test.c && ./store_test   (-DBOARD_SMK37=1: the SMK's) */
 #include <stdint.h>
 #include <stdio.h>
@@ -23,7 +25,7 @@ static uint8_t nor[0x100000], snap[0x100000], snap2[0x100000];
 static uint8_t flash_ok = 1;
 static long ops_left = -1;                      /* flash steps till the cut (-1: none) */
 static int cut;
-static uint32_t ops, erases, stuck_at = 0xFFFFFFFFu, rng = 12345u;
+static uint32_t ops, erases, stuck_at = 0xFFFFFFFFu, rng = 12345u, sect_erases[256];
 static uint32_t rnd(void) { rng = rng * 1664525u + 1013904223u; return rng >> 8; }
 
 static int st_read(uint32_t off, void *dst, uint32_t n)
@@ -52,6 +54,7 @@ static int fl_erase4k(uint32_t off, uint32_t *took)
     }
     memset(nor + off, 0xFF, 4096u);
     erases++;
+    sect_erases[off >> 12]++;
     return 0;
 }
 static int fl_write(uint32_t off, const uint8_t *src, uint32_t n)
@@ -92,6 +95,71 @@ static int which(const Obj *o, uint32_t n, const uint32_t *seeds, int k)   /* th
     return -2;
 }
 static void power_on(void) { cut = 0; ops_left = -1; }
+
+/* the work: records as the app's buffer holds them */
+#define WN 2084u
+static void wseed(uint8_t *b, uint32_t s) { fill(s, WN); memcpy(b, want[s & 7u], WN); }   /* all of it new */
+static void wtweak(uint8_t *b, uint32_t k) { b[(k * 977u + 13u) % WN] ^= (uint8_t)((0x5Au + k) | 1u); }   /* a byte */
+static int wis(const uint8_t *b) { return !work_load(WN) && !memcmp(work_buf(), b, WN); }   /* a start loads b */
+static int wput(const uint8_t *b, int all)      /* b into the log: all at once, or a piece a call */
+{
+    int r;
+    memcpy(work_buf(), b, WN);
+    while ((r = work_put(WN, all)) == 1) {}
+    return r;
+}
+static uint32_t wpieces(const uint8_t *b)       /* b while it plays: the calls it took (0: it waits, 2) */
+{
+    uint32_t c = 0;
+    int r;
+    memcpy(work_buf(), b, WN);
+    while ((r = work_put(WN, 0)) == 1) c++;
+    return r ? 0u : c + 1u;
+}
+static void wquiet(const uint8_t *b)            /* the app while it is quiet: the sectors ahead erased; a whole record
+                                                   when the log reaches past the whole one's sector, then those erased */
+{
+    int r;
+    while ((r = work_prep()) == 1) {}
+    if (r == 3 && !wput(b, 1)) while (work_prep() == 1) {}
+}
+/* `next` written (all: at once, else in pieces, the sectors ahead erased first) over the log in nor, which loads
+ * `old`, cut after each of its steps: the start loads old or next, never anything else; then a record goes through */
+static void wsweep(const uint8_t *old, const uint8_t *next, int all, const char *what)
+{
+    static uint8_t after[WN], snapw[0x100000];
+    uint32_t total, k, fails = 0, oldn = 0, newn = 0;
+    char line[240];
+    if (!wis(old)) { check("the work: the log before the cut loads", 0); return; }
+    if (!all) while (work_prep() == 1) {}
+    memcpy(snapw, nor, sizeof nor);
+    ops = 0;
+    work_load(WN);
+    if (wput(next, all)) { check("the work: a record without a cut", 0); return; }
+    total = ops;
+    memcpy(after, next, WN);
+    wtweak(after, 7u);
+    for (k = 0; k <= total; k++) {
+        int got;
+        memcpy(nor, snapw, sizeof nor);
+        work_load(WN);
+        ops_left = (long)k; cut = 0;
+        wput(next, all);
+        power_on();
+        runs++;
+        got = work_load(WN) ? -1 : !memcmp(work_buf(), old, WN) ? 0 : !memcmp(work_buf(), next, WN) ? 1 : -2;
+        if (got == 0) oldn++; else if (got == 1) newn++; else fails++;
+        if (k == total && got != 1) fails++;
+        work_load(WN);                          /* the next goes after the cut one, playing or not */
+        if (wpieces(after) == 0u && wput(after, 1)) fails++;
+        if (!wis(after)) fails++;
+    }
+    memcpy(nor, snapw, sizeof nor);
+    snprintf(line, sizeof line, "the work, %s: cut after each of its %u steps: the old %u times, the new %u, never "
+             "nothing or a mix; the next one works", what, total, oldn, newn);
+    check(line, !fails && oldn && newn);
+    if (fails) printf("      (%u bad)\n", fails);
+}
 
 /* a save of `next` cut after each of its steps, from the state in nor (whose load gives `last`); after each: the load
  * gives last or next, then a save goes through; with twice, each cut state gets a second cut save at every step too */
@@ -265,6 +333,119 @@ int main(void)
         save(&DRUM, 3u);                        /* must go over B, the bad one, not A */
         ok &= which(&DRUM, DRUM.n, s13, 3) == 3 && nor[SLOTS_AT + 4u * SLOT_SECT * 0x1000u + 12u] == (fill(1, DRUM.n), want[1][0]);
         check("a copy whose bytes went bad: the load takes the other; the next save goes over the bad one", ok);
+    }
+    /* the work's ring */
+    {
+        uint32_t e0, o0, cnt, k;
+        ok = FL_RANGE_OK(WORK_AT, WORK_SECT * 0x1000u) && WORK_AT % 0x1000u == 0u;
+        for (i = 0; i < np; i++) ok &= places[i] + sizes[i] <= WORK_AT || places[i] >= WORK_AT + WORK_SECT * 0x1000u;
+        ok &= WORK_AT + WORK_SECT * 0x1000u <= LOG_AT || WORK_AT >= LOG_AT + LOG_SECT * 0x1000u;
+        ok &= WORK_AT + WORK_SECT * 0x1000u <= BLOBS_AT || WORK_AT >= BLOBS_AT + NBLOB * 0x1000u;
+        check("the work's ring: in the allow-list, its own sectors (no slot, copy, setting, blob or log)", ok);
+        {
+            static uint8_t w1[WN], w2[WN], w3[WN], cur[WN];
+            uint32_t made = 0, waits = 0, rounds = 0, e1, fit, lo = 0xFFFFFFFFu, hi = 0;
+            memset(nor, 0xFF, sizeof nor);
+            ok = work_load(WN) == -1;
+            wseed(w1, 1); wseed(w2, 2); wseed(w3, 3);
+            ok &= !wput(w1, 1) && wis(w1) && !wput(w2, 1) && wis(w2) && !wput(w3, 1) && wis(w3);
+            o0 = ops;
+            work_load(WN);
+            ok &= !wput(w3, 1) && ops == o0 && !wput(w3, 0) && ops == o0;
+            check("the work: fresh, none; each record loads, all of it new or not; the same again writes nothing", ok);
+
+            memset(nor, 0xFF, sizeof nor);       /* a whole record, then a knob a time while it plays */
+            work_load(WN);
+            memcpy(cur, w1, WN);
+            ok = !wput(cur, 1);
+            work_load(WN);
+            e0 = erases; o0 = ops;
+            for (k = 0; k < 10u; k++) { wtweak(cur, k); cnt = wpieces(cur); ok &= cnt > 0u && cnt < 16u && wis(cur); }
+            fit = st_mem.end;
+            ok &= erases == e0 && st_mem.at == st_mem.base;
+            snprintf(line, sizeof line, "the work while it plays: a byte changed writes its part only (%u pieces each, no "
+                     "erase; ten in the whole record's sector, %u bytes of it), each start loads it", cnt, fit);
+            check(line, ok);
+
+            memset(nor, 0xFF, sizeof nor);       /* while it plays: on till only the sector before the whole is left */
+            work_load(WN);
+            memcpy(cur, w2, WN);
+            ok = !wput(cur, 1);
+            work_load(WN);
+            e0 = erases;
+            for (k = 0; k < 4000u; k++) {
+                wtweak(cur, k);
+                if (!wpieces(cur)) { wtweak(cur, k); break; }   /* (it waits: that one not in the flash) */
+                made++;
+            }
+            ok &= k < 4000u && erases == e0 && made > 20u * (WORK_SECT - 2u) && (st_mem.at + 2u) % WORK_SECT == st_mem.base;
+            ok &= wis(cur);
+            e1 = erases;
+            wquiet(cur);                        /* quiet: a whole record, then the sectors behind it erased */
+            ok &= wis(cur) && erases - e1 == WORK_SECT - 1u && st_mem.at == st_mem.base;
+            for (k = 0; k < WORK_SECT; k++) ok &= k == st_mem.at || (st_mem.blank >> k & 1u);
+            snprintf(line, sizeof line, "the work while it plays, never an erase: %u changes, then it waits (the sector "
+                     "before the whole record kept); quiet: a whole one, %u sectors erased, all ahead again",
+                     made, erases - e1);
+            check(line, ok);
+
+            memset(nor, 0xFF, sizeof nor);       /* round the ring: a session of changes, a stop, again */
+            work_load(WN);
+            memcpy(cur, w3, WN);
+            wput(cur, 1);
+            e0 = erases; made = 0;
+            for (k = 0; k < WORK_SECT; k++) sect_erases[(WORK_AT >> 12) + k] = 0;
+            for (rounds = 0, ok = 1; rounds < 60u && ok; rounds++) {
+                uint32_t j, n = 40u + rounds * 97u % 900u;
+                work_load(WN);
+                for (j = 0; j < n; j++) {
+                    wtweak(cur, made + j);
+                    if (!wpieces(cur)) { wtweak(cur, made + j); waits++; break; }
+                }
+                made += j;
+                ok &= wis(cur);
+                if (rounds % 3u == 2u) { wseed(w1, rounds); memcpy(cur, w1, WN); ok &= !wput(cur, 1) && wis(cur); }
+                wquiet(cur);
+                ok &= wis(cur);
+            }
+            for (k = 0; k < WORK_SECT; k++) {
+                uint32_t e = sect_erases[(WORK_AT >> 12) + k];
+                if (e < lo) lo = e;
+                if (e > hi) hi = e;
+            }
+            snprintf(line, sizeof line, "the work round the ring: %u sessions, %u changes (%u waited for a stop), each "
+                     "loads; %u erases, each sector %u..%u times", rounds, made, waits, erases - e0, lo, hi);
+            check(line, ok && rounds == 60u && waits > 0u && lo > 0u && hi <= 2u * lo + 2u);
+
+            memset(nor, 0xFF, sizeof nor);       /* the cut at every step */
+            work_load(WN);
+            wput(w1, 1);
+            memcpy(cur, w1, WN);
+            wtweak(cur, 1);
+            wsweep(w1, cur, 0, "a change while it plays (pieces)");
+            wsweep(w1, w2, 1, "all of it new, nothing playing");
+            work_load(WN);
+            for (k = 0; st_mem.end + 152u <= 0x1000u; k++) { wtweak(cur, k + 2u); wpieces(cur); }
+            memcpy(w3, cur, WN);
+            wtweak(w3, 99u);
+            wsweep(cur, w3, 0, "a change into the next sector");
+            work_load(WN);
+            memcpy(w3, cur, WN);
+            for (k = 0; k < 2000u; k++) {       /* (on till it waits) */
+                wtweak(cur, k + 200u);
+                if (!wpieces(cur)) { wtweak(cur, k + 200u); break; }
+            }
+            memcpy(w3, cur, WN);
+            work_load(WN);
+            while (work_prep() == 1) {}
+            wtweak(w3, 501u);
+            wsweep(cur, w3, 1, "the whole record that starts the log anew");
+            memset(nor, 0xFF, sizeof nor);       /* every sector written: the next erases the first, round the ring */
+            work_load(WN);
+            for (k = 0; k < WORK_SECT; k++) { wseed(cur, k); wput(cur, 1); }
+            wseed(w2, 5u);
+            wsweep(cur, w2, 1, "round from the ring's last sector, an erase first");
+        }
     }
     snprintf(line, sizeof line, "%d starts after a cut, each loaded", runs);
     check(line, runs > 1000);

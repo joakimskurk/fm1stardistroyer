@@ -119,10 +119,11 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 #endif
 #include "gfx.c"
 
-/* the flash, in RAM: each place a byte "used", three of length, then its bytes (store.h's sizes); the page keeps it */
+/* the flash, in RAM: each place a byte "used", three of length, then its bytes (store.h's sizes); the page keeps it
+ * (the work last: a store kept before it loads as the part before) */
 #include "store.h"
 static struct {
-    uint8_t set[SECTOR_MAX + 4], blob[NBLOB][SECTOR_MAX + 4], slot[NSLOT][SLOT_MAX + 4];
+    uint8_t set[SECTOR_MAX + 4], blob[NBLOB][SECTOR_MAX + 4], slot[NSLOT][SLOT_MAX + 4], work[WORK_MAX + 4];
 } web_flash;
 static uint32_t flash_rev;
 static int host_load(uint8_t *a, uint32_t max, void *p, uint32_t n)
@@ -145,6 +146,19 @@ static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_
 static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(web_flash.blob[i], SECTOR_MAX, p, n) : -1; }
 static int slot_load(uint32_t i, void *p, uint32_t n) { return i < NSLOT ? host_load(web_flash.slot[i], SLOT_MAX, p, n) : -1; }
 static int slot_save(uint32_t i, const void *p, uint32_t n) { return i < NSLOT ? host_save(web_flash.slot[i], SLOT_MAX, p, n) : -1; }
+/* the work (store_io.h's ring on the device): one record, the newest */
+static uint8_t web_wbuf[WORK_MAX] __attribute__((aligned(4)));
+static uint8_t *work_buf(void) { return web_wbuf; }
+static int work_busy(void) { return 0; }
+static int work_load(uint32_t n) { return host_load(web_flash.work, WORK_MAX, web_wbuf, n); }
+static int work_put(uint32_t n, int all)
+{
+    const uint8_t *a = web_flash.work;
+    (void)all;
+    if (a[0] && (uint32_t)(a[1] | a[2] << 8 | a[3] << 16) == n && !memcmp(a + 4, web_wbuf, n)) return 0;
+    return host_save(web_flash.work, WORK_MAX, web_wbuf, n);
+}
+static int work_prep(void) { return 0; }
 
 static uint8_t mq[256][4];
 static uint32_t mq_w, mq_r;

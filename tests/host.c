@@ -135,6 +135,19 @@ static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_
 static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i) : -1; }
 static int slot_load(uint32_t i, void *p, uint32_t n) { return i < NSLOT ? host_load(host_slot[i], SLOT_MAX, p, n) : -1; }
 static int slot_save(uint32_t i, const void *p, uint32_t n) { return i < NSLOT ? host_save(host_slot[i], SLOT_MAX, p, n, "slot", i) : -1; }
+/* the work (store_io.h's ring on the device): one record, the newest */
+static uint8_t host_wbuf[WORK_MAX] __attribute__((aligned(4))), host_work[WORK_MAX + 4];
+static uint8_t *work_buf(void) { return host_wbuf; }
+static int work_busy(void) { return 0; }
+static int work_load(uint32_t n) { return host_load(host_work, WORK_MAX, host_wbuf, n); }
+static int work_put(uint32_t n, int all)
+{
+    (void)all;
+    if (host_work[0] && (uint32_t)(host_work[1] | host_work[2] << 8 | host_work[3] << 16) == n && !memcmp(host_work + 4, host_wbuf, n))
+        return 0;
+    return host_save(host_work, WORK_MAX, host_wbuf, n, "work", 0);
+}
+static int work_prep(void) { return 0; }
 
 static uint8_t mq[64][4];                       /* status, data 1, data 2, source (1 USB, 2 TRS) */
 static uint32_t mq_w, mq_r;

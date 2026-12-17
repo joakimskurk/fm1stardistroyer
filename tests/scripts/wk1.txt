@@ -1,0 +1,9 @@
+# WK1 (the work kept as it goes, tests/app_work_test.c WK_PHASE=1): on MACROS, CUTOFF (K4, encoder 5) -6; HOME (8):
+# SETUP, the tempo (K1, encoder 2) +7: 127; ARP (10), EDIT (6): ARP on. Nothing saved with SAVE: settled 2 s, the
+# work is in the store (its record the state at the end).
+1700 enc 5 -6
+2000 btn 8
+2100 enc 2 7
+2300 btn 10
+2400 btn 6
+7000 end

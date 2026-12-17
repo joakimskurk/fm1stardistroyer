@@ -296,6 +296,21 @@ enum { SD_DX_CMP, SD_DX_LR4, SD_DX_LAST };    /* d_xover: bit 0 the crossover; b
 enum { SD_SP_SYNC = 1, SD_SP_PP = 2 };          /* s_mode's bits; 2..7: SHIMMER, 0..63 */
 #define SD_SP_SHIM(p) ((uint32_t)(p)->s_mode >> 2)
 SD_INLINE uint32_t sd_sp_div(uint32_t t) { return (t * SD_SP_NDIV) >> 16; }   /* TIME synced: its division */
+/* a one-pole's step toward its target (d: the difference, x the coefficient), >> n away from zero: a step of at least
+ * 1 while it differs, so the state reaches the target, never parked short of it (a floor parks a state under its
+ * target by up to 2^n / the coefficient, where a held DC fed SPACE's lines for good and they never rested); never
+ * past it while the coefficient is under 2^n */
+SD_INLINE int32_t sd_step_to(int32_t d, uint32_t n) { return d > 0 ? (int32_t)(((uint32_t)d + (1u << n) - 1u) >> n) : d >> n; }
+SD_INLINE int32_t sd_step_to64(int64_t d, uint32_t n) { return (int32_t)(d > 0 ? (d + ((int64_t)1 << n) - 1) >> n : d >> n); }
+/* a PAN: a balance (the near side whole, the far down to a quarter at one end: never one side alone), from v
+   (-32767 left .. 32767 right); the gains of the sub-block before become this one's start */
+SD_INLINE void sd_pan_gains(int32_t v, uint16_t *g0, uint16_t *g1)
+{
+    int32_t far = 32768 - (((v < 0 ? -v : v) * 3) >> 2);
+    g0[0] = g1[0]; g0[1] = g1[1];
+    g1[0] = (uint16_t)(v > 0 ? far : 32768);
+    g1[1] = (uint16_t)(v < 0 ? far : 32768);
+}
 #define SD_LP_TCM 73728u                        /* the clock's 192nds counted round this: every LENGTH's two loops go
                                                    into it (2^13 x 9) */
 #define SD_LP_NDIV 15u                          /* the looper's LENGTH (always synced): TIME's, then 1, 2 and 4 bars */
@@ -402,6 +417,10 @@ enum { SD_MD_OFF, SD_MD_PITCH, SD_MD_XM, SD_MD_WARP, SD_MD_FOLD, SD_MD_DT, SD_MD
        /* TIME's and SPACE's LOW CUT, the looper's START (where in its recording the loop
           plays: RADAR on it chops). After the AMOUNTs, so a saved destination keeps its meaning */
        SD_MD_SDLOW = SD_MD_AMT1 + SD_MODS, SD_MD_SRLOW, SD_MD_LSTART,
+       /* PAN, the synth's place (the matrix's: no knob, the middle as set; before SPACE, so its echoes and reverb
+          stay where it played), and the looper's PAN beside its knob: balances, a full source at 100 % to one side,
+          the far side down to a quarter there (never one side alone) */
+       SD_MD_PAN, SD_MD_LPAN,
        SD_MDSTS };                                                      /* (D HIGH: the top band's gain; D SPLIT: the upper crossover) */
 #define SD_MD_IS_AMT(d) ((d) >= SD_MD_AMT1 && (d) < SD_MD_AMT1 + SD_MODS)
 /* the destinations in the lists' order: by the page their knob is on, the pages in the chain's order (the voice, NAV,
@@ -419,14 +438,14 @@ static const uint8_t SD_MD_ORDER[SD_MDSTS] = {
     SD_MD_DPAN3, SD_MD_DPAN4, SD_MD_DDYN, SD_MD_DBODY, SD_MD_DSPLIT1, SD_MD_DSPLIT2,
     SD_MD_DSPLIT, SD_MD_DFB, SD_MD_DTIME, SD_MD_DSPREAD, SD_MD_DTAME, SD_MD_DMIX,
     SD_MD_STIME, SD_MD_SFB, SD_MD_SDTONE, SD_MD_SDLVL, SD_MD_SDLOW,
-    SD_MD_LSPEED, SD_MD_LLVL, SD_MD_LSTART, SD_MD_LFILT, SD_MD_LRSEND, SD_MD_LDSEND,
+    SD_MD_LSPEED, SD_MD_LLVL, SD_MD_LSTART, SD_MD_LFILT, SD_MD_LRSEND, SD_MD_LDSEND, SD_MD_LPAN,
     SD_MD_SSIZE, SD_MD_SDECAY, SD_MD_SRTONE, SD_MD_SRLVL, SD_MD_FREEZE, SD_MD_SPITCH, SD_MD_FRZLV, SD_MD_SHIM, SD_MD_SRLOW,
     SD_MD_L1RATE, SD_MD_L2RATE, SD_MD_TSRCH, SD_MD_TOFF,
     SD_MD_AMT1, SD_MD_AMT1 + 1, SD_MD_AMT1 + 2, SD_MD_AMT1 + 3, SD_MD_AMT1 + 4, SD_MD_AMT1 + 5, SD_MD_AMT1 + 6, SD_MD_AMT1 + 7, SD_MD_AMT1 + 8, SD_MD_AMT1 + 9, SD_MD_AMT1 + 10, SD_MD_AMT1 + 11,
     SD_MD_MMUT, SD_MD_MMOVE, SD_MD_MBRK, SD_MD_MBODY, SD_MD_MAIR, SD_MD_MDRN, SD_MD_AGATE,
-    SD_MD_VOL, SD_MD_KBOOM, SD_MD_SNSIZE, SD_MD_HAIR, SD_MD_CCROWD, SD_MD_DRLVL,
+    SD_MD_VOL, SD_MD_PAN, SD_MD_KBOOM, SD_MD_SNSIZE, SD_MD_HAIR, SD_MD_CCROWD, SD_MD_DRLVL,
     SD_MD_PTUNE};   /* (SUB with the voice; the looper after TIME; the slots' AMOUNTs after the LFOs and RADAR; the
-    macros, ARP, VOLUME, then the drums' six last: without them, SD_DRUMS 0, the list ends before them) */
+    macros, ARP, VOLUME, PAN, then the drums' six last: without them, SD_DRUMS 0, the list ends before them) */
 typedef struct {
     uint8_t src, dst;                           /* SD_MS_*, SD_MD_* */
     int16_t amt;                                /* -32767..32767 = -100 .. +100 %: at a full source, the
@@ -668,6 +687,8 @@ typedef struct {                                /* the Reactor's state */
     int32_t apa[4], ax1[8], ay1[8];             /* AP2: each filter's coefficient (Q30), eight stages' states (Q15) */
     int32_t peak;                               /* the largest |wet| this sub-block (the delay models' rest) */
     uint32_t quiet;                             /* sub-blocks in a row the voice was silent and the wet under 4 */
+    uint32_t still;                             /* the band models' states at the last look, summed (unchanged: a
+                                                   fixed point, nothing rings) */
     uint32_t rnd;
     volatile uint16_t shown_pos;                /* where it is, x 256: for the screen */
 } SdReactor;
@@ -861,6 +882,10 @@ typedef struct {                                /* SPACE's state */
                                                    works them out as it changes: none in the chunks' ring) */
     int32_t lfa[3], lfs[2];                     /* its coefficients (Q30); its states */
     int32_t lrs, lds;                           /* its sends: into the reverb (Q16, 65535 whole), the delay (Q15) */
+    int16_t lpn;                                /* its PAN as heard (gliding to the knob's and the matrix's) */
+    uint16_t lpg[4];                            /* ... its gains left and right at the sub-block's start, then at its
+                                                   end (Q15, 32768 whole) */
+    uint8_t lpon;                               /* ... off the middle: the loop's out goes through them */
     int16_t lsend[32];                          /* the loop as heard, for the delay's way in a call on (x 1/2; a call
                                                    is 32 frames at most) */
     uint8_t lsw, lsr;                           /* (that ring's write and read)*/
@@ -1131,6 +1156,7 @@ typedef struct {
     volatile uint16_t lp_filt, lp_rsend, lp_dsend;   /* its FILTER (0 a lowpass shut .. 32768 none .. 65535 a highpass
                                                    high), its send into the reverb (65535 whole, as it always went),
                                                    into the delay (0 none) */
+    volatile int16_t lp_pan;                    /* its PAN: -32767 left .. 0 the middle .. 32767 right */
     volatile int16_t lp_speed;
     int16_t lp_orb;                             /* ORBIT's step: the loop's pitch (semitones x 256) */
     int8_t sp_orb;                              /* ... and the frozen tail's (semitones) */
@@ -1141,6 +1167,7 @@ typedef struct {
                                                    OFFSET (-200..200 / 2), ARP's GATE (-99..99) */
     int16_t lp_m[4];                            /* the matrix's on the looper's L-LEVEL, FILTER, R-SEND, D-SEND (Q15 of
                                                    half their range: x 2 on them) */
+    int16_t lp_mpn;                             /* ... and on its PAN (Q15: a full source at 100 % one side) */
     int32_t lp_mfree, lp_mtq;                   /* the matrix to the looper's SPEED (semitones x 256): free (on the
                                                    rate as it plays, its glide's after), RADAR's in whole semitones
                                                    (on the speed set: through GLIDE, and to the grid at an octave) */
@@ -1151,7 +1178,7 @@ typedef struct {
     volatile uint8_t lp_grid;                   /* GRID: START, the matrix's on it too, in whole 16ths (1), or free */
     int16_t lp_mst;                             /* the matrix's on START (Q15: 64 16ths at a full source; RADAR's steps
                                                    on it chop the loop) */
-    volatile uint16_t lp_dsh, lp_dmx;           /* (the screen's: START as it plays, and as far back as its memory
+    volatile uint16_t lp_dsh, lp_dmx, lp_dk;           /* (the screen's: START as it plays, and as far back as its memory
                                                    holds, in 192nds of a 16th) */
     volatile uint8_t lp_tape;                   /* how a loop follows a new tempo: 0 BEATS, its pitch kept, its 16ths
                                                    taken again on the clock's; 1 TAPE, its pitch with the tempo */
@@ -1244,6 +1271,9 @@ typedef struct {
     int32_t sbuf[2u * SD_SUB];                  /* everything, before SPACE */
     int32_t vol_g0, vol_g1;                     /* VOLUME (the matrix's): the gain at this sub-block's start, its end
                                                    (Q15, 32768 as set) */
+    int16_t pan_v;                              /* PAN (the matrix's) as heard, gliding */
+    uint16_t pan_g0[2], pan_g1[2];              /* ... its gains left and right at the sub-block's start, its end (Q15,
+                                                   32768 whole: none) */
     int32_t trim_q, itrim_q;                    /* the patch's TRIM (Q15, to 8x; in the output limiter's gain: two
                                                    ticks late, trim_was), the inverse of this tick's (the drums under
                                                    it) */
@@ -1592,6 +1622,8 @@ static void sd_engine_init(SdEngine *e)
     e->dr.rn[0] = 0x6C078965u; e->dr.rn[1] = 0x5851F42Du; e->dr.rn[2] = 0x14057B7Eu; e->dr.rn[3] = 0x41C64E6Du;
     e->dr.g_t = 0xFFFFFFFFu;
     e->vol_g0 = e->vol_g1 = 32768;
+    e->pan_g0[0] = e->pan_g0[1] = e->pan_g1[0] = e->pan_g1[1] = 32768u;   /* (PANs in the middle: no pass) */
+    e->sp.lpg[0] = e->sp.lpg[1] = e->sp.lpg[2] = e->sp.lpg[3] = 32768u;
     e->dr.gj = SD_DR_BATCH - 1u; e->dr.grp = e->dr.ext = 0xFFFFFFFFu;   /* (the first sub-block: batch 0) */
     for (i = 0; i < 2u; i++) {
         if (i) sd_pattern_empty(&e->t[i].pat_in);   /* B: silent until it has notes */
@@ -2391,7 +2423,10 @@ SD_HOT static uint32_t sd_lp_start(SdEngine *e, const SdSpace *s, uint32_t d)
     qm = qm < 0 ? -((-qm + 96) / 192 * 192) : (qm + 96) / 192 * 192;   /* (the matrix's in whole 16ths always: CHOP,
                                                    RADAR's steps, on the grid, 2026-11-27) */
     q = qk + qm;
-    d = q > 0 ? (uint32_t)q * per : 0u;         /* (q < 2^15, per < 2^14: fits) */
+    d = qk > 0 ? (uint32_t)qk * per : 0u;       /* (the knob's alone, for the screen: its loop stands still while
+                                                   the matrix moves the head; q < 2^15, per < 2^14: fits) */
+    e->lp_dk = (uint16_t)(((d > mx ? mx : d) + 256u) >> 9);
+    d = q > 0 ? (uint32_t)q * per : 0u;
     d = d > mx ? mx : d;
     e->lp_dsh = (uint16_t)(d / per > 65535u ? 65535u : d / per);
     e->lp_dmx = (uint16_t)(mx / per > 65535u ? 65535u : mx / per);
@@ -2780,7 +2815,15 @@ SD_HOT SD_NOINLINE static void sd_space_params(SdEngine *e)
             s->lact = (uint8_t)(s->larm && !held);
         }
         {
-            s->lff = (uint16_t)sd_clamp16((int32_t)e->lp_filt + 2 * e->lp_m[1]);   /* its FILTER's knob (sd_lp_fset works it out where the looper runs) */
+            int32_t ft = sd_clamp16((int32_t)e->lp_filt + 2 * e->lp_m[1]);   /* its FILTER's knob (sd_lp_fset works
+                                                   it out where the looper runs), gliding there (~12 ms): a detent or
+                                                   a step of RADAR's on it moves the cutoff without a jump */
+            s->lff = (uint16_t)((int32_t)s->lff + sd_step_to(ft - (int32_t)s->lff, 4));
+            ft = (int32_t)e->lp_pan + e->lp_mpn;   /* its PAN, the matrix's on it, gliding there (~6 ms) */
+            ft = ft < -32767 ? -32767 : ft > 32767 ? 32767 : ft;
+            s->lpn = (int16_t)(s->lpn + sd_step_to(ft - s->lpn, 3));
+            sd_pan_gains(s->lpn, s->lpg, s->lpg + 2);
+            s->lpon = (uint8_t)((s->lpg[0] & s->lpg[1] & s->lpg[2] & s->lpg[3]) != 32768u);
             s->lrs = sd_clamp16((int32_t)e->lp_rsend + 2 * e->lp_m[2]);
             s->lds = sd_clamp16((int32_t)e->lp_dsend + 2 * e->lp_m[3]) >> 1;
             if (tl != 32768 && s->room)        /* (into the reverb at the loop's TRIM ratio: one core here, two the
@@ -4424,7 +4467,9 @@ SD_RAM(tick) static void sd_mod_tick(SdEngine *e)
         }
     }
     {                                           /* the looper's SPEED: free (the slots, ORBIT's lanes), and RADAR's
-                                                   to the nearest semitone */
+                                                   to the master key's nearest note from its root (the loop taken as
+                                                   on the root: its steps play the key's notes; CHROM: the nearest
+                                                   semitone), sd_tq_snap */
         int32_t a = acc[SD_MD_LSPEED], q;
         const SdOrbit *o = &e->orb;
         if (o->on && (o->dst[0] == SD_MD_LSPEED || o->dst[1] == SD_MD_LSPEED)) mon = 1;
@@ -4432,12 +4477,23 @@ SD_RAM(tick) static void sd_mod_tick(SdEngine *e)
         lq = lq < -32767 ? -32767 : lq > 32767 ? 32767 : lq;
         q = (lq * 12 * 256) >> 15;
         e->lp_mfree = ((a * 12 * 256) >> 15) + xl;
-        e->lp_mtq = (q < 0 ? -((-q + 128) >> 8) : (q + 128) >> 8) * 256;
+        e->lp_mtq = q ? sd_tq_snap(e, SD_FAR(sd_pat_key)(sd_key_pat(e)) % 12u + 48u, q) * 256 : 0;
         e->lp_mon = (uint8_t)mon;
         acc[SD_MD_LSPEED] = 0;
         a = acc[SD_MD_LSTART];                  /* START: the slots' (ORBIT's lanes too) */
         e->lp_mst = (int16_t)(a < -32767 ? -32767 : a > 32767 ? 32767 : a);
         acc[SD_MD_LSTART] = 0;
+    }
+    {                                           /* PAN (the synth's: the middle as set), gliding there (~6 ms: a
+                                                   step of RADAR's moves it without a click), its gains a ramp over
+                                                   the sub-block; the looper's PAN, the matrix's on it (sd_space_params
+                                                   glides it) */
+        int32_t a = acc[SD_MD_PAN], b = acc[SD_MD_LPAN];
+        a = a < -32767 ? -32767 : a > 32767 ? 32767 : a;
+        e->pan_v = (int16_t)(e->pan_v + sd_step_to(a - e->pan_v, 3));
+        sd_pan_gains(e->pan_v, e->pan_g0, e->pan_g1);
+        e->lp_mpn = (int16_t)(b < -32767 ? -32767 : b > 32767 ? 32767 : b);
+        acc[SD_MD_PAN] = acc[SD_MD_LPAN] = 0;
     }
     /* onto the patch: a 0..65535 field moves by 2 x acc (a full source at 100 %: the whole range) */
     for (i = 1; i < SD_MDSTS; i++) {
@@ -4938,9 +4994,10 @@ SD_RAM(tick) static void sd_control_tick(SdEngine *e)  /* once a sub-block, befo
     if (p->r_mix) {
         SD_FAR(sd_reactor_params)(e);
         e->r.rest = 0;
+        if (sd_engine_silent(e)) e->r.quiet = e->r.peak < 4 ? (e->r.quiet < 101u ? e->r.quiet + 1u : 101u) : 0u;
+        else e->r.quiet = 0;
         if (sd_engine_silent(e) && e->r.model > SD_RM_VBP) {   /* the delay models: rest once their output has been
                                                                   under 4 LSB for 100 sub-blocks (73 ms) */
-            e->r.quiet = e->r.peak < 4 ? e->r.quiet + 1u : 0u;
             if (e->r.quiet >= 100u) {
                 if (e->r.quiet == 100u) {       /* once: the lines and states to zero */
                     for (k = 0; k < 4u * SD_DL; k++) e->r.dl[k / SD_DL][k % SD_DL] = 0;
@@ -4950,19 +5007,24 @@ SD_RAM(tick) static void sd_control_tick(SdEngine *e)  /* once a sub-block, befo
                 e->r.rest = 1;
                 e->r.quiet = 101u;
             }
-        } else if (!sd_engine_silent(e)) {
-            e->r.quiet = 0;
         }
         e->r.peak = 0;
         if (sd_engine_silent(e) && e->r.model <= SD_RM_VBP) {   /* nothing in: rest once every integrator is near
-                                                                  zero */
+                                                                  zero, or the output has been under 4 LSB for 73 ms
+                                                                  (a low band's integrators can park a few LSB off
+                                                                  zero, out of the rounding: a fixed point, no tail) */
             int32_t big = 0;
+            uint32_t h = 2166136261u, was = e->r.still;
             for (k = 0; k < 8u; k++) {
                 int32_t a1 = e->r.ic1[k >> 2][k & 3u], a2 = e->r.ic2[k >> 2][k & 3u];
                 big |= (a1 < 0 ? -a1 : a1) | (a2 < 0 ? -a2 : a2);
+                h = (h ^ (uint32_t)a1) * 16777619u;
+                h = (h ^ (uint32_t)a2) * 16777619u;
             }
-            e->d.fpk = 0;
-            if (big < 64) {                     /* Q19: under 1/8 LSB of the output */
+            e->r.still = h;
+            if (big < 64 || e->r.quiet >= 100u || (h == was && big < 16384)) {   /* (Q19: under 1/8 LSB of the
+                                                   output; a whole sub-block without a change: parked by the
+                                                   rounding, a few LSB at most) */
                 for (k = 0; k < 8u; k++) e->r.ic1[k >> 2][k & 3u] = e->r.ic2[k >> 2][k & 3u] = 0;
                 e->r.rest = 1;
             }
@@ -4983,7 +5045,8 @@ SD_RAM(tick) static void sd_control_tick(SdEngine *e)  /* once a sub-block, befo
                                                    never came to rest after a note, nor SPACE after it, and the
                                                    settings waited for quiet (2026-11-19, the STOP click)) */
                 big |= (sd_iabs(e->d.ic1[k / 11u][k % 11u]) | sd_iabs(e->d.ic2[k / 11u][k % 11u])) >> 3;
-            big |= e->d.fpk | (sd_iabs(e->d.tic2[0]) >> 4) | (sd_iabs(e->d.tic2[1]) >> 4);   /* D3: the loop, TAME */
+            big |= e->d.fpk | (sd_iabs(e->d.tic2[0]) >> 4) | (sd_iabs(e->d.tic2[1]) >> 4);   /* D3: the loop, TAME (its
+                                                   line's peak since the last look) */
             if (big < 64) {
                 for (k = 0; k < 2u; k++) e->d.dy[k] = e->d.dx[k] = 0;
                 for (k = 0; k < 22u; k++) e->d.ic1[k / 11u][k % 11u] = e->d.ic2[k / 11u][k % 11u] = 0;
@@ -4995,6 +5058,7 @@ SD_RAM(tick) static void sd_control_tick(SdEngine *e)  /* once a sub-block, befo
                 e->d.rest = 1;
             }
         }
+        e->d.fpk = 0;                           /* (the loop's peak: each look its own) */
     } else {
         e->d.on = 0;
     }
@@ -6433,17 +6497,16 @@ SD_INLINE void sd_space_loop(SdEngine *e, const int32_t *in, int32_t *out, uint3
         int32_t xl = in[2u * i], xr = in[2u * i + 1u], el, er;
         /* the input without its DC (a warp toward pulse has some): the delay's feedback and the reverb's lines
            multiply a DC up to 20 .. 100 x (C1: DROWN on VOYAGE built a rumble). The dry, below, keeps it */
-        dz0 += ((xl * 256 - dz0) >> 10);        /* |x| <= 2^18: x 256 fits */
-        dz1 += ((xr * 256 - dz1) >> 10);
+        dz0 += sd_step_to(xl * 256 - dz0, 10);  /* |x| <= 2^18: x 256 fits */
+        dz1 += sd_step_to(xr * 256 - dz1, 10);
         xl -= dz0 >> 8;
         xr -= dz1 >> 8;
         /* the delay: read, the tone, the feedback back in (crossed in ping-pong) */
         el = sd_sp_read(dl, dw, dq, dmax);
         er = sd_sp_read(dl + 1, dw, dq, dmax);
-        lpd0 += (int32_t)(((int64_t)(el - lpd0) * dtone) >> 15);   /* (in 64 bits: |difference| 2^17 x 2^15 does not
-                                                   fit 32, a hot line wrapped, test_headroom found it); a floor here */
-        lpd1 += (int32_t)(((int64_t)(er - lpd1) * dtone) >> 15);   /* parks at most at -1, which FDBK's toward-zero
-                                                   drops */
+        lpd0 += sd_step_to64((int64_t)(el - lpd0) * dtone, 15);   /* (in 64 bits: |difference| 2^17 x 2^15 does
+                                                   not fit 32, a hot line wrapped, test_headroom found it) */
+        lpd1 += sd_step_to64((int64_t)(er - lpd1) * dtone, 15);
         el = lpd0;
         er = lpd1;
         if (dlf) {                              /* LOW CUT: in the loop, each echo thinner (toward zero: sd_hp2); its
@@ -6562,6 +6625,7 @@ SD_INLINE void sd_space_loop(SdEngine *e, const int32_t *in, int32_t *out, uint3
         ph ^= 1u;
         if (s->lds) { s->lsend[s->lsw & 31u] = (int16_t)(sd_td_clip(ll) >> 1); s->lsw++; }   /* (for the delay's send,
                                                    a call on: a sub-block, 0.7 ms) */
+        lo[2u * i] = ll;                        /* (the loop's mono, for its PAN after: lo is done with by now) */
         al = SD_SOFT(4u, al, 98304, 32767);   /* the tail's return, rounded toward 4 x full scale (it was cut at 2 x:
                                                    a long tail building up crackled, 2026-11-16) */
         ar = SD_SOFT(4u, ar, 98304, 32767);
@@ -6575,6 +6639,18 @@ SD_INLINE void sd_space_loop(SdEngine *e, const int32_t *in, int32_t *out, uint3
                                                    its DC, as it came; not a loop: a floor is fine; the tail's
                                                    product in 64 bits (4 x full scale x R-LEVEL) */
         out[2u * i + 1u] += in[2u * i + 1u] + (er * dlvl >> 15) + (int32_t)(((int64_t)ar * rlvl) >> 15) + lr;
+    }
+    if (s->lpon) {                              /* the looper's PAN: a pass after, the loop's mono x (its gain - 1) on
+                                                   each side, a ramp over the sub-block (the delay's send was before
+                                                   it: mono, as the reverb's). The loop above keeps only a store for
+                                                   it: in the middle it costs nothing */
+        int32_t a = s->lpg[0] - 32768, b = s->lpg[1] - 32768;
+        int32_t da = (int32_t)s->lpg[2] - s->lpg[0], db = (int32_t)s->lpg[3] - s->lpg[1];
+        for (i = 0; i < m; i++) {
+            int32_t k = (int32_t)(pos + i), x = lo[2u * i];
+            out[2u * i] += (int32_t)(((int64_t)x * (a + da * k / (int32_t)SD_SUB)) >> 15);
+            out[2u * i + 1u] += (int32_t)(((int64_t)x * (b + db * k / (int32_t)SD_SUB)) >> 15);
+        }
     }
     s->dw = dw;
     s->ph = (uint8_t)ph;
@@ -6694,12 +6770,25 @@ SD_RAM(render) static void sd_c1_share(SdEngine *e, uint32_t arg)
 }
 
 
+/* PAN (the matrix's) on the synth, before SPACE (after DISTROY, or before it when it comes last): its gains a ramp
+   over the sub-block, as VOLUME's; in the middle it is not run */
+SD_RAM(render) static void sd_pan_run(const SdEngine *e, int32_t *b, uint32_t m, uint32_t pos)
+{
+    int32_t l0 = e->pan_g0[0], dl = (int32_t)e->pan_g1[0] - l0, r0 = e->pan_g0[1], dr = (int32_t)e->pan_g1[1] - r0;
+    uint32_t i;
+    for (i = 0; i < m; i++) {
+        int32_t k = (int32_t)(pos + i);
+        b[2u * i] = (int32_t)(((int64_t)b[2u * i] * (l0 + dl * k / (int32_t)SD_SUB)) >> 15);
+        b[2u * i + 1u] = (int32_t)(((int64_t)b[2u * i + 1u] * (r0 + dr * k / (int32_t)SD_SUB)) >> 15);
+    }
+}
+
 SD_RAM(render) static void sd_engine_render(SdEngine *e, int32_t *out, uint32_t n)
 {
     while (n) {
         uint32_t m, pos, i;
         int32_t *dst;
-        int dl;                                 /* DISTROY after SPACE (both on) */
+        int dl, pn;                             /* DISTROY after SPACE (both on); PAN off the middle */
         if (!e->sub_left) { SD_FAR(sd_control_tick)(e); sd_lim_block(e); e->sub_left = SD_SUB; }
         dl = e->d.on && e->d.last && e->sp.on;
         m = n < e->sub_left ? n : e->sub_left;
@@ -6738,7 +6827,9 @@ SD_RAM(render) static void sd_engine_render(SdEngine *e, int32_t *out, uint32_t 
         }
         if (e->r.on && !e->r.rest)              /* resting: the voice is silent too */
             sd_reactor_run(e, e->vbuf, dl ? e->sbuf : e->d.on ? e->dbuf : e->sp.on ? e->sbuf : out, m, pos);
+        pn = (e->pan_g0[0] & e->pan_g0[1] & e->pan_g1[0] & e->pan_g1[1]) != 32768u;   /* (PAN off the middle) */
         if (dl) {                               /* DISTROY last: SPACE into it (it rests only after SPACE has) */
+            if (pn) sd_pan_run(e, e->sbuf, m, pos);
             if (!e->sp.rest) sd_space_run(e, e->sbuf, e->dbuf, m, pos);
             if (!e->d.rest) sd_distroy_run(e, e->dbuf, out, m, pos);
             if (e->sp.pdue) {                   /* the plate's block, held for it (one boundary a sub-block: the
@@ -6748,6 +6839,7 @@ SD_RAM(render) static void sd_engine_render(SdEngine *e, int32_t *out, uint32_t 
             }
         } else {
             if (e->d.on && !e->d.rest) sd_distroy_run(e, e->dbuf, e->sp.on ? e->sbuf : out, m, pos);
+            if (pn) sd_pan_run(e, e->sp.on ? e->sbuf : out, m, pos);
             if (e->sp.on && !e->sp.rest) sd_space_run(e, e->sbuf, out, m, pos);
         }
         if (e->sub_live) {                      /* SUB: its frames, made at the tick (sd_sub_tick) */

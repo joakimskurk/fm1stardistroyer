@@ -17,9 +17,13 @@ how it behaves; how it got there is in the git history.
    RADAR is a modulation source in the patch, its NOTES moving SEQ A's notes in the scale as they play, the pattern
    never rewritten. Off by default.
 3. **Storage:** 32 user patches in slot 0, 32 patterns in slots 1–2, 16 songs (ORBIT) in slot 3, saved on SAVE only,
-   written when the sound is quiet (an erase stalls the audio for tens of ms). Since 2026-11-19 SAVE no longer stops
-   the sequencer: what it saves is there at once (the list, PRESETS), and the flash is written once PLAY stops and the
-   sound is quiet (3 s on at most). A pattern PRESETS loads while the track plays (`pat_wait`) comes in at the one,
+   written at once with the settings (an erase holds the audio for tens of ms: heard only while it plays). SAVE never
+   stops the sequencer: what it saves is there at once (the list, PRESETS) and in the flash (a save that waited for
+   STOP and quiet was lost to a restart while it played). The work (the settings, the patch as the knobs left it,
+   both tracks' patterns, ORBIT's song, ARP and the tracks on or off) is kept as it goes, saved or not, in a ring of
+   its own (`WorkRec`, store_io.h's `work_*`, a log: a whole record, then only the parts that changed): 2 s after the
+   last change, at once when quiet, in pieces between the audio's blocks while it plays (no erase: the sound never
+   holds; the erased sectors hold some 590 changes, more at each stop); the next start takes it over the places'. A pattern PRESETS loads while the track plays (`pat_wait`) comes in at the one,
    from its step 1: the master's own one, the other track at the master's (the hint line blinks P02: AT THE ONE till
    then); a song (`orb_wait`) at the master's one; stopped, at once. An edit stays at the next step.
 4. **One grammar for the controls** (as every page): the button's pages on the top line, K1–K4 a row as the knobs

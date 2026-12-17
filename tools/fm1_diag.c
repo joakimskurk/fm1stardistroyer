@@ -9,6 +9,9 @@
  *   build/fm1_diag -l                    the freeze log (2026-11-22): each freeze or crash the FM-1 kept in its flash,
  *                                        the newest first: when, where it stood and was stuck, the inputs before it
  *                                        (F0 7D 53 44 05 <i> F7: record i / 2, its half i & 1)
+ *   build/fm1_diag -d saves.bin          a copy of the saves (F0 7D 53 44 0D <address> F7, 256 bytes each: the
+ *                                        settings, the slots, their copies, the freeze log), read only, as a 1 MB
+ *                                        image of the flash (the rest 0xFF): fm1-live's --flash plays them
  *   build/fm1_diag -w [ms] [-o log.txt]  a reading every ms (default 250), a line each (and into the log); when the
  *                                        FM-1 restarts (its uptime back) the crash it kept, in full
  * The FM-1 is the USB MIDI device "Felucca" (Dinghy's name for it). */
@@ -42,13 +45,17 @@ static const char *const NAME[] = {
     "CPU: worst since the start (0.1 %)", "CPU: gaps since the start (interrupts past their time)",
     "core 2 wait: worst of the last second (0.1 %)", "core 2 wait: worst since the start (0.1 %)",
     "last run: the watchdog restarted it (1)", "last run: where the main loop stood (1 loop 2 input 21-25 a save "
-    "30 settings 50 drawing 51 drawn 99 end)", "last run: main loop's last pass (ms)", "last run: audio's last (ms)",
-    "last run: page", "last run: buttons", "last run: CPU (0.1 %)", "last run: blocks held", "last run: core 2",
-    "last run: its last STOP (ms)", "last run: PLAY before it (ms)",
+    "30 settings 50 drawing 51 drawn 61-68 the start 99 end)", "last run: main loop's last pass (ms)", "last run: audio's last (ms)",
+    "last run: page (in a start's step: how far it came)", "last run: buttons (in a start's step: the timer's last ms)", "last run: CPU (0.1 %)", "last run: blocks held", "last run: core 2 (in a start's step: the log read's stage, 10-13, 20-25)",
+    "last run: its last STOP (ms) (in a start's step: C1_CON | idle << 16 | cut << 20 | cache idle << 24)", "last run: PLAY before it (ms) (in a start's step: the gate's wait, us)",
     "OCT- at power-on: buttons", "OCT- at power-on: rows seen (OCT- col | OCT+ col << 8 | any key << 16)",
     "OCT- at power-on: frames", "OCT- at power-on: TIMER4 at it",
     "OCT- second look: buttons", "OCT- second look: rows seen (OCT- col | OCT+ col << 8 | any key << 16)",
-    "OCT- second look: frames", "OCT- second look: TIMER4 at it", "main stack: deepest use (B, of 8960)"};
+    "OCT- second look: frames", "OCT- second look: TIMER4 at it", "main stack: deepest use (B, of 8960)",
+    "safe start: the step left out (61 SETTINGS .. 68 SPLASH, 69 WORK; 0 none)", "last run: PCs where it stood",
+    "last run: PC 1", "last run: PC 2", "last run: PC 3", "last run: PC 4",
+    "the work: records written since the start | sectors ahead erased << 16 | a whole one known << 24 | one being written << 25 | the sectors its log holds << 26",
+    "the work: its slowest piece written (us)"};
 #define NNAME ((int)(sizeof NAME / sizeof NAME[0]))
 /* the second page: the watch, then each core's record (hal/fm1_cpu1.h's fm1_dump_t, 57 words) */
 static const char *const NAME2[] = {"page", "watch: CPU0's windows", "watch: core 2's windows", "watch: DMA's windows",
@@ -73,6 +80,9 @@ static size_t rxn;
 static int in_sx;
 static uint32_t w[128];
 static volatile int nw, got, want = 2;
+static uint32_t st_want;                        /* -d: the address asked for, the bytes that came (0: none there) */
+static uint8_t st_buf[256];
+static volatile int st_n;
 
 static void on_read(const MIDIPacketList *pl, void *ref, void *src)
 {
@@ -88,6 +98,15 @@ static void on_read(const MIDIPacketList *pl, void *ref, void *src)
             if (rxn < sizeof rx) rx[rxn++] = b;
             if (b != 0xF7) continue;
             in_sx = 0;
+            if (want == 0x0E && rxn >= 9 && rx[1] == 0x7D && rx[2] == 0x53 && rx[3] == 0x44 && rx[4] == 0x0E) {
+                uint32_t at = (uint32_t)rx[5] << 14 | (uint32_t)rx[6] << 7 | rx[7], i;
+                if (at != st_want) continue;
+                st_n = rxn == 9 + 512 ? 256 : 0;
+                for (i = 0; i < (uint32_t)st_n; i++) st_buf[i] = (uint8_t)((rx[8 + 2 * i] & 15u) | (rx[9 + 2 * i] & 15u) << 4);
+                __sync_synchronize();
+                got = 1;
+                continue;
+            }
             if (rxn >= 7 && rx[1] == 0x7D && rx[2] == 0x53 && rx[3] == 0x44 && rx[4] == want) {
                 int k = rx[5], a, d;
                 if (k > 128 || rxn < (size_t)(7 + 8 * k)) continue;
@@ -156,6 +175,25 @@ static int reading_log(MIDIEndpointRef dst, int ms, int ix)   /* the freeze log'
     __sync_synchronize();
     return got;
 }
+static uint8_t ask_st[9] = {0xF0, 0x7D, 0x53, 0x44, 0x0D, 0, 0, 0, 0xF7};
+static int reading_st(MIDIEndpointRef dst, int ms, uint32_t at)   /* 256 bytes of the saves at at */
+{
+    int t;
+    ask_st[5] = (uint8_t)(at >> 14 & 127u); ask_st[6] = (uint8_t)(at >> 7 & 127u); ask_st[7] = (uint8_t)(at & 127u);
+    st_want = at;
+    want = 0x0E;
+    got = 0;
+    sent = 0;
+    memset(&req, 0, sizeof req);
+    req.destination = dst;
+    req.data = ask_st;
+    req.bytesToSend = sizeof ask_st;
+    req.completionProc = on_sent;
+    if (MIDISendSysex(&req) != noErr) return 0;
+    for (t = 0; t < ms && !got; t += 2) usleep(2000);
+    __sync_synchronize();
+    return got;
+}
 /* a record (stardistroyer.c's FrzRec, 67 words, sent in two halves): magic seq kind crc, ver (4), LastRun (magic ms isr_ms page btn cpu
    held c1 at stop_ms play_ms st ev_n pc_n pc[4]), crash (16), ev_n, ev (24: t8 | kind << 21 | code << 16 | val << 24) */
 static const char *const PG[16] = {"NAV", "REACTOR", "DISTROY", "SPACE", "LFO", "MACROS", "SEQ", "ENV", "FILTER", "ARP",
@@ -176,7 +214,7 @@ static void log_print(FILE *f, int k, const uint32_t *r)
             PG[run[3] & 15u], run[3] == 6u ? (st >> 6 & 1u ? " B " : " A ") : "", run[3] == 6u ? LAYER[(st >> 8 & 7u) % 5u] : "",
             st & 1u ? "PLAY" : "STOP", st & 2u ? " REC" : "", st & 4u ? " GLO latched" : "", (st >> 4 & 3u) + 1u,
             st >> 13 & 1u ? "on" : "off", st >> 14 & 1u ? "armed" : "off", run[5] / 10.0, run[6], run[7] & 1u);
-    fprintf(f, "  the main loop stood at %u (2 input, 20-25 a save, 30 settings, 50 drawing, 51 drawn, 99 end), its last pass "
+    fprintf(f, "  the main loop stood at %u (2 input, 20-25 a save, 30 settings, 50 drawing, 51 drawn, 61-68 the start: settings patches patterns songs beats sound log splash, 99 end), its last pass "
             "%u ms, the audio's last second %u ms; its last STOP %u ms after %u ms of PLAY\n",
             run[8], run[1], run[2], run[9], run[10]);
     fprintf(f, "  stuck at (the PCs the audio interrupted, a quarter second apart from 1 s):");
@@ -198,12 +236,13 @@ static void log_print(FILE *f, int k, const uint32_t *r)
     fprintf(f, "\n");
 }
 
+static const char *dev_name = "Felucca";        /* (-n: another, e.g. "Felucca (emu)", fm1-live --usb) */
 static int find(MIDIEndpointRef *src, MIDIEndpointRef *dst)   /* the FM-1's ports: 1 when both are there */
 {
     ItemCount i;
     *src = *dst = 0;
-    for (i = 0; i < MIDIGetNumberOfSources(); i++) if (named(MIDIGetSource(i), "Felucca")) *src = MIDIGetSource(i);
-    for (i = 0; i < MIDIGetNumberOfDestinations(); i++) if (named(MIDIGetDestination(i), "Felucca")) *dst = MIDIGetDestination(i);
+    for (i = 0; i < MIDIGetNumberOfSources(); i++) if (named(MIDIGetSource(i), dev_name)) *src = MIDIGetSource(i);
+    for (i = 0; i < MIDIGetNumberOfDestinations(); i++) if (named(MIDIGetDestination(i), dev_name)) *dst = MIDIGetDestination(i);
     return *src && *dst;
 }
 
@@ -260,14 +299,16 @@ int main(int argc, char **argv)
     MIDIPortRef in;
     MIDIEndpointRef src = 0, dst = 0;
     int watch = 0, every = 250, a, miss = 0;
-    const char *logname = NULL;
+    const char *logname = NULL, *dumpname = NULL;
     FILE *lg = NULL;
     uint32_t last_up = 0;
     for (a = 1; a < argc; a++) {
         if (!strcmp(argv[a], "-w")) { watch = 1; if (a + 1 < argc && argv[a + 1][0] != '-') every = atoi(argv[++a]); }
         else if (!strcmp(argv[a], "-o") && a + 1 < argc) logname = argv[++a];
         else if (!strcmp(argv[a], "-l")) watch = 2;
-        else { fprintf(stderr, "usage: fm1_diag [-l] [-w [ms]] [-o log.txt]\n"); return 2; }
+        else if (!strcmp(argv[a], "-d") && a + 1 < argc) { watch = 3; dumpname = argv[++a]; }
+        else if (!strcmp(argv[a], "-n") && a + 1 < argc) dev_name = argv[++a];
+        else { fprintf(stderr, "usage: fm1_diag [-n name] [-l] [-d saves.bin] [-w [ms]] [-o log.txt]\n"); return 2; }
     }
     if (every < 50) every = 50;
     if (MIDIClientCreate(CFSTR("fm1_diag"), NULL, NULL, &cl) != noErr) { fprintf(stderr, "fm1_diag: no CoreMIDI\n"); return 1; }
@@ -278,6 +319,29 @@ int main(int argc, char **argv)
     MIDIInputPortCreate(cl, CFSTR("in"), on_read, NULL, &in);
     MIDIPortConnectSource(in, src, NULL);
     if (logname && !(lg = fopen(logname, "a"))) { fprintf(stderr, "fm1_diag: cannot write %s\n", logname); return 1; }
+    if (watch == 3) {                           /* the saves, as an image of the flash (FM-1: the slots, their copies
+                                                   and the freeze log 0x97000..0xBC000; the settings 0xFC000..0xFF000) */
+        static const uint32_t R[2][2] = {{0x97000u, 0xBC000u}, {0xFC000u, 0xFF000u}};
+        static uint8_t img[0x100000];
+        uint32_t at, n = 0, none = 0;
+        int r, tries;
+        FILE *o;
+        memset(img, 0xFF, sizeof img);
+        for (r = 0; r < 2; r++)
+            for (at = R[r][0]; at < R[r][1]; at += 256u) {
+                for (tries = 0; tries < 4 && !reading_st(dst, 1500, at); tries++) {}
+                if (tries == 4) { fprintf(stderr, "fm1_diag: no answer at 0x%05X (an older firmware?)\n", at); return 1; }
+                if (st_n == 256) { memcpy(img + at, st_buf, 256); n++; } else none++;
+                if ((at & 0x3FFFu) == 0) { fprintf(stderr, "\r0x%05X", at); fflush(stderr); }
+            }
+        if (!(o = fopen(dumpname, "wb")) || fwrite(img, 1, sizeof img, o) != sizeof img) {
+            fprintf(stderr, "fm1_diag: cannot write %s\n", dumpname);
+            return 1;
+        }
+        fclose(o);
+        fprintf(stderr, "\r%u pages of 256 bytes into %s%s\n", n, dumpname, none ? " (some outside the saves: 0xFF)" : "");
+        return 0;
+    }
     if (watch == 2) {                           /* the freeze log, the newest first */
         uint32_t r[128];
         int k, h, any = 0, off;

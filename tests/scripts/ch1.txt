@@ -1,0 +1,19 @@
+# CH1: CHOP's picture stands. PLAY (12); ARP twice (10): LOOPER; EDIT (6) arms it; K1 (2) +1: LOOP; ALGORITHM (1) +1:
+# SLICE; K3 (4) +4: CHOP 4/16; HOME (8), GLO (7) + F4 (key 12): RADAR on; ARP (10): LOOPER, ALGORITHM -1: its first
+# layer. RADAR's steps chop the loop: the head's START moves, the picture's scale and frame do not (CH_PHASE=2: RADAR
+# in a slot of the player's instead, from 7.3 s). Checked by tests/app_chop_test.c.
+1700 btn 12
+1800 btn 10
+1900 btn 10
+2000 btn 6
+6000 enc 2 1
+6200 enc 1 1
+6400 enc 4 4
+6600 btn 8
+6700 btndown 7
+6800 keys 0x1000
+6850 keys 0
+6900 btnup 7
+7000 btn 10
+7100 enc 1 -1
+11000 end

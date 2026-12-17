@@ -171,7 +171,10 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   onto its beats and then crossfading into its place, so back at its pitch it plays exactly where it was. It goes
   into the reverb as the synth does (**R-SEND** on its **SEND** layer: how much), and into the delay if you want
   (**D-SEND**), and **FILTER** (SEND's K1) is one knob, a lowpass to the left, a highpass to the right,
-  none in the middle, no resonance. **SLICE** (its second layer) chooses where in the recording the loop
+  none in the middle, no resonance; fine detents, and the cutoff glides between them (~12 ms), and between the steps
+  of RADAR on it. **PAN** (SEND's K4) places the loop, MID a stop on the way across; at L99 or R99 the far side is
+  still a quarter (−12 dB), never one side alone. It glides too (~6 ms), so RADAR on it steps the loop round the
+  room without a click; its echoes and reverb stay as wide as they were. **SLICE** (its second layer) chooses where in the recording the loop
   plays: **START** moves it back from where LOOP took it, in 16ths with **GRID** on (as it starts) or anywhere with
   GRID off (shown in ms), as far back as the memory holds (red past that); the head crossfades there (~12 ms) and keeps
   its place in the bar. START is a MOD destination too, so RADAR's steps on it chop the loop on the grid. **CHOP**
@@ -180,7 +183,8 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
   grid, GRID on or off. **CLEAR** while the loop plays fades it out first. **EDIT** arms it, at any **L-LEVEL**, 0
   too: take a loop with it silent and fade it in. The picture is a tape running past its head on the right: what it records drawn as it comes, the grid it
   locks to over it (the master's bars, the beats), the LENGTH LOOP takes framed with its ends on that grid; LOOP
-  stops the tape and its head runs through the loop, red. Armed, it borrows the delay line's second half, which with the RAM's last 24 KB holds 5.1 s, mono at half
+  stops the tape and its head runs through the loop, red. With CHOP the frame holds the loop at its START out to as
+  far back as CHOP reaches and stands still: the piece a step plays is red in it, the head with it. Armed, it borrows the delay line's second half, which with the RAM's last 24 KB holds 5.1 s, mono at half
   rate in 8 bits (mu-law: a light tape), while the delay keeps the first half, 0.5 s (a longer division plays at half,
   TIME red); let go, the delay has its whole second again. Arming or letting go fades the echoes out and in, the
   line cleared. **LENGTH** is always in time, whatever TIME's MODE: 1/32 … 4 bars of the tempo, so a new patch with
@@ -301,14 +305,17 @@ SELECT leaves them, each with its slot's number at the right.
   band's ALT, LEVEL and PAN; BIAS, DYNAMIC and BODY on all four; each band's SPLIT: a crossover moved past another goes
   through it, the band between closing and opening again on its other side; and its loop: FDBK, TIME, SPREAD, TAME,
   MIX); TIME (the delay's TIME, FDBK, TONE, D-LEVEL and LO CUT); LOOPER (SPEED, ±12 semitones, free: an LFO on it a
-  tape's wobble, the loop's grid following it and taking it back after; from RADAR in whole semitones, through GLIDE;
-  START, 64 16ths at a full source, in 16ths with GRID: RADAR there chops the loop; and its L-LEVEL, FILTER, R-SEND and
-  D-SEND); SPACE (SIZE, DECAY, TONE, R-LEVEL, LO CUT; **FREEZE** as a gate, frozen while the sum
+  tape's wobble, the loop's grid following it and taking it back after; from RADAR on the master key's notes from its
+  root, as if the loop sat on the root (a held note looped: a second line in the key), through GLIDE;
+  START, 64 16ths at a full source, in 16ths with GRID: RADAR there chops the loop; and its L-LEVEL, FILTER, R-SEND,
+  D-SEND and PAN); SPACE (SIZE, DECAY, TONE, R-LEVEL, LO CUT; **FREEZE** as a gate, frozen while the sum
   is over half, beside the player's own; **FREEZE PITCH**, the frozen tail's, ±24 semitones at 100 %, whole ones;
   **FREEZE LEVEL**, the frozen tail's level, down only, to silence at −100 %; SHIMMER); LFO 1 and LFO 2 (RATE);
   RADAR (SEARCH, OFFSET); MOD (**AMOUNT 1 … 12**: a slot's AMOUNT moved by another, its whole range at a full source at
   100 %, so a slot at 0 % opened by the wheel is a VCA on the cable); MACROS (MUTATE, MOVE, BREAK, BODY, AIR, DROWN);
-  ARP (GATE); SYNTH (VOLUME: the synth's level after its FX, down only). ORBIT's lanes go everywhere but the slots'
+  ARP (GATE); SYNTH (VOLUME: the synth's level after its FX, down only; **PAN**: the synth's place, a full source at
+  100 % to one side, the far side never under a quarter, gliding ~6 ms; before SPACE, so its echoes and reverb stay
+  where each note played: RADAR on it steps the synth from side to side and the room fills behind it). ORBIT's lanes go everywhere but the slots'
   AMOUNTs (the matrix has run before them). Turning DEST
   brings up the list, as PRESETS does: the page and the knob,
   the one picked in the middle. It plays as it turns and goes after 1.5 s. ORBIT's lanes use the same list. A slot
@@ -559,7 +566,7 @@ the keys). The CPU is on SETUP.
 | **EDIT** | ON / OFF of what the page shows: COURSE (OFF, ON, LOOP), REACTOR, DISTROY, SPACE, TIME, LOOPER (armed), FILTER, SUB, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one). EDIT is the switch, or GLO + its key on MACROS: no knob, macro or MOD slot turns anything on or off, and a level at 0 is on and silent. Off, the knobs are grey, still set it and show what it starts from when switched on, and the hint line says OFF where the row leaves room (not on SEQ and ORBIT, where you write a part while it is off). A factory patch or an older save with an engine at level 0 loads with it off and a level ready, sounding the same |
 | **PRESETS** | the patch (on SEQ the pattern, on ORBIT the song; the list says PATCHES, PATTERNS or SONGS): a list as it turns, the sound as it is; **EDIT** or **OCT+** loads, **OCT−** or HOME not now. One turn left of P01 is **NEW · INIT**: one sine on A1, every engine and FX off, a place to start; it shows NEW where the place is, and SAVE puts it in an empty one. A red lamp before the place (P01) means the sound has changed since it was loaded or saved. A pattern or a song loaded while it plays comes in at the one, from its step 1 (the hint line blinks P02: AT THE ONE till then) |
 | **SELECT** · **SEL** (SCALE on the SMK-37) | which one, where a page has them in a row: SEQ's step (PARTS: the part), ORBIT's step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's oscillator (A1 to D4; COURSE: its point), MOD's slot, SETUP's freeze log, SAVE's place · MONO → DUO → POLY. **GLO + SEL** (GLO held) is **HOLD**: the notes go on after you lift the keys, and the next key once every key is up starts a new hand; with ARP on it holds ARP's notes (the same switch as ARP's TOOLS HOLD). The status line says HOLD while it is on |
-| **PLAY** · **REC** · **SAVE** | the sequencer (**STOP** stops SEQ A, SEQ B and ORBIT only: the loop, ARP, HOLD and RADAR play on in time, and PLAY puts them on the one) · recording · a place of your own (32 patches, 32 patterns, 16 songs). **GLO + SAVE** (GLO held) is **COMPARE**: the saved sound is heard (the place says SAVED, blinking) while yours is kept; GLO + SAVE again, OCT−, or any knob turned, and yours is back; **OCT+** keeps the saved one. **GLO + PLAY** (GLO held) is **PANIC**: it stops everything: the tracks stop, every voice goes out, ARP's held list and what HOLD holds are let go, LOOP and the LOOPER go off (its loop kept), FREEZE off, and the echoes and the reverb fade out and empty in about a second; the sound itself stays as it is. SAVE: it plays on, the save is there at once, into the flash when PLAY stops (while the loop plays, once LOOPER is off). The flash keeps each save twice and writes over the older one: switched off (or restarted) in the middle of a save, the FM-1 starts with the save before it. Each save is read back; one the flash did not take says **SAVE FAILED** |
+| **PLAY** · **REC** · **SAVE** | the sequencer (**STOP** stops SEQ A, SEQ B and ORBIT only: the loop, ARP, HOLD and RADAR play on in time, and PLAY puts them on the one) · recording · a place of your own (32 patches, 32 patterns, 16 songs). **GLO + SAVE** (GLO held) is **COMPARE**: the saved sound is heard (the place says SAVED, blinking) while yours is kept; GLO + SAVE again, OCT−, or any knob turned, and yours is back; **OCT+** keeps the saved one. **GLO + PLAY** (GLO held) is **PANIC**: it stops everything: the tracks stop, every voice goes out, ARP's held list and what HOLD holds are let go, LOOP and the LOOPER go off (its loop kept), FREEZE off, and the echoes and the reverb fade out and empty in about a second; the sound itself stays as it is. SAVE: it plays on, and the save goes into the flash at once (playing, the sound holds a moment while it writes); the settings go with it, so the next start has the patch and pattern saved. What you play is also kept as you go, saved or not: switched off (or restarted), the FM-1 starts as you left it, the patch as the knobs left it (its place's saved one stays COMPARE's), SEQ A and SEQ B, ORBIT's song, the tempo and the settings, ARP and the tracks on or off; written a couple of seconds after the last change, while it plays without a pause in the sound. The looper's recording and FREEZE are the moment's: not kept. The flash keeps each save twice and writes over the older one: switched off (or restarted) in the middle of a save, the FM-1 starts with the save before it. Each save is read back; one the flash did not take says **SAVE FAILED** |
 | **OCT−** · **OCT+** | the keys' octave, −3 to +3 (F0 to G8), on every page (on SEQ, GLO + OCT the transpose's; on LOOPER, the loop's); to a question (the list, SAVE, CLEAR) **OCT+** is yes and **OCT−** no |
 | **The keys** | play, on every page (on SEQ and ORBIT too: SELECT picks the step, so a line can be tried before REC; there they take the track's voice); on SEQ, with GLO, every key the track's transpose; on ORBIT, with GLO, the white keys its steps (16). No key is a page's tool: those are TOOLS' knobs |
 | **MIDI in** | USB or the TRS jack, any channel: notes play as the keys do on every page (into ARP while it is on; REC writes them, at their velocity), CC 1 the WHEEL, channel pressure AFTER, and a clock |
@@ -886,10 +893,18 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     the stock firmware's USR area, its patch settings at 0xFA000: Star Distroyer writes none). The SMK-37's owner
     check clears those three sectors too. `tests/store_test.c` is new (the power cut at every step of a save, on a
     simulated flash); `tests/smk_flash_test.c` counts the three sectors. `store.h` also places the
-    freeze log, two sectors after the copies (0xBA000 on the FM-1, 0xE5000 on the SMK-37, in the allow-list).
+    freeze log, two sectors after the copies (0xBA000 on the FM-1, 0xE5000 on the SMK-37, in the allow-list),
+    and the work's ring after it (0xBC000, 24 sectors, on the FM-1; 0xA6000, 8 sectors after the blobs, on the
+    SMK-37): `store_io.h`'s `work_*`, a log round the ring: a whole record, then changes (only the 128-byte parts
+    that differ from what the flash holds: a knob turned is one), each record's head after its bytes and its magic
+    last. The sectors ahead are read at the start and erased while nothing plays, so a record written while it plays
+    only programs, a piece at a time between the audio's blocks; while nothing plays a whole record starts the log
+    anew and the sectors behind it are erased. `sector_load`'s buffer is the work's record's (`WORK_MAX`).
+    `tests/store_test.c` cuts the power at every step of a whole record and of a change too, written at once or in
+    pieces, and runs the ring round with the sectors worn alike.
   - `firmware/hal/fm1_irq.h` (the freeze log): `fm1_reti`, the PC an interrupt came in on, read in its
     body (the audio samples it when the main loop has stood a second: where a freeze is stuck).
-  - `tests/host.c`: `HOST_POLL_HOOK` and `HOST_BLOCK_HOOK`, a test's own look each millisecond and each block, and
+  - `tests/host.c`: the work's store (`work_*`: one record, the newest); `HOST_POLL_HOOK` and `HOST_BLOCK_HOOK`, a test's own look each millisecond and each block, and
     `HOST_NO_FILES` for a long run without screens or a WAV (`tests/app_fuzz_test.c`, the button masher: random fast
     input on every page under ASan, no hang and no stuck note; three seeds in `tests/run_tests.sh`).
   - `tools/build.py`: the identity FM-1_984 (the SMK-37's SMK-37 Pro_962XY); it assembles `hal/fm1_cpu1.S`, and its check of the RAM code lets
@@ -919,7 +934,10 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     audio's code there (`.ram_audio`), it faulted now and then on a real FM-1 (in its own loop, its stack limit and a
     bus read) and the FM-1 crashed; with the audio's code in the flash it ran clean. The flash gate parks it in RAM
     (`fm1_cpu1_park`, the one piece of it in `.c1_text`; `fm1_cpu1_stop.h`'s `fm1_flash_cpu1_park`, `fm1_flash.h`'s
-    `irq_restore` lets it go). The debug unit's write limits watch what one writer must never touch (the first core's stacks and the RAM code for the second core and the DMA,
+    `irq_restore` lets it go and waits till it has left the park, so the next flash transaction a few
+    instructions on never reads the park it is leaving and turns the flash off under it). `fm1_flash.h` also marks
+    where a transaction stands (`FL_MARK`, through a pointer the app sets: nothing in the loader) and says how the
+    gate left the second core (`fl_gate_state`), for the record of a start that stood in its freeze log's read. The debug unit's write limits watch what one writer must never touch (the first core's stacks and the RAM code for the second core and the DMA,
     the second core's stacks for the first and the DMA), each core keeps its whole record at a fault (`fm1_dump`,
     `.noinit`: registers, last branches, causes, whose bus access), and `FM1_CPU1_OFF` says it was never started (the
     app's choice).
