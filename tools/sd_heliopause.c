@@ -212,9 +212,9 @@ static int bed_score(void)
     if (at(BAR(7))) loop_toggle();
     if (at(BAR(7) + 1)) press("SEQ", PG_SEQA);  /* EDIT: the bed off, PLAY running on (STOP would park the loop) */
     if (at(BAR(7) + 2)) track_on(0, 0);
-    go_every("ARP", PG_ARP, BAR(7) + 2.66, 0.66);   /* (ARP: LOOPER, the one it showed last; ARP again, quick) */
-    if (at(BAR(7) + 4)) { act(); e.arp_on = 0; e.arp_hold = 0; say("EDIT: ARP OFF"); }
-    arp_to(PG_LOOP, BAR(7) + 5);
+    go_every("ARP", PG_ARP, BAR(7) + 2.66, 0.66);   /* (ARP: LOOPER, the one it showed last; BLAST, ARP, quick) */
+    if (at(BAR(7) + 4.66)) { act(); e.arp_on = 0; e.arp_hold = 0; say("EDIT: ARP OFF"); }
+    arp_to(PG_LOOP, BAR(7) + 5.4);
     if (at(BAR(7) + 10)) reverse_toggle();
     if (at(BAR(8))) loop_octave(0);             /* TOOLS' OCTAVE down: over the bar, onto its grid */
     /* SHIMMER and FREEZE on its plate: an octave up over the loop an octave down; the plate up */

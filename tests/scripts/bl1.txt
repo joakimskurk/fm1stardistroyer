@@ -1,0 +1,36 @@
+# BL1 (BLAST, ARP's third page): ARP (10) three times: ARP, LOOPER, BLAST; K1 (2) TUNE +3 while it is off (heard: no
+# hit); EDIT (6) on; ALGORITHM (1) twice: HIT, K1 NOISE up, K4 (5) SCATTER up; ALGORITHM: SEND, K1 DIST up; ALGORITHM:
+# FIRE; K1 +1: 1/4; PLAY (12): 2 s of quarters; K1 -1: STEPS; GLO (7) held: F3 (step 1 on), C4 (key 7: step 5 on, the
+# one picked); GLO up; ALGORITHM: STEP; K1 (VEL) up to 100, K2 (PITCH) +7, K4 (ROLL) x2 on step 5; SELECT (0) back
+# to step 1, K3 (PROB) down to 0; 4 s of its steps; ALGORITHM +1: round to BLAST; PLAY: stop. Checked by
+# tests/app_blast_test.c.
+1700 btn 10
+1800 btn 10
+1900 btn 10
+1950 enc 2 3
+2100 btn 6
+2250 enc 1 1
+2300 enc 1 1
+2330 enc 2 20
+2360 enc 5 30
+2400 enc 1 1
+2430 enc 2 25
+2460 enc 1 1
+2500 enc 2 1
+2600 btn 12
+4700 enc 2 -1
+4800 btndown 7
+4850 keys 0x1
+4900 keys 0
+4950 keys 0x80
+5000 keys 0
+5050 btnup 7
+5100 enc 1 1
+5130 enc 2 22
+5160 enc 3 7
+5190 enc 5 1
+5220 enc 0 -4
+5250 enc 4 -100
+9300 enc 1 1
+9400 btn 12
+9600 end

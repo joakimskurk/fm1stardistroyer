@@ -14,8 +14,8 @@
  *                  (NAV HOME's second till 2026-11-21: the voice now on one button, HOME what you play with; each
  *                  button's pages in the sound's order since 2026-11-21: the filter before the amp, the delay into the
  *                  reverb)
- *                  LFO   LFO 1 -> LFO 2 -> RADAR -> MOD    ARP  ARP -> LOOPER   SEQ  SEQ A -> SEQ B -> ORBIT -> DRUM
- *                  (ARP's two are the player's, kept apart from the patch)
+ *                  LFO   LFO 1 -> LFO 2 -> RADAR -> MOD    ARP  ARP -> LOOPER -> BLAST   SEQ  SEQ A -> SEQ B -> ORBIT
+ *                  (ARP's three are the player's, kept apart from the patch)
  *   K1..K4     the four values in the row under the top line, left to right as the knobs: the layer's
  *   ALGORITHM  the knobs' layer, a row of buttons on the hint line, the one the knobs do lit: the first the page's
  *              main four, MORE the rest of its settings,
@@ -25,8 +25,8 @@
  *              tap again (or a page button) lets it go (GLO lit while it holds). On SEQ the keys transpose the track,
  *              at its one: IN KEY (the default: the root to the key pressed, in the master's key, its notes lit; the
  *              other track's notes pulled into it) or CHROM (from C4, as written), SETUP's XPOSE; GLO + OCT an octave
- *              more or less (-24..24), GLO + ALGORITHM the SCALE, GLO + SELECT the ROOT. On ORBIT and DRUM the white
- *              keys the steps (DRUM: GLO + SELECT the drum); on MACROS the switches. Elsewhere it neither latches nor
+ *              more or less (-24..24), GLO + ALGORITHM the SCALE, GLO + SELECT the ROOT. On ORBIT and BLAST the white
+ *              keys the steps; on MACROS the switches. Elsewhere it neither latches nor
  *              lights (glo_here)
  *   EDIT       ON / OFF of what the page shows (the top line's right end; EDIT's light: on): COURSE, REACTOR, DISTROY,
  *              TIME, SPACE, FILTER, SUB (fx_off: the switch alone, the settings kept; no knob, macro or MOD slot
@@ -36,7 +36,7 @@
  *   PRESETS    the patch (on SEQ the pattern, P01..P32): it turns a list, the sound as it is; EDIT loads, HOME not
  *              now
  *   SELECT     which one, where a page has them in a row (select_turn): SEQ's step (PARTS: the part), ORBIT's
- *              step, DRUM's step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's bank, MOD's slot, SETUP's
+ *              step, REACTOR's stage (STAGE, F1-F4), DISTROY's band, NAV's bank, MOD's slot, SETUP's
  *              freeze log, SAVE's place; elsewhere nothing      SEL the voices: MONO -> DUO -> POLY (lit: DUO or POLY);
  *              GLO + SEL HOLD (2026-11-27): the notes go on after the keys lift, the next hand once all are up starts
  *              anew; with ARP on its list (ARP's TOOLS' HOLD, the same switch); the status line says HOLD
@@ -50,7 +50,7 @@
  *   SAVE       the patch (on SEQ the pattern) to a user place: ALGORITHM picks it, SAVE again (or OCT+) writes, HOME
  *              or OCT-: not now
  *   the keys   play; their lights show what they do (keys_lit). A key is a function only with GLO, and none is a
- *              page's tool (2026-11-22: the tools are TOOLS' knobs); on DRUM the pads and MUTE keys
+ *              page's tool (the tools are TOOLS' knobs)
  *   the voices MONO 1, DUO 2, POLY 4, the same sound in each (sd_engine.h's sd_voice_banks, vg), shared by quota (sd_plan): a playing track its widest chord, A first, then B,
  *              then ARP one, the keys the rest; no source turns off or takes another's note. ARP and SEQ B are refused
  *              where they do not fit (MONO with SEQ A playing: no ARP, no keys but REC's), and switched off when PLAY,
@@ -59,7 +59,7 @@
  *   the screen  from the top: the patch (its name, the master's key, the battery's three bars, its place), the button's pages (EDIT's switch a
  *              lamp), K1..K4 (each on a printed scale, its pointer; grey while the engine is off), the picture (104
  *              rows: SEQ's steps in it), the hint (ALGORITHM's row of layers; where it is short, the page's other
- *              word on the right; GLO held on SEQ, ORBIT, DRUM: what GLO does), the status; a list (PRESETS, a DEST)
+ *              word on the right; GLO held on SEQ, ORBIT, BLAST: what GLO does), the status; a list (PRESETS, a DEST)
  *              seven names over the knobs and
  *              the picture; between a starship's screen and a synth's panel: boxes a
  *              pixel off each corner (cv_box), lamps, scales; red is the patch, where you are, what is on, what plays
@@ -77,8 +77,8 @@
  *              DARK (every cutoff down together, the player's: 0 open, kept as patches change). GLO + a key its switch.
  *              The picture: the switches as the keys that work them, each its key's lamp (pic_chain): on top the
  *              chain FILT REAC DIST TIME SPAC on the black keys F#3..D#4 (B1..B5), in its order; under it the players
- *              on the white keys under them, F3..F4, two rows: ARP SEQ A SEQ B ORBIT (what plays), SUB FREEZE LOOP
- *              RADAR (what is done to the sound): eight buttons, the drums not on HOME
+ *              on the white keys under them, F3..F4, two rows: ARP SEQ A SEQ B ORBIT (what plays), SUB BLAST LOOP
+ *              RADAR (beside them, and what is done to the sound): eight buttons
  *   SETUP      the FM-1's, kept: K1 TEMPO, 40..240 BPM (a MIDI clock's while one leads; MORE's K1 RESYNC, when the
  *              tracks go back to step 1: OFF MASTER 1 2 4 8 BAR, MASTER the default (sd_engine.h's SD_RS_*); K2
  *              CORES, K3 CLICK;
@@ -91,8 +91,8 @@
  *              a gauge, a lamp for each core: the second red once it gave up, dark if it never started; the worst
  *              since the start a mark on the gauge and MAX under it, or in red GAP n, the audio interrupts past their
  *              time, each a click (so a click heard can be told for what it was); MORE the
- *              battery's volts there). TOOLS, each asked (OCT+ yes, OCT- no): DEMO 1 (SINGULARITY), DEMO 2 (ARMADA,
- *              with the drums), CLEAR, a start from scratch (SEQ A and B empty, ORBIT off and empty, the transposes 0;
+ *              battery's volts there). TOOLS, each asked (OCT+ yes, OCT- no): DEMO 1 (SINGULARITY), DEMO 2 (ARMADA),
+ *              CLEAR, a start from scratch (SEQ A and B empty, ORBIT off and empty, the transposes 0;
  *              the sound, the key and the scale kept; clear_all); LOG the freeze log (as SELECT)
  *   REACTOR    REACT: POS RES SLEW DRIVE; TONE: FREQ MODEL DIV MIX; STAGE, what the stage SELECT picks holds (it
  *              opens on the one POS is on; SELECT takes POS along): K1 TYPE (13 vowels, 13 chords: a list) K2 PITCH K3 WIDTH K4 LEVEL; F1-F4
@@ -142,8 +142,7 @@
  *              steps, 16 at first), K3 OFFSET (its output's middle moved, as a MOD slot's OFFSET, for all it feeds),
  *              K4 DIV (its clock against the tempo, 1/32 .. 1/4). No DEST or AMOUNT on this page: where it goes is
  *              MOD's (this page the visuals): a slot with SOURCE RADAR, its DEST a
- *              matrix destination or one of RADAR's own three, ACCENTS, ROLLS (the drums, on a 1, AMOUNT the chance)
- *              and NOTES (SEQ A's notes moved in its scale, the pattern untouched; to PITCH quantized to SEQ A's key
+ *              matrix destination or one of RADAR's own three, and NOTES (SEQ A's notes moved in its scale, the pattern untouched; to PITCH quantized to SEQ A's key
  *              first, sd_tq_snap). An older patch's own RADAR DEST moves into a free slot as it loads (tur_slot).
  *              EDIT on / off (off by default; on the first time, sent nowhere yet: a free slot to XM, 30 %). The
  *              picture in two: the loop as a scope (pic_tur), each step held at its radius over its arc and a hard
@@ -151,12 +150,12 @@
  *              bits as a matrix of lamps, its 16 places in four rows (the 1 top left, the place now red, past LENGTH
  *              a dot, a bit CHANGE flipped this pass a red pip)
  *   MOD        the slot SELECT picks (1..12; eight rows shown, each numbered): SOURCE DEST AMOUNT. SOURCE (22, a list as it turns: by where each comes
- *              from, the envelopes, the LFOs and RADAR, NAV, the playing, the engines, the drums). DEST (here and on
- *              ORBIT's lanes; from RADAR also ACCENTS, ROLLS and NOTES at the list's end): 60, by
+ *              from, the envelopes, the LFOs and RADAR, NAV, the playing, the engines, BLAST). DEST (here and on
+ *              ORBIT's lanes; from RADAR also NOTES at the list's end): 60, by
  *              the page their knob is on and its name there, in the pages' order (on each its layers' K1..K4): the
  *              voice, NAV, the envelopes, the filter, REACTOR, DISTROY (each band's DRIVE and SPLIT, one crossover
  *              through another; the loop), SPACE, TIME (the delay, the looper's SPEED: free, RADAR's in semitones),
- *              the LFOs' RATE, the drums', the synth's VOLUME; while it turns a list in the knobs' place, as PRESETS'
+ *              the LFOs' RATE, BLAST's, the synth's VOLUME; while it turns a list in the knobs' place, as PRESETS'
  *              (draw_dlist). The picture:
  *              the eight slots in the knobs' columns, each its source over its destination and its amount's bar
  *   ARP        ARP: MODE (UP DOWN UP-DN RND ORDER) RATE (1/64 .. 1/2, triplets, dotted) OCTAVES GATE; TOOLS: HOLD (as
@@ -182,29 +181,24 @@
  *              next note, legato), a chord's key let go a HOLD of the rest; DUB: a key on a step with a note joins
  *              its chord (as the voices allow), on an empty one it is the note
  *   ORBIT      the song: 1..16 steps on the white keys (GLO), each LOOPS loops of the master; the step SELECT (or GLO
- *              + its key) picks: SONG K1 SEQ A, K2 SEQ B (the pattern there), K3 DRUMS (the beat there, D01..D16, or
- *              OFF; -- as they play), K4 LOOPS; PITCH XPOS A, XPOS B, LOOP and FREEZE (the loop's and the frozen
+ *              + its key) picks: SONG K1 SEQ A, K2 SEQ B (the pattern there), K4 LOOPS; PITCH XPOS A, XPOS B, LOOP and FREEZE (the loop's and the frozen
  *              tail's pitch, -12..12: sd_orb_tail, 2026-11-22); LANE DEST 1 LANE 1 DEST 2 LANE 2 (each lane its
  *              matrix DEST, a list, and its amount at the step, -100..100 %); MACRO the macros' changes (MUTATE MOVE
  *              BREAK CUTOFF, -99..99); the song's own: SETUP K1 LENGTH K2 END K3 GLIDE (the lanes that glide: JUMP
  *              LANE 1 LANE 2 BOTH) K4 MACROS (theirs, a button). EDIT on / off. Every value a change from where the player is (0
  *              none); saved as a song (S01..S16). The step picked (SELECT, a knob, GLO + a key) is held while it is
  *              edited (eng.orb_hold): 2 s after the last edit, GLO + its key again, or leaving ORBIT, on in time
- *   DRUM       the drums (2026-11-19; sd_drums.h, the second core's): KICK SNARE HAT and a fourth with an ENGINE
- *              (CLAP TOM DATA SONAR ZAP SWELL: KIT's K4) on the master's grid, its SWING; EDIT on / off (off at every
- *              start; in at the bar's one). Its pad picks the drum (GLO + SELECT too, not played), SELECT the step:
- *              DRUM K1..K4 the drum's sound (K4 its macro), TONE its second four; MORE the step's ROLL x1..x4 and PROB
- *              100..25 %; MIX the four's
- *              levels; KIT the drum's PAN, DUCK (the synth under the kick, 0..100 %), the ACCENT, the fourth's ENGINE;
- *              TOOLS RANDOM (the drum's row), UNDO, CLEAR (the row, asked). The keys never play the synth here:
- *              F3..B3 the four as pads, C4..F4 accented, F#4 G#4 A#4 C#5 MUTE (at once, not kept), REC the pads
- *              into the steps while it plays (the nearest step, on top; UNDO the pass). GLO + a
- *              white key: its step off -> ON -> ACCENT -> RADAR (plays where RADAR's newest bit is 1) -> off.
- *              PRESETS the beats D01..D16 (the first eight the factory's until saved over), SAVE to one;
- *              kept: the sounds and the beat (settings). In the matrix: KICK and SNARE as sources (a sidechain of
- *              its own: KICK to VOLUME, AMOUNT -), each macro, their level and the fourth's TUNE (P TUNE) as
- *              destinations; RADAR's DEST ACCENTS and ROLLS act on the drums' hits; an LFO's ONE CYCLE ON KICK
- *              (SNARE, RADAR 1, EACH BAR)
+ *   BLAST      the kick (sd_blast.h) on the master's grid, its SWING; EDIT on / off (kept). BLAST K1..K4 TUNE DECAY
+ *              PUNCH BOOM (BOOM a macro over the rest), TONE SWEEP CLICK DRIVE SUB, HIT NOISE COLOR TAIL SCATTER,
+ *              SEND DIST D-SEND R-SEND PAN, FIRE: FIRE (what strikes it: its
+ *              STEPS, each 1/4, each 1/8, RADAR's 1s, SEQ A's or SEQ B's notes), DUCK (the synth under each hit, 0..100
+ *              %; with DIST, DISTROY's input dips before the kick joins it: never the kick), LEVEL, FOLLOW (its pitch
+ *              class from SEQ A's or SEQ B's transpose, ROOT, or from the note it plays at the hit, NOTE; the octave
+ *              nearest TUNE), STEP the step SELECT picks (framed): VEL (1..100 %, from 90 an accent), PITCH (-12..12),
+ *              PROB (0..100 %), ROLL (1..4 hits in the step, on the swing). GLO + a white key: its step on / off,
+ *              picked. A knob turned or a step set while it is on and does not play: a hit heard (off: silent). In MOD: BLAST (its
+ *              hit) and PUMP (DUCK's curve) as sources, B TUNE B DECAY B PUNCH B BOOM B SWEEP B DRIVE B NOISE B LEVEL
+ *              as destinations; an ENV's TRIG and an LFO's CYCLE on its hits
  *   MIDI in    notes from USB or the TRS jack, any channel (SETUP's MIDI CH IN: or one, or none)): they play as the keys do, on every page (ARP takes them
  *              while on), and REC writes them as the keys', at their velocity (midi_note); CC 1 the matrix's WHEEL,
  *              channel pressure its AFTER. A clock (24 a quarter) leads the tempo while it comes (SETUP's MIDI CLK IN:
@@ -290,13 +284,6 @@ static uint8_t ram2_kind;                       /* 0: none; else what the looper
 static uint32_t ram2_size;
 #endif
 
-/* the drums' batch (sd_drums.h): a block of their sound ahead, 1 KB, the pool */
-#if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
-static int16_t dr_ob[2u * SD_DR_BATCH * SD_SUB];
-#else
-static int16_t dr_ob[2u * SD_DR_BATCH * SD_SUB] __attribute__((section(".pool")));
-#endif
-
 /* SPACE's plate on the second core (never on core 0: the room is the fallback there): a block a job, handed over at its
  * end in the audio interrupt and joined in the next (sd_plate_post, sd_plate_join). Its pointers are constants here,
  * as the core may read RAM wrong. When the core cannot run (barred since a failure, silent at the start) or gives
@@ -359,56 +346,6 @@ SD_HOT static int sd_c1_hjoin(void *e)
     return r;
 }
 #endif
-/* the drums, the second core's alone: their next batch is the second core's too.
- * When the plate hands its block over in the batch's last sub-block (the usual case: both 256 frames), one job: the
- * batch's first sub-block (heard first), the plate's block (SPACE waits for it in the next sub-block: c1_plate_seen,
- * not the job's end), the batch's rest; else the batch is a job of its own at the audio block's end. The first core
- * waits for each sub-block of the batch it plays (sd_dr_wait, 1.5 ms, then the core's own timeout); a core gone, the
- * rest here (sd_engine.h). (The plate's block never later than its boundary: held back to the audio block's end to go
- * with the drums, a boundary inside a block (after a patch, or SPACE's rest) had SPACE read each block before it was
- * made, an old one in its place: the reverb went to grit, ~30 dB of it above 3 kHz) */
-SD_HOT static inline uint32_t sd_c1_drums_due(void)    /* the batch's last sub-block, and the drums sound or will */
-{
-    const SdDrums *r = &eng.dr;
-    return r->gj == SD_DR_BATCH - 1u && r->ob && (r->on || r->live || r->req || r->song_due || r->pat_seq != r->pat_taken);
-}
-SD_HOT SD_NOINLINE static void sd_c1_drums(uint32_t j0, uint32_t j1)
-{
-    if (!j0) sd_drum_begin(&eng, eng.dr.ext);
-    sd_drum_part(&eng, j0, j1);
-}
-SD_HOT SD_NOINLINE static void sd_c1_job_d(uint32_t b) { (void)b; sd_c1_drums(0, SD_DR_BATCH); }
-SD_HOT SD_NOINLINE static void sd_c1_job_pd(uint32_t b) { sd_c1_drums(0, 1); sd_c1_plate(b); sd_c1_drums(1, SD_DR_BATCH); }
-SD_HOT SD_NOINLINE static int sd_dr_wait(void *e, uint32_t want)
-{
-    uint32_t t0 = fm1_ticks();
-    int r;
-    (void)e;
-    for (;;) {
-        fm1_cpu1_check();                       /* (its sync, and a fault or a misread: retired) */
-        if (eng.dr.done >= want) { r = 0; break; }
-        if (!fm1_cpu1_on) { r = -1; break; }
-        if ((uint32_t)(fm1_ticks() - t0) >= 1500u * FM1_TICKS_PER_US) {   /* (then the job's end, or the core gone) */
-            r = fm1_cpu1_wait() == 0 && eng.dr.done >= want ? 0 : -1;
-            break;
-        }
-    }
-    c1_wait += fm1_ticks() - t0;
-    return r;
-}
-SD_HOT SD_NOINLINE static void sd_c1_block_end(void)  /* app_audio's: the batch's job, unless it went with the plate's */
-{
-    SdDrums *r = &eng.dr;
-    if (!sd_c1_drums_due() || r->ext == r->grp + 1u) return;
-    r->ext = r->grp + 1u;
-    SD_BARRIER();
-    if (fm1_cpu1_mb.request != fm1_cpu1_mb.complete) {   /* (the last job's end) */
-        uint32_t t0 = fm1_ticks();
-        (void)fm1_cpu1_wait();
-        c1_wait += fm1_ticks() - t0;
-    }
-    if (!fm1_cpu1_run(sd_c1_job_d, 0)) r->ext = 0xFFFFFFFFu;   /* (the core gone: the batch here) */
-}
 SD_HOT static int sd_c1_post(void *e, uint32_t b)
 {
     (void)e;
@@ -417,19 +354,15 @@ SD_HOT static int sd_c1_post(void *e, uint32_t b)
     (void)b;
 #else
     {
-        SdDrums *r = &eng.dr;
-        uint32_t dr = sd_c1_drums_due();
-        if (fm1_cpu1_mb.request != fm1_cpu1_mb.complete) {   /* (a batch still out: its end; the halves are joined
+        if (fm1_cpu1_mb.request != fm1_cpu1_mb.complete) {   /* (a job still out: its end; the halves are joined
                                                    before SPACE) */
             uint32_t t0 = fm1_ticks();
             (void)fm1_cpu1_wait();
             c1_wait += fm1_ticks() - t0;
         }
         c1_plate_b = b;
-        if (dr) r->ext = r->grp + 1u;
         SD_BARRIER();
-        if (fm1_cpu1_run(dr ? sd_c1_job_pd : sd_c1_plate, b)) return 1;
-        if (dr) r->ext = 0xFFFFFFFFu;           /* (the core gone: the batch here) */
+        if (fm1_cpu1_run(sd_c1_plate, b)) return 1;
     }
 #endif
     eng.sp_room = 1;
@@ -544,10 +477,6 @@ static void eng_setup(void)
 #endif
     eng.sm = &space_mem;
     sd_engine_looper_borrow(&eng, lp_mem, SD_LP_INTB);   /* the looper's memory (before SPACE runs) */
-    eng.dr.ob = dr_ob;                          /* the drums' batch */
-#if !defined(DINGHY_HOST) && FM1_CPU1
-    eng.dr_wait = sd_dr_wait;
-#endif
 }
 
 /* ---- the demos (SINGULARITY on the FM-1, started where it makes sense: SETUP's ALGORITHM, then OCT+; a second,
@@ -631,11 +560,16 @@ SD_HOT static void demo_after(int32_t *out, uint32_t n)  /* MASTER as the player
  * later the FM-1 restarts. One core (the second gave up, or CORES 1) at a heavy patch is enough: ARMADA's climax
  * read 139 % there. So after three interrupts past their period in a row, the next renders nothing (a block of
  * silence) and the main loop has it; while it stays over, every other one. A gap in the sound, said on the screen
- * (CPU FULL), never a freeze */
+ * (CORE OVERLOAD, draw_overload), never a freeze */
 #ifndef DINGHY_WEB
 static uint8_t aud_over_n;                      /* the interrupts past their period in a row */
 #endif
 static volatile uint32_t aud_held;              /* the blocks the brake held back, since the start */
+/* CORE OVERLOAD: the brake held a block back (the audio past 100 %: a gap in the sound). 3 s over the picture
+ * (draw_overload), the screen torn as it hits and in short flickers after (cv_glitch, each strip as it goes out) */
+#define OVL_MS 3000u
+static uint32_t ovl_at, ovl_n;                  /* when it came (0: never), how many times */
+static uint32_t ovl_on(void) { return ovl_at && fm1_ms - ovl_at < OVL_MS; }
 /* The last run's marks, kept through a restart (.noinit) and said at the next start when the watchdog made it (the
  * main loop stopped 8 s): the page, the buttons last pressed, where the main loop and the audio last were (the audio
  * on while the loop stood: it was starved, or stuck), the CPU, the brake's blocks, the second core */
@@ -756,10 +690,6 @@ SD_HOT static void app_audio(int32_t *out, uint32_t n)
     }
 #endif
     SD_FAR(sd_engine_render)(&eng, out, n);   /* (in RAM: sd_engine.h's SD_RAM) */
-#if !defined(DINGHY_HOST) && FM1_CPU1
-    sd_c1_block_end();                          /* (the second core's job: the drums' next batch, unless it went
-                                                   with the plate's) */
-#endif
     if (demo_st) demo_after(out, n);
     click_add(out, n);
     if (con_until) con_peak(out, n);            /* (the console's output level, only while its frames run) */
@@ -1076,7 +1006,7 @@ static uint16_t knob_q(uint16_t v, int32_t e)
 
 /* ---- MIDI in: from the main loop, and from app_idle while the screen draws (idle_ok) */
 static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate, ahold, xchrom, sync_int, master, accent,
-                one_core, song, drum, dpad; SdDrumKit dkit; SdDrumPat dpat; SdDrumMore dmore; uint8_t dperc, click, rec_poly, nfac,
+                one_core, song, bl_fire, bl_on; SdDrumKit dkit; SdDrumPat dpat; SdDrumMore dmore; uint8_t bl_mark, click, rec_poly, nfac,
                 midi_co, midi_ci, midi_cho, resync; } set =
     {0, 120, SD_PATCH_WORST, SD_MODE_MONO, 0, SD_AM_UP, 2, 1, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, {{{{0}}}}, {{{0}}}, {{{0}}}, 0, 0, 0, SD_PATCHES,
      0, 0, 0, 0};   /* (xchrom: the transposes
@@ -1084,11 +1014,15 @@ static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate
                                                    MIDI clock not heard; 0, the default, AUTO: one leads when it
                                                    comes. master: the track whose one leads, 0 A, 1 B. one_core:
                                                    SETUP's CORES 1, read at the next start; 0, the default, two. song:
-                                                   ORBIT's, the place it was loaded from or saved to. drum: the
-                                                   beat's place, D01..D16; dkit, dpat: the drums' sounds and the beat
-                                                   as the page left them, kept; the drums themselves off at every
-                                                   start. dmore: the steps' ROLL and PROB, dperc the fourth's ENGINE
-                                                   (2026-11-20: after the rest, so a record from before still loads).
+                                                   ORBIT's, the place it was loaded from or saved to. BLAST's, in the
+                                                   drums' bytes before it (a record from before loads whole: the kick
+                                                   the drums had, their first row its steps): bl_fire its FIRE, bl_on
+                                                   its EDIT, dkit.d[0] its sound (v, LEVEL, PAN), dkit.d[1].v[0..6]
+                                                   its IMPACT and SEND (NOISE COLOR TAIL SCATTER DIST D-SEND R-SEND),
+                                                   dkit.duck its DUCK, dpat's first row its 16 steps; bl_mark BL_MARK
+                                                   once they are BLAST's (BL_MARK1: saved before IMPACT and SEND; the
+                                                   fourth drum's ENGINE before, 0..5); the rest of dkit, dpat and dmore
+                                                   the old bytes, unread.
                                                    click: SETUP's CLICK, 0 OFF, 1 REC, 2 PLAY (2026-11-23, in the
                                                    pad byte: a record from before has it OFF). rec_poly: SEQ's REC
                                                    (TOOLS' K4), 0 MONO (the default: one note a
@@ -1112,7 +1046,7 @@ _Static_assert(__builtin_offsetof(__typeof__(set), resync) + 1u == sizeof set, "
 static int app_cores(void)                      /* SETUP's CORES as saved: 1 or 2 (none saved: 2) */
 {
     __typeof__(set) s = set;
-    if (settings_load(&s, sizeof s) && settings_load(&s, (uint32_t)(&s.drum - &s.oct)) &&
+    if (settings_load(&s, sizeof s) && settings_load(&s, (uint32_t)(&s.bl_fire - &s.oct)) &&
         settings_load(&s, (uint32_t)(&s.song - &s.oct))) return 2;   /* (as saved before the drums or the songs, or
                                                    none) */
     return s.one_core == 1u ? 1 : 2;
@@ -1142,43 +1076,19 @@ typedef struct {                                /* ORBIT as saved till 2026-11-1
 _Static_assert(UORB_V1 <= sizeof(UserSongs), "the old ORBITs read into the songs' place");
 #define UORB_V2 (4u + USONGS * ((uint32_t)sizeof(SdOrbit) - SD_ORB_STEPS - SD_ORB_TAIL_B))   /* (the songs before
                                                    their drums, 2026-11-19) */
-/* the drums' beats, D01..D16, in slot 4 (PRESETS on DRUM). A place never
- * saved holds the factory's beat (the first eight, named) or nothing */
-#define UDRUMS SD_DR_PLACES
-typedef struct { uint32_t used; SdDrumPat p[UDRUMS]; SdDrumMore m[UDRUMS]; } UserDrums;   /* (m: 2026-11-20) */
-_Static_assert(sizeof(UserDrums) + STORE_FOOT <= SLOT_B_MAX(4), "slot 4 holds the beats (its second copy a blob)");
-#define DR_FACTORY 8u
-static const char *const DR_FNAME[DR_FACTORY] = {"DRIVE", "HALFTIME", "FOUR", "MOTORIK", "CINEMA", "PULSE", "RADAR",
-                                                 "BREAK"};
-static const char DR_FBEAT[DR_FACTORY][SD_DRS][17] = {   /* KICK SNARE HAT CLAP, a step each: 0 off 1 on 2 accent
-                                                   3 RADAR (plays where RADAR's newest bit is 1) */
-    {"2000100020011000", "0000200000002001", "1010102010101021", "0000000000001000"},   /* the lab's */
-    {"2000000000100000", "0000000020000000", "1010101010101010", "0000000010000000"},
-    {"2000200020002000", "0000000000000000", "0020002000200020", "0000100000001000"},
-    {"2000000020100000", "0000100000001000", "2111211121112111", "0000000000000000"},
-    {"2000000000020000", "0000000020000000", "0000000000000000", "0000000020000000"},
-    {"2000000020000000", "0000000000000000", "1121112111211121", "0000100000001000"},
-    {"2000003020000030", "0000100000001000", "3333333333333333", "0000000000000300"},
-    {"2000002000100000", "0000100000001001", "1010101010101010", "0000000001000000"}};
 #if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
 static UserPatches upat;
 static UserPatterns useq;
 static UserSongs usong;
-static UserDrums udr;
 #else
 static UserPatches upat __attribute__((section(".pool")));
 static UserPatterns useq __attribute__((section(".pool")));
 static UserSongs usong __attribute__((section(".pool")));
-#if BOARD_SMK37
-static UserDrums udr __attribute__((section(".pool")));
-#else
-static UserDrums udr;                           /* (the FM-1's pool is full: its RAM has room, 2026-11-20) */
-#endif
 #endif
 /* ---- ALGORITHM's row: the knobs' layers, each page's own, as SEQ's. The row of buttons on the hint line names
  * them, the one the knobs do lit; ALGORITHM turns it, round. The first layer the page's main four, MORE the rest
  * of its settings, TOOLS what acts (a turn: RANDOM, UNDO; CLEAR asked, OCT+ yes) and its switches. GLO hides no
- * knobs any more: it is what the keys do instead of playing (SEQ: the transposes, its key; ORBIT, DRUM: the steps;
+ * knobs any more: it is what the keys do instead of playing (SEQ: the transposes, its key; ORBIT, BLAST: the steps;
  * MACROS: the switches). A page keeps its layer while the FM-1 runs; a page with one layer (SUB, RADAR, MOD) has no
  * row */
 static uint8_t pg_lay[16];                      /* each page's layer (SEQ's: seq_layer) */
@@ -1186,9 +1096,10 @@ enum { LN_XY, LN_BANK, LN_TONE, LN_COURSE, LN_TOOLS };   /* NAV */
 enum { LR_REACT, LR_TONE, LR_STAGE, LR_FREQ, LR_MORE };   /* REACTOR */
 enum { LD_BAND, LD_SHAPE, LD_MIX, LD_LOOP };    /* DISTROY */
 enum { LF_FILT, LF_ENV, LF_MORE };              /* FILTER */
+enum { LE_ENV1, LE_ENV2, LE_MORE };             /* ENV (MORE: TRIG 1, TRIG 2; ENV 3's TRIG on FILTER's MORE) */
 enum { LL_LOOPER, LL_SLICE, LL_SEND, LL_TOOLS };   /* LOOPER (SLICE: START and GRID, 2026-11-26) */
 enum { LO_SONG, LO_PITCH, LO_LANE, LO_MACRO, LO_SETUP };   /* ORBIT */
-enum { LK_SOUND, LK_TONE, LK_MORE, LK_MIX, LK_KIT, LK_TOOLS };   /* DRUM */
+enum { LB_SOUND, LB_TONE, LB_IMPACT, LB_SEND, LB_FIRE, LB_STEP };   /* BLAST */
 enum { LU_SETUP, LU_MORE, LU_MIDI, LU_TOOLS };   /* SETUP */
 #define lay_is(pg, l) (pg_lay[pg] == (l))
 static SdOrbit orbp;                            /* ORBIT, the song, as the knobs left it */
@@ -1297,7 +1208,7 @@ static uint32_t save_mode, save_to, save_pending, save_at, saved_at, save_kind; 
                                                    what */
 static uint32_t save_places(uint32_t kind)
 {
-    return kind == 4u ? UDRUMS : kind == 3u ? USONGS : kind == 2u ? UPATTERNS : UPATCHES;
+    return kind == 3u ? USONGS : kind == 2u ? UPATTERNS : UPATCHES;
 }
 static uint32_t pat_waiting;                    /* the pattern + 1 PRESETS loaded while it plays, till the one (a
                                                    song: 0x100 more) */
@@ -1391,10 +1302,10 @@ static uint32_t page = 5u;                      /* 0 NAV, 1 REACTOR, 2 DISTROY, 
 #define PAGE_SETUP 13u                          /* HOME's second: SETUP, the FM-1's settings (kept in flash; its third
                                                    till 2026-11-21, NAV between) */
 #define PAGE_SUB 15u                            /* ENV's fourth: SUB, the sub oscillator (2026-11-21) */
-#define PAGE_DRUM 14u                           /* SEQ's fourth: DRUM, the drums (sd_drums.h; off at every start) */
+#define PAGE_BLAST 14u                          /* ARP's third: BLAST, the kick (sd_blast.h) */
 static uint32_t fx_last = 1u, env_last = 0u, arp_last = PAGE_ARP, seq_last;   /* the page buttons: each the page it
                                                    showed last, where it comes back to (ENV: NAV at first; SEQ: 0 SEQ A,
-                                                   1 SEQ B, 2 ORBIT, 3 DRUM; LFO: dmod) */
+                                                   1 SEQ B, 2 ORBIT; LFO: dmod) */
 /* the screen's rows (the frame, below) */
 #define Y_NAV 24u                               /* (the patch's line on top: the logo is the splash's) */
 #ifndef UI_V2
@@ -1428,7 +1339,9 @@ static uint32_t fx_last = 1u, env_last = 0u, arp_last = PAGE_ARP, seq_last;   /*
 static uint32_t dslot;                          /* the MOD slot last picked (RADAR is not one: its own tab,
                                                    LFO's third) */
 static uint32_t seq_trk;                        /* the track SEQ edits: 0 A, 1 B */
-static SdPattern seqp, seq_undo;                /* the pattern as the keys left it; the one before the last RND, CLR */
+static SdPattern seqp, seq_undo;                /* the pattern as the keys left it; the one before the last RND, CLR,
+                                                   or one not saved that a load or the song replaced */
+static uint8_t seq_undo_trk;                    /* (the track UNDO gives it back to) */
 static uint32_t seq_has_undo, seq_cur, seq_bank, seq_dseg, seq_rec, seq_clr_at;
 /* SEQ's layers: what the knobs do, picked with ALGORITHM from a row of buttons on the hint line, as on the other
    pages. No key has a job on SEQ: they play, and with GLO every one of them transposes */
@@ -1596,7 +1509,7 @@ static uint32_t dmod = SD_MODS;                 /* LFO's page: slots 0..7 and 10
 #define DMOD_TUR (SD_MODS + 2u)
 static const char *const SRC_NAME[SD_MSRCS] = {"OFF", "ENV1", "ENV2", "LFO1", "LFO2", "NAV X", "NAV Y", "VEL", "KEY",
                                                "WHEEL", "AFTER", "RAND", "STEP", "SEGMENT", "D LOW",
-                                               "D TOP", "R STAGE", "ECHO", "ENV3", "RADAR", "KICK", "SNARE",
+                                               "D TOP", "R STAGE", "ECHO", "ENV3", "RADAR", "BLAST", "PUMP",
                                                "SEQ A", "SEQ B", "RADAR 1"};
 /* the destinations, in the enum's order (SD_MD_*). In the list (draw_dlist): the page the knob is on (DG_*) and its
    name there; on a knob (7 characters) and in the LFOs' pictures the name alone, with the FX page's letter where
@@ -1608,19 +1521,19 @@ static const char *const DST_NAME[SD_MDSTS] = {
     "R MIX", "DRV ALL", "BIAS", "LP FDBK", "LP TAME", "LP MIX", "D-FDBK", "D-LEVEL", "R-LEVEL", "R-DECAY", "DRV TOP",
     "SPL HM", "CUTOFF", "F RES", "E1 ATK", "E1 DEC", "E1 SUS", "E1 REL", "E2 ATK", "E2 DEC", "E2 SUS", "E2 REL",
     "E3 ATK", "E3 DEC", "E3 SUS", "E3 REL", "F ENV", "R SLEW", "LP TIME", "LP SPRD", "D-TIME", "D-TONE", "R-SIZE",
-    "R-TONE", "L1 RATE", "L2 RATE", "L-SPEED", "SPL LOW", "SPL LM", "DRV LOW", "DRV LM", "DRV HM", "BOOM", "SIZE",
-    "AIR", "P MACRO", "DRUMS", "VOLUME", "P TUNE", "FRZ PCH", "FREEZE", "FRZ LVL", "SHIMMER", "L-LEVEL", "L FILT",
+    "R-TONE", "L1 RATE", "L2 RATE", "L-SPEED", "SPL LOW", "SPL LM", "DRV LOW", "DRV LM", "DRV HM", "B BOOM", "B DECAY",
+    "B PUNCH", "B DRIVE", "B LEVEL", "VOLUME", "B TUNE", "FRZ PCH", "FREEZE", "FRZ LVL", "SHIMMER", "L-LEVEL", "L FILT",
     "L RSEND", "L DSEND", "R LOW", "LVL LOW", "LVL LM", "LVL HM", "LVL TOP", "PAN LOW", "PAN LM", "PAN HM",
     "PAN TOP", "ALT LOW", "ALT LM", "ALT HM", "ALT TOP", "DYN ALL", "BDY ALL", "F KEY", "SUB LVL", "SUB SHP",
     "SEARCH", "RDR OFS", "MUTATE", "MOVE", "BREAK", "M BODY", "M AIR", "DROWN", "GATE", "AMT 1", "AMT 2", "AMT 3",
     "AMT 4", "AMT 5", "AMT 6", "AMT 7", "AMT 8", "AMT 9", "AMT 10", "AMT 11", "AMT 12", "D-LOCUT", "R-LOCUT",
-    "L-START", "PAN", "L PAN"};
+    "L-START", "PAN", "L PAN", "B SWEEP", "B NOISE"};
 /* the destinations' list (as PRESETS' list: easier to see and hit): each its page and its knob's name there, in
    SD_MD_ORDER (the pages' order, and on each its knobs': K1..K4, then GLO's) */
 enum { DG_NONE, DG_VOICE, DG_NAV, DG_ENV1, DG_ENV2, DG_FILT, DG_ENV3, DG_REACT, DG_DEST, DG_SPACE, DG_TIME, DG_LFO1,
        DG_LFO2, DG_SEQ, DG_DRUM, DG_SYNTH, DG_SUB, DG_LOOP, DG_RADAR, DG_MOD, DG_MACRO, DG_ARP };
 static const char *const DG_NAME[] = {"", "VOICE", "NAV", "ENV 1", "ENV 2", "FILTER", "ENV 3", "REACTOR", "DISTROY",
-                                      "SPACE", "TIME", "LFO 1", "LFO 2", "SEQ A", "DRUM", "SYNTH", "SUB", "LOOPER",
+                                      "SPACE", "TIME", "LFO 1", "LFO 2", "SEQ A", "BLAST", "SYNTH", "SUB", "LOOPER",
                                       "RADAR", "MOD", "MACROS", "ARP"};
 static const uint8_t DST_GRP[SD_MDSTS] = {
     DG_NONE, DG_VOICE, DG_NAV, DG_NAV, DG_NAV, DG_NAV, DG_NAV, DG_NAV, DG_NAV, DG_REACT, DG_REACT, DG_REACT,
@@ -1632,43 +1545,42 @@ static const uint8_t DST_GRP[SD_MDSTS] = {
     DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST, DG_DEST,
     DG_DEST, DG_FILT, DG_SUB, DG_SUB, DG_RADAR, DG_RADAR, DG_MACRO, DG_MACRO, DG_MACRO, DG_MACRO, DG_MACRO, DG_MACRO,
     DG_ARP, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD, DG_MOD,
-    DG_TIME, DG_SPACE, DG_LOOP, DG_SYNTH, DG_LOOP};
+    DG_TIME, DG_SPACE, DG_LOOP, DG_SYNTH, DG_LOOP, DG_DRUM, DG_DRUM};
 static const char *const DST_PARAM[SD_MDSTS] = {
     "OFF", "PITCH", "XM", "WARP", "FOLD", "DETUNE", "X", "Y", "WIDTH", "POS", "FREQ", "RES", "DRIVE", "MIX",
     "ALL DRIVE", "ALL BIAS", "LOOP FDBK", "LOOP TAME", "LOOP MIX", "FDBK", "D-LEVEL", "R-LEVEL", "DECAY",
     "TOP DRIVE", "HI-MID SPLIT", "CUTOFF", "RES", "ATTACK", "DECAY", "SUSTAIN", "RELEASE", "ATTACK", "DECAY",
     "SUSTAIN", "RELEASE", "ATTACK", "DECAY", "SUSTAIN", "RELEASE", "ENV", "SLEW", "LOOP TIME", "LOOP SPREAD", "TIME",
     "TONE", "SIZE", "TONE", "RATE", "RATE", "LOOP SPEED", "LOW SPLIT", "LO-MID SPLIT", "LOW DRIVE", "LO-MID DRIVE",
-    "HI-MID DRIVE", "KICK BOOM", "SNARE SIZE", "HAT AIR", "PERC MACRO", "LEVEL", "VOLUME", "PERC TUNE",
+    "HI-MID DRIVE", "BOOM", "DECAY", "PUNCH", "DRIVE", "LEVEL", "VOLUME", "TUNE",
     "FREEZE PITCH", "FREEZE GATE", "FREEZE LEVEL", "SHIMMER", "L-LEVEL", "FILTER", "R-SEND", "D-SEND", "LOW",
     "LOW LEVEL", "LO-MID LEVEL", "HI-MID LEVEL", "TOP LEVEL", "LOW PAN", "LO-MID PAN", "HI-MID PAN", "TOP PAN",
     "LOW ALT", "LO-MID ALT", "HI-MID ALT", "TOP ALT", "ALL DYNAMIC", "ALL BODY", "KEY", "LEVEL", "SHAPE", "SEARCH",
     "OFFSET", "MUTATE", "MOVE", "BREAK", "BODY", "AIR", "DROWN", "GATE", "AMOUNT 1", "AMOUNT 2", "AMOUNT 3",
     "AMOUNT 4", "AMOUNT 5", "AMOUNT 6", "AMOUNT 7", "AMOUNT 8", "AMOUNT 9", "AMOUNT 10", "AMOUNT 11", "AMOUNT 12",
-    "LO CUT", "LO CUT", "START", "PAN", "PAN"};
+    "LO CUT", "LO CUT", "START", "PAN", "PAN", "SWEEP", "NOISE"};
 /* RADAR 1's own DESTs (SD_TG_*): on a knob and in MOD's table; in the list each its page and what it does there */
 static const char *const TG_NAME[SD_TGS] = {"RESTART", "R NEXT", "SEQ A", "SEQ B", "ARP", "REPEAT"};
 static const char *const TG_GRP[SD_TGS] = {"ENV 1 2 3", "REACTOR", "SEQ A", "SEQ B", "ARP", "LOOPER"};
 static const char *const TG_PARAM[SD_TGS] = {"RESTART ON 1", "NEXT STAGE ON 1", "PLAYS ON 1", "PLAYS ON 1",
                                              "PLAYS ON 1", "REPEATS ON 1"};
 #define TG_IS(d) ((d) >= SD_TD_TRIG && (d) < SD_TD_TRIG + SD_TGS)
-static const char *tdest_name(uint32_t d)       /* RADAR's DEST: a matrix destination, or NOTES, or the drums', or
-                                                   RADAR 1's */
+static const char *tdest_name(uint32_t d)       /* RADAR's DEST: a matrix destination, or NOTES, or RADAR 1's */
 {
-    return d == SD_TD_NOTES ? "NOTES" : d == SD_TD_DACC ? "ACCENTS" : d == SD_TD_DROLL ? "ROLLS" :
-           TG_IS(d) ? TG_NAME[d - SD_TD_TRIG] : d < SD_MDSTS ? DST_NAME[d] : "OFF";
+    return d == SD_TD_NOTES ? "NOTES" : TG_IS(d) ? TG_NAME[d - SD_TD_TRIG] : d < SD_MDSTS ? DST_NAME[d] : "OFF";
 }
 static const char *const LSHAPE_NAME[SD_LSHAPES] = {"SINE", "TRI", "SAW", "RAMP", "SQUARE", "S&H"};
 #define LMODES 11u
 static const char *const LMODE_SAY[LMODES] = {"FREE RUNNING", "SYNC TO THE TEMPO", "FREE, RESTARTS EACH NOTE",
                                              "SYNC, RESTARTS EACH NOTE", "FREE, ONE CYCLE A NOTE",
-                                             "SYNC, ONE CYCLE A NOTE", "ONE CYCLE ON KICK", "ONE CYCLE ON SNARE",
+                                             "SYNC, ONE CYCLE A NOTE", "ONE CYCLE ON BLAST", "ONE CYCLE ON SNARE",
                                              "ONE CYCLE ON RADAR 1", "ONE CYCLE EACH BAR",
                                              "ONE CYCLE EACH BEAT"};   /* (on the hint line:
                                                    what each does) */
-static const char *const LCYC_NAME[8] = {"LOOPS", "NOTE", "ONCE", "KICK", "SNARE", "RADAR 1", "BAR", "BEAT"};   /* MODE's
+static const char *const LCYC_NAME[8] = {"LOOPS", "NOTE", "ONCE", "BLAST", "SNARE", "RADAR 1", "BAR", "BEAT"};   /* MODE's
                                                    K2, CYCLE: it loops on, restarts each note, one cycle a note, one
-                                                   struck by KICK, SNARE, RADAR's 1, the bar (those four synced) */
+                                                   struck by BLAST, RADAR's 1, the bar, the beat (those synced; SNARE's
+                                                   place kept, never in the turn) */
 static const uint8_t LMODE_BITS[LMODES] = {0, SD_LM_SYNC, SD_LM_KEY, SD_LM_SYNC | SD_LM_KEY, SD_LM_ONE,
                                            SD_LM_SYNC | SD_LM_ONE, SD_LM_SYNC | SD_LM_ONE | 1u << 3,
                                            SD_LM_SYNC | SD_LM_ONE | 2u << 3, SD_LM_SYNC | SD_LM_ONE | 3u << 3,
@@ -1689,10 +1601,10 @@ static const uint8_t SUB_ORDER[SD_SUBS] = {SD_SUB_A, SD_SUB_B, SD_SUB_KEYS, SD_S
 static const char *const LY_NAV[5] = {"X/Y", "BANK", "TONE", "COURSE", "TOOLS"}, *const LY_REAC[5] = {"REACT", "TONE", "STAGE", "F1-F4", "MORE"},
                          *const LY_DIST[4] = {"BAND", "SHAPE", "MIX", "LOOP"}, *const LY_SPACE[3] = {"PLATE", "FREEZE", "MORE"},
                          *const LY_TIME[2] = {"DELAY", "MODE"}, *const LY_FILT[3] = {"FILTER", "ENV 3", "MORE"},
-                         *const LY_ENV[2] = {"ENV 1", "ENV 2"},
+                         *const LY_ENV[3] = {"ENV 1", "ENV 2", "MORE"},
                          *const LY_ARP[2] = {"ARP", "TOOLS"}, *const LY_LOOP[4] = {"LOOPER", "SLICE", "SEND", "TOOLS"},
                          *const LY_ORB[5] = {"SONG", "PITCH", "LANE", "MACRO", "SETUP"},
-                         *const LY_DRUM[6] = {"DRUM", "TONE", "MORE", "MIX", "KIT", "TOOLS"},
+                         *const LY_BLAST[6] = {"BLAST", "TONE", "HIT", "SEND", "FIRE", "STEP"},
                          *const LY_MAC[2] = {"MACROS", "MORE"}, *const LY_SET[4] = {"SETUP", "MORE", "MIDI", "TOOLS"};
 static const char *const CH_NAME[18] = {"ALL", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
                                         "15", "16", "OFF"};   /* SETUP's MIDI: CH IN 0 ALL .. 17 OFF; CH OUT n + 1 */
@@ -1707,14 +1619,14 @@ static uint32_t lay_names(const char *const **nm)   /* the page's layers: how ma
                                                    2026-11-25, its DEST and AMOUNT MOD's) */
     case 5: *nm = LY_MAC; return 2;
     case 6: *nm = SL_NAME; return SL_N;
-    case 7: *nm = LY_ENV; return 2;
+    case 7: *nm = LY_ENV; return 3;
     case 8: *nm = LY_FILT; return 3;
     case 9: *nm = LY_ARP; return 2;
     case 10: *nm = LY_ORB; return 5;
     case 11: *nm = LY_TIME; return 2;
     case 12: *nm = LY_LOOP; return 4;
     case 13: *nm = LY_SET; return 4;
-    case 14: *nm = LY_DRUM; return 6;
+    case 14: *nm = LY_BLAST; return 6;
     default: break;                             /* (SUB) */
     }
     *nm = 0;
@@ -1769,33 +1681,28 @@ static const char *slot_dname(const SdModSlot *m)   /* a MOD slot's DEST as the 
 {
     return m->dst >= SD_MDSTS ? tdest_name(m->dst) : DST_NAME[m->dst];
 }
-#define N_SRC (SD_MSRCS - (SD_DRUMS ? 0u : 2u))   /* the sources' list (no drums: KICK, SNARE, SRC_ORDER's last two,
-                                                   not in it) */
-#define N_DST (SD_MDSTS - (SD_DRUMS ? 0u : 6u))   /* the destinations' (no drums: their six, SD_MD_ORDER's last) */
+#define N_SRC SD_MSRCS                          /* the sources' list */
+#define N_DST SD_MDSTS                          /* the destinations' */
 static uint32_t dst_rank(uint32_t d)            /* its place in the list */
 {
     uint32_t r = 0;
     while (r < SD_MDSTS - 1u && SD_MD_ORDER[r] != d) r++;
     return r;
 }
-static uint32_t tdst_rank(uint32_t d)           /* RADAR's list: the matrix's, then DRM ACC, DRM ROLL, NOTES last (so a
-                                                   turn down from OFF is NOTES, as it was) */
+static uint32_t tdst_rank(uint32_t d)           /* RADAR's list: the matrix's, then NOTES last (so a turn down from OFF
+                                                   is NOTES) */
 {
-    return d == SD_TD_DACC ? N_DST : d == SD_TD_DROLL ? N_DST + 1u : d == SD_TD_NOTES ? N_DST + 2u * SD_DRUMS : dst_rank(d % SD_MDSTS);
+    return d == SD_TD_NOTES ? N_DST : dst_rank(d % SD_MDSTS);
 }
-#define N_TDST (N_DST + 1u + 2u * SD_DRUMS)     /* (RADAR's list: the matrix's, the drums' two, NOTES) */
-static uint32_t tdst_of(uint32_t r)
-{
-    return r < N_DST ? SD_MD_ORDER[r] : SD_DRUMS && r == N_DST ? SD_TD_DACC : SD_DRUMS && r == N_DST + 1u ? SD_TD_DROLL :
-           SD_TD_NOTES;
-}
+#define N_TDST (N_DST + 1u)                     /* (RADAR's list: the matrix's, NOTES) */
+static uint32_t tdst_of(uint32_t r) { return r < N_DST ? SD_MD_ORDER[r] : SD_TD_NOTES; }
 #define N_T1DST (N_DST + SD_TGS)                /* (RADAR 1's list: the matrix's, then its own) */
 static uint32_t t1dst_rank(uint32_t d) { return TG_IS(d) ? N_DST + d - SD_TD_TRIG : dst_rank(d % SD_MDSTS); }
 static uint32_t t1dst_of(uint32_t r) { return r < N_DST ? SD_MD_ORDER[r] : SD_TD_TRIG + (r - N_DST) % SD_TGS; }
 static uint32_t dst_ok(uint32_t src, uint32_t d)   /* a DEST a slot from src may have (RADAR's and RADAR 1's own:
                                                    theirs only) */
 {
-    return d < SD_MDSTS || (src == SD_MS_TUR && (d == SD_TD_NOTES || d == SD_TD_DACC || d == SD_TD_DROLL)) ||
+    return d < SD_MDSTS || (src == SD_MS_TUR && d == SD_TD_NOTES) ||
            (src == SD_MS_TUR1 && TG_IS(d));
 }
 static uint32_t dst_step(uint32_t d, int32_t e, uint32_t src)   /* the next in the list (src RADAR or RADAR 1: with
@@ -1820,7 +1727,7 @@ static uint32_t led_at;                         /* the key and button lights: wh
 
 /* GLO: what the keys do instead of playing, held, or latched by a tap (down and up within GL_TAP_MS, nothing else
    done meanwhile: a button, a key, a knob); a tap again lets it go. Only where it does something (2026-11-22, the
-   knobs' layers on ALGORITHM: SEQ, ORBIT, DRUM, MACROS); elsewhere it neither latches nor lights. (SEL, BTN_SEL: the
+   knobs' layers on ALGORITHM: SEQ, ORBIT, BLAST, MACROS); elsewhere it neither latches nor lights. (SEL, BTN_SEL: the
    voices, MONO DUO POLY) */
 #define GL_TAP_MS 400u
 static uint8_t gl_latch, gl_used;
@@ -1944,91 +1851,108 @@ static void msg(const char *t) { msg_txt = t; msg_at = fm1_ms ? fm1_ms : 1u; msg
 static void msg_hold(const char *t) { msg(t); msg_long = 1; }   /* a message that says where something went: 3 s
                                                    (KEEP's "KEPT IN SEQ A" long enough to read) */
 
-/* ---- DRUM, SEQ's fourth page (2026-11-19): the drums on the master's grid (sd_drums.h). The page edits set.dkit (the
- * sounds) and set.dpat (the beat), both kept; the engine has its own copies (dr_kit_push, dr_push). EDIT on / off (off
- * at every start; in at the master's one). Its pad picks the drum; ALGORITHM the layer (dr_knobs). GLO + a white key:
- * its step off -> ON -> ACCENT -> RADAR (it plays where RADAR's newest bit is 1) -> off. Stopped, a step set, a knob
- * turned, a drum picked: it sounds (dr_hear). PRESETS the beats D01..D16, SAVE to one; a song's step names one (or the
- * drums off) */
-static uint32_t dr_cur, dr_clr_at, dr_has_undo, dr_heard_at;   /* the drum edited (its pad picks it); CLR asked;
-                                                   UNDO's; the last audition */
-static uint32_t dr_step, dr_rec;                /* the step picked (SELECT); REC (the pads into the steps) */
-#define dr_more lay_is(PAGE_DRUM, LK_MORE)            /* (the step's ROLL, PROB) */
-#define dr_mix lay_is(PAGE_DRUM, LK_MIX)              /* (the four levels) */
-static uint32_t dr_roll_at, dr_back_at;         /* TOOLS: the last RANDOM, UNDO (as SEQ's) */
-static uint8_t dr_mute;                         /* bit d: drum d's steps silent (its black key; not kept) */
-static uint8_t dr_dirty, dr_keep_on;            /* a change to keep (the main loop saves the settings); the demo's */
+/* ---- BLAST, ARP's third page: the kick on the master's grid (sd_blast.h). The page edits the settings' BLAST bytes
+ * (its sound, FIRE, DUCK, its steps), kept with the settings and the work; bl_push hands them to the engine. EDIT on or
+ * off (kept). ALGORITHM the layer: BLAST (TUNE DECAY PUNCH BOOM), TONE (SWEEP CLICK DRIVE SUB), HIT, SEND, FIRE
+ * (FIRE DUCK LEVEL FOLLOW), STEP (the step SELECT picks: VEL PITCH PROB ROLL). GLO + a white key: its step on or off,
+ * and picked. A knob turned or a step set while it is on and does not play: it sounds once (bl_hear); off, it is
+ * silent */
+#define BL_MARK 0xB3u                           /* (set.bl_mark: the BLAST bytes are BLAST's) */
+#define BL_MARK1 0xB1u                          /* (saved before IMPACT and SEND: their bytes the old drums') */
+#define BL_MARK2 0xB2u                          /* (saved before FOLLOW: its byte an old drum's) */
+#define BL_FOLLOW (set.dkit.d[1].v[SD_BIS])     /* FOLLOW (SD_BW_*): the byte after IMPACT's and SEND's */
+#define BL_SVEL ((uint8_t *)set.dmore.x)        /* each step's VEL, 1..100 % (dmore's first 16 bytes) */
+#define BL_SPIT ((int8_t *)set.dmore.x + 16)    /* its PITCH, -12..12 semitones (dmore's next 16) */
+#define BL_SPRB ((uint8_t *)set.dkit.d[2].v)    /* its PROB, 0..100 % (the third drum's values) */
+#define BL_SROL ((uint8_t *)set.dkit.d[3].v)    /* its ROLL, 1..4 hits (the fourth's) */
+_Static_assert(sizeof set.dmore.x >= 2u * SD_BL_STEPS && sizeof set.dkit.d[2].v >= SD_BL_STEPS,
+               "BLAST's steps' values fit the old drum bytes");
+static uint8_t bl_cur;                          /* the step SELECT picks (STEP's knobs: its values) */
+static uint8_t bl_dirty;                        /* a change to keep (the main loop saves the settings) */
 static uint8_t set_dirty;                       /* a setting changed outside the main loop (SEQ's REC): kept */
-static SdDrumPat dr_undo;
-static SdDrumMore dr_undo_m;
-static uint32_t dr_rng = 0x6D2B79F5u;
-static void dr_push(uint32_t wait)              /* the beat to the engine: at once, or (wait) at the bar's one */
+static uint32_t bl_heard_at;                    /* the last audition */
+static uint32_t bl_steps(void)                  /* its steps: the first row of dpat's bytes, 2 bits a step */
 {
-    eng.dr.pat_seq++;
-    SD_BARRIER();
-    eng.dr.pat_in = set.dpat;
-    eng.dr.more_in = set.dmore;
-    eng.dr.pat_wait = (uint8_t)wait;
-    SD_BARRIER();
-    eng.dr.pat_seq++;
+    const uint8_t *r = set.dpat.s[0];
+    return (uint32_t)r[0] | (uint32_t)r[1] << 8 | (uint32_t)r[2] << 16 | (uint32_t)r[3] << 24;
 }
-static void dr_kit_push(void) { eng.dr.kit = set.dkit; eng.dr.perc = (uint8_t)(set.dperc % SD_PCS); }
-static void dr_places(void)                     /* the places a song's step may name: the saved, the factory's */
+static void bl_steps_put(uint32_t st)
 {
-    eng.dr.pats = udr.p;
-    eng.dr.mores = udr.m;
-    eng.dr.pats_has = (uint16_t)(udr.used | ((1u << DR_FACTORY) - 1u));
+    uint32_t k;
+    for (k = 0; k < 4u; k++) set.dpat.s[0][k] = (uint8_t)(st >> (8u * k));
 }
-static void dr_hear(uint32_t d, uint32_t acc, uint32_t force)   /* stopped (or the drums off): drum d sounds */
+static void bl_push(void)                       /* the settings' BLAST to the engine */
 {
-    if (eng.seq_run && eng.dr.on) return;
-    if (!force && fm1_ms - dr_heard_at < 90u) return;   /* (a knob turning: not every detent) */
-    dr_heard_at = fm1_ms;
-    eng.dr.req = (uint8_t)(eng.dr.req | 1u << d | (acc ? 1u << (4u + d) : 0u));
-}
-static void dr_keep(void) { dr_undo = set.dpat; dr_undo_m = set.dmore; dr_has_undo = 1; }
-static void dr_row_plain(uint32_t d)            /* a row anew: its steps' ROLL and PROB as plain */
-{
-    uint32_t i;
-    for (i = 0; i < SD_DR_STEPS; i++) sd_dr_more_set(&set.dmore, d, i, 0, 0);
-}
-static uint32_t dr_rand(void) { dr_rng = dr_rng * 1664525u + 1013904223u; return dr_rng >> 8; }
-static void dr_rnd_row(uint32_t d, uint32_t keep)   /* RANDOM: a new row for the drum, as its kind plays: the kick on
-                                                   the one and the three, the snare on the backbeat, the hat in eighths
-                                                   and sixteenths, the clap on the four; a few more, a few accents
-                                                   (keep: the beat before it for UNDO, a turn's first detent) */
-{
-    static const uint8_t KEEP[SD_DRS][SD_DR_STEPS] = {   /* the chance of a step, % */
-        {100, 0, 10, 0, 20, 0, 25, 10, 90, 0, 35, 15, 15, 0, 20, 10}, {0, 0, 0, 5, 95, 0, 0, 10, 0, 5, 0, 10, 95, 5, 15, 25},
-        {70, 25, 70, 25, 70, 25, 70, 30, 70, 25, 70, 25, 70, 30, 70, 40}, {0, 0, 0, 0, 25, 0, 0, 5, 0, 0, 0, 5, 80, 0, 10, 10}};
-    uint32_t i;
-    if (keep) dr_keep();
-    dr_row_plain(d);
-    for (i = 0; i < SD_DR_STEPS; i++) {
-        uint32_t on = dr_rand() % 100u < KEEP[d][i], acc = on && (i == 0u || dr_rand() % 100u < 20u);
-        sd_dr_step_set(&set.dpat, d, i, acc ? SD_DS_ACC : on ? SD_DS_ON : SD_DS_OFF);
+    const SdDrumP *d = &set.dkit.d[0];
+    uint32_t k;
+    for (k = 0; k < 8u; k++) eng.bl.v[k] = d->v[k];
+    eng.bl.level = d->level;
+    eng.bl.pan = d->pan;
+    for (k = 0; k < SD_BIS; k++) eng.bl.x[k] = (uint8_t)set.dkit.d[1].v[k];
+    eng.bl.duck = set.dkit.duck;
+    eng.bl.fire = set.bl_fire;
+    eng.bl.follow = (uint8_t)BL_FOLLOW;
+    eng.bl.steps = bl_steps();
+    for (k = 0; k < SD_BL_STEPS; k++) {
+        eng.bl.svel[k] = BL_SVEL[k];
+        eng.bl.spit[k] = BL_SPIT[k];
+        eng.bl.smiss[k] = (uint8_t)(100u - BL_SPRB[k]);
+        eng.bl.srol[k] = BL_SROL[k];
     }
-    dr_push(0);
-    dr_dirty = 1;
+    eng.bl.on = set.bl_on;
+    eng.bl.pend = 1;                            /* (its values again at the next tick) */
 }
-static void dr_clear_row(uint32_t d)
+static void bl_hear(uint32_t v, int32_t pit, uint32_t force)   /* on, while it does not play: a hit now at velocity
+                                                   v %, PITCH pit (off: silent, its knobs and steps too) */
 {
-    uint32_t i;
-    dr_keep();
-    dr_row_plain(d);
-    for (i = 0; i < SD_DR_STEPS; i++) sd_dr_step_set(&set.dpat, d, i, SD_DS_OFF);
-    dr_push(0);
-    dr_dirty = 1;
-    dr_clr_at = 0;
+    if (!eng.bl.on || eng.seq_run) return;
+    if (!force && fm1_ms - bl_heard_at < 90u) return;   /* (a knob turning: not every detent) */
+    bl_heard_at = fm1_ms;
+    eng.bl.rqp = (int8_t)pit;
+    eng.bl.req = (uint8_t)v;
 }
-static void dr_load(uint32_t i)                 /* PRESETS: place i (a beat while they play: at the bar's one) */
+static void bl_hear_step(uint32_t i, uint32_t force)   /* the step heard as it plays (on: its VEL and PITCH) */
 {
-    set.drum = (uint8_t)i;
-    set.dpat = udr.p[i];
-    set.dmore = udr.m[i];
-    dr_has_undo = 0;
-    dr_push(eng.seq_run && eng.dr.on);
-    dr_dirty = 1;
+    i &= SD_BL_STEPS - 1u;
+    if (SD_BL_STEP(bl_steps(), i)) bl_hear(BL_SVEL[i], BL_SPIT[i], force);
+}
+static void bl_fix(uint32_t from)               /* the BLAST bytes as the start found them, each in its range (from 1:
+                                                   none saved, or a record from before BLAST: its first sound, no
+                                                   steps, FIRE STEPS, off; 2: saved before IMPACT and SEND, theirs at
+                                                   their first; 3: saved before FOLLOW and the steps' values: FOLLOW
+                                                   OFF, each step VEL 78 % (an ACCENT 100), PITCH 0, PROB 100 %, once) */
+{
+    SdDrumP *d = &set.dkit.d[0];
+    int16_t *x = set.dkit.d[1].v;
+    uint32_t k, st, first = from == 1u, out = first;
+    if (d->v[SD_BL_PUNCH] > SD_BL_MAX[SD_BL_PUNCH] && d->v[SD_BL_PUNCH] <= 48) d->v[SD_BL_PUNCH] = SD_BL_MAX[SD_BL_PUNCH];
+    if (d->v[SD_BL_SWEEP] > SD_BL_MAX[SD_BL_SWEEP] && d->v[SD_BL_SWEEP] <= 90) d->v[SD_BL_SWEEP] = SD_BL_MAX[SD_BL_SWEEP];
+                                                /* (PUNCH to 48 and SWEEP to 90 before: past a kick, their top now) */
+    for (k = 0; k < 8u; k++) out |= d->v[k] < SD_BL_MIN[k] || d->v[k] > SD_BL_MAX[k];
+    if (out) {
+        for (k = 0; k < 8u; k++) d->v[k] = SD_BL_DEF[k];
+        d->level = SD_BL_LEVEL0;
+        d->pan = 0;
+    }
+    if (first) { set.dkit.duck = 0; set.bl_fire = 0; set.bl_on = 0; bl_steps_put(0); }
+    if (from == 2u && d->level == 88u) d->level = SD_BL_LEVEL0;   /* (before IMPACT its first LEVEL was louder: an
+                                                   untouched one takes today's) */
+    if (d->level > 100u) d->level = SD_BL_LEVEL0;
+    if (d->pan < -99 || d->pan > 99) d->pan = 0;
+    if (set.dkit.duck > 100u) set.dkit.duck = 0;
+    if (set.bl_fire >= SD_BFS) set.bl_fire = 0;
+    set.bl_on = set.bl_on ? 1u : 0u;
+    for (k = 0; k < SD_BIS; k++) if ((from && from < 3u) || x[k] < 0 || x[k] > 100) x[k] = SD_BI_DEF[k];
+    if (from || BL_FOLLOW < 0 || BL_FOLLOW >= SD_BWS) BL_FOLLOW = SD_BW_OFF;
+    for (st = bl_steps(), k = 0; k < SD_BL_STEPS; k++) {   /* (a step on or off; its values) */
+        uint32_t x = SD_BL_STEP(st, k);
+        if (from || BL_SVEL[k] < 1u || BL_SVEL[k] > 100u) BL_SVEL[k] = (uint8_t)(x == 2u ? 100u : SD_BL_VN);
+        if (from || BL_SPIT[k] < -12 || BL_SPIT[k] > 12) BL_SPIT[k] = 0;
+        if (from || BL_SPRB[k] > 100u) BL_SPRB[k] = 100u;
+        if (from || BL_SROL[k] < 1u || BL_SROL[k] > 4u) BL_SROL[k] = 1u;
+        if (x) st = SD_BL_SET(st, k, 1u);
+    }
+    bl_steps_put(st);
 }
 
 /* ---- the voices (rules for what can play together: never more than is possible, a short message when not). The
@@ -2171,10 +2095,9 @@ static char *put_pnum(char *p, uint32_t i)      /* P01..P33, U01..U32, NEW (INIT
     if (n < 9u) *p++ = '0';
     return put_u(p, n + 1u);
 }
-static char *put_place(char *p, uint32_t kind, uint32_t i)   /* U01 (a patch), P01 (a pattern), S01 (a song), D01
-                                                   (a beat) */
+static char *put_place(char *p, uint32_t kind, uint32_t i)   /* U01 (a patch), P01 (a pattern), S01 (a song) */
 {
-    *p++ = kind == 4u ? 'D' : kind == 3u ? 'S' : kind == 2u ? 'P' : 'U';
+    *p++ = kind == 3u ? 'S' : kind == 2u ? 'P' : 'U';
     if (i < 9u) *p++ = '0';
     return put_u(p, i + 1u);
 }
@@ -2191,13 +2114,13 @@ static void draw_browse(void)                   /* over the knobs and the pictur
 {
     char s[8];
     uint32_t r, n = browse_to, total = 0, at = 0, k, pt = browse_kind >= 2u;
-    uint32_t now = browse_kind == 4u ? set.drum : browse_kind == 3u ? set.song : pt ? set.pattern : pat_init ? INIT_P : set.patch;
-    uint32_t used = browse_kind == 4u ? udr.used : browse_kind == 3u ? usong.used : useq.used;
+    uint32_t now = browse_kind == 3u ? set.song : pt ? set.pattern : pat_init ? INIT_P : set.patch;
+    uint32_t used = browse_kind == 3u ? usong.used : useq.used;
     int32_t y, by;
     cv_frame(2, 0, 236, H_LIST, C_RED);         /* (the frame began the canvas, a strip of it) */
     for (k = 0; k < 3u; k++) n = browse_step(n, -1);
     for (r = 0; r < 7u; r++, n = browse_step(n, 1)) {
-        const char *nm = pt ? (used >> n & 1u ? "SAVED" : browse_kind == 4u && n < DR_FACTORY ? DR_FNAME[n] : "EMPTY") :
+        const char *nm = pt ? (used >> n & 1u ? "SAVED" : "EMPTY") :
                          patch_name(n);
         y = 2 + (int32_t)r * 19;
         if (pt) *put_place(s, browse_kind, n) = 0;
@@ -2213,7 +2136,7 @@ static void draw_browse(void)                   /* over the knobs and the pictur
         }
         if (n == now) cv_text(190, y + 2, &FONT_S, "NOW", r == 3u ? C_ICE : C_ICE_D);
     }
-    cv_text(10, H_LIST - 20, &FONT_S, browse_kind == 4u ? "BEATS  OCT+ LOAD  OCT- NO" : browse_kind == 3u ? "SONGS  OCT+ LOAD  OCT- NO" :
+    cv_text(10, H_LIST - 20, &FONT_S, browse_kind == 3u ? "SONGS  OCT+ LOAD  OCT- NO" :
             pt ? "PATTERNS  OCT+ LOAD  OCT- NO" : "PATCHES  OCT+ LOAD  OCT- NO", C_ICE_D);
     if (pt) { total = save_places(browse_kind); at = browse_to; }
     else for (k = 0; k <= NPATCHES; k++) if (k == INIT_P || patch_ok(k)) { if (k == browse_to) at = total; total++; }
@@ -2305,7 +2228,7 @@ static void rst_level(SdReactorStage *st, int32_t e)   /* the stage's level, its
  * K4). While it turns, over the knobs and the picture as PRESETS' list is: the one picked in the middle, three either
  * side, each where it comes from and its name, the place in the whole list on the right. It plays as it turns
  * (nothing to load); 1.5 s untouched, another knob, a button or another page: gone */
-enum { DL_MOD = 1, DL_TUR, DL_ORB1, DL_ORB2, DL_SRC, DL_GEN, DL_RST, DL_ALG, DL_BAND, DL_LFO, DL_COL, DL_PERC, DL_TUR1 };   /* (DL_BAND: no
+enum { DL_MOD = 1, DL_TUR, DL_ORB1, DL_ORB2, DL_SRC, DL_GEN, DL_RST, DL_ALG, DL_BAND, DL_LFO, DL_COL, DL_PERC, DL_TUR1 };   /* (DL_BAND, DL_PERC: no
                                                    longer opened, 2026-11-17: DISTROY's band moves its frame in the
                                                    picture; its place kept, the table below in step) */
 /* NAV's algorithms (SD_ALGO's order): the routing, 1..4 left to right (S: into the next, P: into the nearest heard
@@ -2342,11 +2265,12 @@ static const uint8_t SRC_ORDER[SD_MSRCS] = {SD_MS_OFF, SD_MS_ENV1, SD_MS_ENV2, S
     SD_MS_SEQA, SD_MS_STEP, SD_MS_SEG, SD_MS_SEQB, SD_MS_RSTAGE, SD_MS_DLOW, SD_MS_DTOP, SD_MS_ECHO, SD_MS_KICK,
     SD_MS_SNARE};
 static const char *const SRC_GRP[SD_MSRCS] = {"", "ENV", "ENV", "LFO", "LFO", "NAV", "NAV", "PLAYING", "PLAYING",
-    "PLAYING", "PLAYING", "PLAYING", "SEQ A", "SEQ A", "DISTROY", "DISTROY", "REACTOR", "TIME", "FILTER", "LFO", "DRUM",
-    "DRUM", "SEQ A", "SEQ B", "LFO"};
+    "PLAYING", "PLAYING", "PLAYING", "SEQ A", "SEQ A", "DISTROY", "DISTROY", "REACTOR", "TIME", "FILTER", "LFO", "BLAST",
+    "BLAST", "SEQ A", "SEQ B", "LFO"};
 static const char *const SRC_PARAM[SD_MSRCS] = {"OFF", "ENV 1", "ENV 2", "LFO 1", "LFO 2", "X", "Y", "VELOCITY",
     "KEY TRACK", "WHEEL", "AFTERTOUCH", "RANDOM EACH NOTE", "STEP", "SEGMENT", "LOW BAND", "TOP BAND", "STAGE",
-    "ECHOES", "ENV 3", "RADAR", "KICK (DUCK: AMOUNT -)", "SNARE", "NOTE", "NOTE", "RADAR 1, ON OR OFF"};
+    "ECHOES", "ENV 3", "RADAR", "HIT (AMOUNT -: A DUCK)",
+    "PUMP (DUCK'S CURVE)", "NOTE", "NOTE", "RADAR 1, ON OR OFF"};
 static uint32_t src_rank(uint32_t s) { uint32_t r = 0; while (r < SD_MSRCS - 1u && SRC_ORDER[r] != s) r++; return r; }
 static uint32_t src_step(uint32_t s, int32_t e) { return SRC_ORDER[step_mod(src_rank(s % SD_MSRCS), e, N_SRC)]; }
 static uint32_t lfo_slot(uint32_t k)            /* the MOD slot LFO k (0, 1) sends from: the first going somewhere, else
@@ -2361,9 +2285,7 @@ static uint32_t mslot(void)                     /* the slot this page edits: MOD
 {
     return dmod < SD_MODS ? dmod : dmod < DMOD_TUR ? lfo_slot(dmod - SD_MODS) : SD_MODS;
 }
-static const char *const PC_WHAT[SD_PCS] = {"HANDS", "SKIN", "BLIPS", "PINGS", "LASER", "REVERSED"};   /* (DRUM's
-                                                   fourth, its list) */
-static uint32_t dl_n(void) { return dlist_kind == DL_PERC ? SD_PCS : dlist_kind == DL_COL ? SD_ACCENTS : dlist_kind == DL_SRC ? N_SRC : dlist_kind == DL_GEN ? SD_GENS : dlist_kind == DL_RST ? RST_N : dlist_kind == DL_ALG ? SD_ALGOS : dlist_kind == DL_TUR ? N_TDST : dlist_kind == DL_TUR1 ? N_T1DST : N_DST; }
+static uint32_t dl_n(void) { return dlist_kind == DL_COL ? SD_ACCENTS : dlist_kind == DL_SRC ? N_SRC : dlist_kind == DL_GEN ? SD_GENS : dlist_kind == DL_RST ? RST_N : dlist_kind == DL_ALG ? SD_ALGOS : dlist_kind == DL_TUR ? N_TDST : dlist_kind == DL_TUR1 ? N_T1DST : N_DST; }
 static uint32_t dl_rank(void)                   /* the one picked: its place in the list */
 {
     uint32_t d;
@@ -2373,7 +2295,6 @@ static uint32_t dl_rank(void)                   /* the one picked: its place in 
     case DL_RST: { int32_t m = rst_match(&pat.stage[rst_cur % 6u]); return m < 0 ? 0u : (uint32_t)m; }
     case DL_ALG: { uint32_t a = algo_of(&pat); return a < SD_ALGOS ? a : 0u; }
     case DL_COL: return set.accent % SD_ACCENTS;
-    case DL_PERC: return set.dperc % SD_PCS;
     case DL_TUR: case DL_TUR1: d = dmod < SD_MODS ? pat.mod[dmod].dst : 0u; break;   /* (a MOD slot's from RADAR or
                                                    RADAR 1: their own too) */
     case DL_ORB1: d = orbp.dst[0]; break;
@@ -2386,8 +2307,7 @@ static const char *dl_item(uint32_t r, char *nm)   /* the r-th in the list: wher
 {
     char *p = nm;
     const char *g;
-    if (dlist_kind == DL_PERC) { p = put(p, SD_PC_NAME[r % SD_PCS]); g = PC_WHAT[r % SD_PCS]; }
-    else if (dlist_kind == DL_COL) { p = put(p, ACC_NAME[r % SD_ACCENTS]); g = r ? "" : "DEFAULT"; }   /* (the band:
+    if (dlist_kind == DL_COL) { p = put(p, ACC_NAME[r % SD_ACCENTS]); g = r ? "" : "DEFAULT"; }   /* (the band:
                                                    the colour itself) */
     else if (dlist_kind == DL_SRC) { p = put(p, SRC_PARAM[SRC_ORDER[r]]); g = SRC_GRP[SRC_ORDER[r]]; }
     else if (dlist_kind == DL_ALG) {            /* the routing, and what it leaves heard as ROUTING plays it (from the
@@ -2437,7 +2357,6 @@ static const char *dl_item(uint32_t r, char *nm)   /* the r-th in the list: wher
         }
     } else if (dlist_kind == DL_TUR1 && r >= N_DST) { p = put(p, TG_PARAM[(r - N_DST) % SD_TGS]); g = TG_GRP[(r - N_DST) % SD_TGS]; }
     else if (r >= N_DST && tdst_of(r) == SD_TD_NOTES) { p = put(p, "NOTES"); g = DG_NAME[DG_SEQ]; }
-    else if (r >= N_DST) { p = put(p, r == N_DST ? "ACCENTS ON 1" : "ROLLS ON 1"); g = DG_NAME[DG_DRUM]; }
     else { p = put(p, DST_PARAM[SD_MD_ORDER[r]]); g = DG_NAME[DST_GRP[SD_MD_ORDER[r]]]; }
     *p = 0;
     return g;
@@ -2469,7 +2388,6 @@ static void draw_dlist(void)                    /* over the knobs and the pictur
     else if (dlist_kind == DL_RST) p = put_u(put(s, "REACTOR STAGE "), rst_cur % 6u + 1u);
     else if (dlist_kind == DL_ALG) { p = put(s, "ALGORITHM, BANK "); *p++ = (char)('A' + ebank); }
     else if (dlist_kind == DL_COL) p = put(s, "THE SCREEN'S COLOUR");
-    else if (dlist_kind == DL_PERC) p = put(s, "THE 4TH DRUM'S ENGINE");   /* (s holds 23) */
     else p = put(put(s, dlist_kind == DL_ORB1 ? "ORBIT LANE 1" : "ORBIT LANE 2"), " DEST");
     *p = 0;
     cv_text(10, H_LIST - 20, &FONT_S, s, C_ICE_D);
@@ -2678,20 +2596,153 @@ static void root_own(SdPattern *p)              /* the key's root its own, from 
 {
     if (!(p->root & SD_ROOT_SET)) p->root = (uint8_t)(SD_ROOT_SET | p->step[0].note % 12u);
 }
-static void seq_keep_undo(void) { seq_undo = seqp; seq_has_undo = 1; }
+static void seq_keep_undo(void) { seq_undo = seqp; seq_undo_trk = (uint8_t)seq_trk; seq_has_undo = 1; }
+static void seq_lost_keep(uint32_t k, const SdPattern *q);
+static uint32_t pat_unsaved(const SdPattern *q);
+static void pattern_take(uint32_t i);
+static void pat_load_go(uint32_t i)             /* PRESETS' pattern i: while it plays, at the one, from step 1
+                                                   (seamless) */
+{
+    if (eng.seq_run) { eng.t[seq_trk].pat_wait = 1; pat_waiting = i + 1u; }
+    pattern_take(i);
+    set_dirty = 1;                              /* (the settings: its place) */
+}
 static void pattern_take(uint32_t i)            /* pattern i into the track SEQ edits (an empty one: the default; on A
                                                    its ORBIT too) */
 {
+    if (pat_unsaved(&seqp)) seq_lost_keep(seq_trk, &seqp);   /* (yours, not saved: UNDO gives it back) */
     set.pattern = (uint8_t)i;
     if (useq.used >> i & 1u) seqp = useq.p[i];
     else if (seq_trk) sd_pattern_empty(&seqp);
     else sd_pattern_default(&seqp);
     root_own(&seqp);
     seq_cur = seq_bank = 0;
-    seq_has_undo = 0;
     seq_push();
 }
 static SdPattern seq_other;                     /* the track SEQ does not edit now: its pattern as last edited */
+static const SdPattern *trk_pat(uint32_t k) { return k == seq_trk ? &seqp : &seq_other; }   /* (track k's, as edited) */
+/* A pattern not saved: it plays a note, and neither the default nor a place holds it (each as a load leaves it: its
+   root set). Asked before a load or the song would replace it; replaced anyway (the song, while it plays), it goes
+   to UNDO, which gives it back to its track */
+static uint32_t pat_plays(const SdPattern *p)
+{
+    uint32_t i;
+    for (i = 0; i < p->len && i < SD_PSTEPS; i++) if (p->step[i].type <= SD_ST_SLIDE) return 1;
+    return 0;
+}
+static uint32_t pat_unsaved(const SdPattern *q)
+{
+    SdPattern t, a = *q;                        /* (both as a load leaves them: the song's loads keep a place's root
+                                                   as saved) */
+    uint32_t i;
+    if (!pat_plays(q)) return 0;
+    root_own(&a);
+    sd_pattern_default(&t);
+    root_own(&t);
+    if (!memcmp(&t, &a, sizeof t)) return 0;
+    for (i = 0; i < UPATTERNS; i++) {
+        if (!(useq.used >> i & 1u)) continue;
+        t = useq.p[i];
+        root_own(&t);
+        if (!memcmp(&t, &a, sizeof t)) return 0;
+    }
+    return 1;
+}
+static void seq_lost_keep(uint32_t k, const SdPattern *q)   /* track k's, not saved, about to be replaced: to UNDO */
+{
+    seq_undo = *q;
+    seq_undo_trk = (uint8_t)k;
+    seq_has_undo = 1;
+    msg_hold(k ? "SEQ B NOT SAVED: ON UNDO" : "SEQ A NOT SAVED: ON UNDO");
+}
+static int32_t pat_free_place(uint32_t skip)    /* the first empty place (and not skip's: a place - 1 just taken) */
+{
+    uint32_t i;
+    for (i = 0; i < UPATTERNS; i++) if (!(useq.used >> i & 1u) && i + 1u != skip) return (int32_t)i;
+    return -1;
+}
+static int32_t pat_place_keep(uint32_t k)       /* track k's pattern into the first empty place (asked): its place */
+{
+    int32_t i = pat_free_place(0);
+    if (i < 0) return -1;
+    eng.pats_seq++;                             /* (the songs' steps read these: not while one is written) */
+    SD_BARRIER();
+    useq.p[i] = *trk_pat(k);
+    useq.used |= 1u << i;
+    eng.pats_used = useq.used;
+    SD_BARRIER();
+    eng.pats_seq++;
+    if (k == seq_trk) set.pattern = (uint8_t)i;
+    save_pending |= 2u;                         /* (into the flash at once, as SAVE) */
+    if (save_pending & store_off) { save_pending &= ~store_off; msg("SAFE START: NOT SAVED"); }
+    return i;
+}
+/* The question, in the picture's place as KEEP's: a track holds a pattern not saved that a load from PRESETS (OCT+
+   loads it, yours to UNDO) or ORBIT switched on (OCT+ saves it into the first empty place first; OCT- plays the song,
+   yours to UNDO when it is replaced) would replace. Another button, or 10 s, and nothing happens */
+static uint32_t nsv_at;                         /* asked when (0: not) */
+static uint8_t nsv_trk, nsv_do, nsv_to;         /* the tracks not saved (bit k); NSV_LOAD (nsv_to: the place) or
+                                                   NSV_ORB */
+enum { NSV_LOAD = 1, NSV_ORB = 2 };
+static void nsv_ask(uint32_t trk, uint32_t what, uint32_t to)
+{
+    nsv_trk = (uint8_t)trk; nsv_do = (uint8_t)what; nsv_to = (uint8_t)to;
+    nsv_at = fm1_ms ? fm1_ms : 1u;
+}
+static uint32_t orb_unsaved(void)               /* the tracks the song would replace that hold a pattern not saved */
+{
+    uint32_t k, st, m = 0, n = SD_ORB_LEN(&orbp);
+    for (k = 0; k < 2u; k++) {
+        for (st = 0; st < n && !orbp.pat[k][st]; st++) ;
+        if (st < n && pat_unsaved(trk_pat(k))) m |= 1u << k;
+    }
+    return m;
+}
+static void draw_nsv(void)
+{
+    char t[40], *q;
+    int32_t a = pat_free_place(0), b = a >= 0 ? pat_free_place((uint32_t)a + 1u) : -1;
+    cv_frame(2, 0, 236, H_PIC, C_RED);
+    cv_text(10, 18, &FONT_S, nsv_trk == 3u ? "SEQ A AND B NOT SAVED" : nsv_trk & 2u ? "SEQ B NOT SAVED" : "SEQ A NOT SAVED", C_RED);
+    if (nsv_do == NSV_LOAD) {
+        q = put_place(put(t, "LOAD "), 2u, nsv_to);
+        *put(q, " OVER IT?") = 0;
+        cv_text(10, 40, &FONT_S, t, C_ICE);
+        cv_text(10, 58, &FONT_S, "YOURS GOES TO UNDO", C_ICE_D);
+        cv_text(10, 82, &FONT_S, "OCT+ LOADS  OCT- NO", C_ICE_D);
+        return;
+    }
+    if (a < 0 || (nsv_trk == 3u && b < 0)) {
+        cv_text(10, 40, &FONT_S, "NO EMPTY PLACE TO SAVE IT", C_ICE);
+        cv_text(10, 58, &FONT_S, "REPLACED, IT GOES TO UNDO", C_ICE_D);
+        cv_text(10, 82, &FONT_S, "OCT- ORBIT ON ANYWAY", C_ICE_D);
+        return;
+    }
+    q = put_place(put(t, "SAVE TO "), 2u, (uint32_t)a);
+    if (nsv_trk == 3u) q = put_place(put(q, " AND "), 2u, (uint32_t)b);
+    *put(q, " FIRST?") = 0;
+    cv_text(10, 40, &FONT_S, t, C_ICE);
+    cv_text(10, 58, &FONT_S, "IF NOT, IT GOES TO UNDO", C_ICE_D);
+    cv_text(10, 82, &FONT_S, "OCT+ SAVES  OCT- NO", C_ICE_D);
+}
+static void orb_switch(void);
+static void pat_load_go(uint32_t i);
+static void nsv_answer(uint32_t yes)            /* OCT+ (1) or OCT- (0) to the question */
+{
+    uint32_t k;
+    nsv_at = 0;
+    if (nsv_do == NSV_LOAD) { if (yes) pat_load_go(nsv_to); return; }
+    if (yes && pat_free_place(0) >= 0)
+        for (k = 0; k < 2u; k++)
+            if (nsv_trk >> k & 1u) {
+                static char said[24];           /* (msg keeps the pointer) */
+                int32_t i = pat_place_keep(k);
+                if (i < 0) break;
+                *put_place(put(said, k ? "SEQ B SAVED: " : "SEQ A SAVED: "), 2u, (uint32_t)i) = 0;
+                msg_hold(said);
+            }
+    orb_switch();
+}
 /* The key IN KEY plays in is the master's (its step 1 the root, its SCALE the scale): the other track has none of its
    own there (sd_key_pat); CHROM, the player's choice (SETUP's XPOSE), frees it */
 static uint32_t key_trk(void) { return set.master & 1u; }
@@ -2764,8 +2815,7 @@ static void seq_track(uint32_t k)               /* SEQ edits track k */
     seqp = seq_other;
     seq_other = tp;
     seq_trk = k;
-    seq_cur = seq_bank = 0;
-    seq_has_undo = 0;
+    seq_cur = seq_bank = 0;                     /* (UNDO kept: it gives back to its own track) */
 }
 static uint32_t trk_has_notes(uint32_t k)       /* a track's pattern plays a note somewhere */
 {
@@ -3198,8 +3248,8 @@ static void aud_step(uint32_t s, uint32_t key)  /* key: the key that holds it, o
 }
 
 /* SETUP's CLEAR ALL (ALGORITHM, then OCT+): a start from scratch. SEQ A and B every step a rest (each its LENGTH,
- * DIV, segments as new; the key and the scale kept), ORBIT off and empty, the drums off and their beat empty (their
- * sounds kept), the transposes back to 0 at the one; the
+ * DIV, segments as new; the key and the scale kept), ORBIT off and empty, BLAST off and its steps empty (its sound
+ * kept), the transposes back to 0 at the one; the
  * movement: the eight MOD slots empty (the LFOs'
  * routes with them), RADAR off as new, the macros at 0 (the patch as made), COURSE off; the player's tools: ARP off,
  * the looper's LOOP and REVERSE off, disarmed, its SPEED 0, FREEZE off. The sound itself (the banks, the envelopes,
@@ -3213,7 +3263,7 @@ static void lay_to(uint32_t l)                  /* ALGORITHM: the page's layer l
     pg_lay[page & 15u] = (uint8_t)l;
     if (l == was) return;
     dlist_at = 0;
-    lp_clr_at = 0; clr_all_at = 0; dr_clr_at = 0;
+    lp_clr_at = 0; clr_all_at = 0;
     if (r_stages && !st0) {                     /* REACTOR, a stage's layer: the stage POS is on, the one heard (POS
                                                    itself untouched: a layer passed on ALGORITHM's way changes nothing;
                                                    SELECT then takes POS to the stage it picks) */
@@ -3251,18 +3301,14 @@ static void clear_all(void)
     lp_on = 0; lp_rev = 0; lp_tape = 0; lp_arm = 0; lp_hold = 0; lp_clr_at = 0; lp_speed = 0; lp_filt = 32768u; lp_rsend = 65535u; lp_dsend = 0; lp_pan = 0;
     lp_start = 0; lp_grid = 1;
     sp_frz = 0; sp_pitch = 0;
-    for (k = 0; k < SD_DRS * SD_DR_STEPS; k++) sd_dr_step_set(&set.dpat, k / SD_DR_STEPS, k % SD_DR_STEPS, SD_DS_OFF);
-    for (k = 0; k < SD_DRS; k++) dr_row_plain(k);
-    dr_mute = 0; eng.dr.mute = 0;
-    dr_push(0);                                 /* (the drums: their beat empty, off; their sounds kept) */
-    eng.dr.on = 0;
-    dr_has_undo = 0;
-    dr_dirty = 1;
+    bl_steps_put(0);                            /* (BLAST: its steps empty, off; its sound kept) */
+    set.bl_on = 0;
+    bl_push();
+    bl_dirty = 1;
     clr_all_at = 0;
     msg("ALL CLEAR, THE SOUND KEPT");
 }
 
-static void dr_perc_set(uint32_t pc);
 /* SELECT: which one, where a page has them in a row (steps, segments): SEQ's step (SEGMENTS: the part), ORBIT's
  * step, REACTOR's stage in STAGES, DISTROY's band, MOD's slot, SAVE's place. Elsewhere nothing (the tempo is
  * SETUP's K1). Returns 1 when the patch changed */
@@ -3299,14 +3345,13 @@ static uint32_t select_turn(int32_t e)
             aud_step(seq_cur, 0xFFu);           /* (stopped: heard) */
         }
         return 0;
+    case PAGE_BLAST:                            /* BLAST: its step (STEP's knobs), heard */
+        bl_cur = (uint8_t)step_mod(bl_cur & (SD_BL_STEPS - 1u), e, SD_BL_STEPS);
+        bl_hear_step(bl_cur, 1);
+        return 0;
     case PAGE_ORB:
         orb_cur = step_lim(orb_cur, e, SD_ORB_LEN(&orbp));
         if (!orb_setup) orb_hold_step(orb_cur);   /* (the step picked: heard) */
-        return 0;
-    case PAGE_DRUM:                             /* the step; GLO: the drum, round, as its pad picks it but without
-                                                   playing it (so REC need not write a hit; ALGORITHM's till 2026-11-22) */
-        if (shift()) { dr_cur = step_mod(dr_cur % SD_DRS, e, SD_DRS); dr_hear(dr_cur, 0, 1); return 0; }
-        dr_step = step_lim(dr_step, e, SD_DR_STEPS);
         return 0;
     case 1:
         if (!r_stages) return 0;
@@ -3355,98 +3400,37 @@ static void seq_roll(void)                      /* RANDOM: a new line in the sca
     sd_pattern_randomize(&seqp, &seq_rng);
     seq_push();
 }
-static void seq_back(void)                      /* UNDO: the pattern before the last rewrite (and back) */
+static void seq_back(void)                      /* UNDO: the pattern before the last rewrite, or one not saved that was
+                                                   replaced (and back), on its own track (SEQ goes there) */
 {
-    SdPattern t = seqp;
+    SdPattern t;
+    if (seq_undo_trk != seq_trk) { seq_track(seq_undo_trk); msg(seq_trk ? "UNDO: ON SEQ B" : "UNDO: ON SEQ A"); }
+    t = seqp;
     seqp = seq_undo;
     seq_undo = t;
     seq_push();
 }
 
-static void dr_rec_put(uint32_t d, uint32_t s, uint32_t acc)   /* REC: a pad's hit into step s, on top */
+static void bl_keys(uint32_t down)              /* BLAST, GLO: the white keys its 16 steps, each on or off, and the
+                                                   one SELECT picks (its values on STEP's knobs) */
 {
-    uint32_t st = SD_DR_STEP(&set.dpat, d, s);
-    sd_dr_step_set(&set.dpat, d, s, acc || st == SD_DS_ACC ? SD_DS_ACC : SD_DS_ON);
-    dr_push(0);
-    dr_dirty = 1;
-}
-static uint8_t dr_pend_m, dr_pend_a, dr_pend_to;   /* REC: pads for the next step (the drums, accented), which */
-static void dr_pend_take(void)                  /* each pass: the next step begun (or REC, PLAY gone), its pads written */
-{
-    uint32_t d;
-    if (!dr_pend_m) return;
-    if (dr_rec && eng.seq_run && eng.dr.on && eng.dr.shown != dr_pend_to && eng.dr.shown < SD_DR_STEPS &&
-        (eng.dr.shown + 1u) % SD_DR_STEPS == dr_pend_to) return;   /* (still the step before it) */
-    if (dr_rec && eng.seq_run && eng.dr.on)
-        for (d = 0; d < SD_DRS; d++) if (dr_pend_m >> d & 1u) dr_rec_put(d, dr_pend_to, dr_pend_a >> d & 1u);
-    dr_pend_m = dr_pend_a = 0;
-}
-static void dr_rec_hit(uint32_t d, uint32_t acc)   /* REC: a pad into the steps while they play, on the nearest step
-                                                   as it was heard (rec_ahead back from the master's grid: the drums'
-                                                   own place is a block further on, on the second core); one just
-                                                   ahead waits till the drums begin it (dr_pend_take: it sounds now,
-                                                   and not twice), on top */
-{
-    uint32_t g = eng.grid_q8, lat = (rec_ahead() - SD_SUB) * 256u, span = eng.seq_len_q8 * 48u, s;   /* (the grid:
-                                                   its last sub-block's start) */
-    if (!dr_rec || !eng.seq_run || !eng.dr.on || !span || eng.dr.shown >= SD_DR_STEPS) return;
-    dr_pend_take();
-    g = g % span;
-    g = g >= lat % span ? g - lat % span : g + span - lat % span;
-    s = sd_dr_at(&eng, g);
-    if (sd_dr_frac(&eng, g) < 128u) { dr_rec_put(d, s, acc); return; }   /* (begun already: heard next round) */
-    s = (s + 1u) % SD_DR_STEPS;
-    if (eng.dr.shown == s) { dr_rec_put(d, s, acc); return; }   /* (the drums began it already, a block ahead) */
-    dr_pend_to = (uint8_t)s;
-    dr_pend_m = (uint8_t)(dr_pend_m | 1u << d);
-    if (acc) dr_pend_a = (uint8_t)(dr_pend_a | 1u << d);
-}
-static void dr_pads(uint32_t down)              /* DRUM, no GLO: F3 G3 A3 B3 the four drums, C4 D4 E4 F4 accented; F#4 G#4
-                                                   A#4 C#5 MUTE them; nothing plays the synth here */
-{
-    uint32_t k;
-    for (k = 0; k < 27u; k++) {
-        int32_t w, bk;
-        if (!(down >> k & 1u)) continue;
-        w = key_white(k);
-        bk = key_black(k);
-        if (w >= 0 && w < 8) {
-            uint32_t d = (uint32_t)w & 3u, acc = w >= 4;
-            eng.dr.req = (uint8_t)(eng.dr.req | 1u << d | (acc ? 1u << (4u + d) : 0u));   /* (heard now, played or not) */
-            dr_cur = d;
-            dr_rec_hit(d, acc);
-        } else if (bk >= 5 && bk <= 8) {
-            dr_mute ^= (uint8_t)(1u << (bk - 5));
-            eng.dr.mute = dr_mute;
-        }
-    }
-}
-static void dr_keys(uint32_t down)              /* DRUM, GLO: the white keys the drum's steps (its row's RANDOM UNDO
-                                                   CLEAR: TOOLS, since 2026-11-22; B1 B2 B3 with GLO before) */
-{
-    uint32_t k;
+    uint32_t k, st = bl_steps(), was = st;
     for (k = 0; k < 27u; k++) {
         int32_t w;
         if (!(down >> k & 1u)) continue;
         w = key_white(k);
-        if (w >= 0 && (uint32_t)w < SD_DR_STEPS) {   /* the step: off, ON, ACCENT, RADAR, off */
-            uint32_t st = (SD_DR_STEP(&set.dpat, dr_cur, (uint32_t)w) + 1u) & 3u;
-            sd_dr_step_set(&set.dpat, dr_cur, (uint32_t)w, st);
-            dr_push(0);
-            dr_dirty = 1;
-            if (st == SD_DS_RADAR && !SD_TUR_ON(&pat)) msg("RADAR OFF: ITS STEPS REST (MOD)");
-            if (st) dr_hear(dr_cur, st == SD_DS_ACC, 1);
+        if (w >= 0 && (uint32_t)w < SD_BL_STEPS) {
+            uint32_t x = SD_BL_STEP(st, (uint32_t)w) ? 0u : 1u;
+            st = SD_BL_SET(st, (uint32_t)w, x);
+            bl_cur = (uint8_t)w;
+            if (x) bl_hear(BL_SVEL[w], BL_SPIT[w], 1);
         }
     }
-}
-static void dr_back(void)                       /* UNDO: the beat before the last RANDOM, CLEAR, REC (and back) */
-{
-    SdDrumPat t = set.dpat;
-    SdDrumMore tm = set.dmore;
-    set.dpat = dr_undo; set.dmore = dr_undo_m;
-    dr_undo = t; dr_undo_m = tm;
-    dr_push(0);
-    dr_dirty = 1;
+    if (st == was) return;
+    bl_steps_put(st);
+    bl_push();
+    bl_dirty = 1;
+    if (set.bl_fire != SD_BF_STEPS) msg("STEPS REST: FIRE IS NOT STEPS");
 }
 
 static void seq_len(int32_t e)                  /* LENGTH: the segments scale with it */
@@ -3460,8 +3444,7 @@ static void seq_len(int32_t e)                  /* LENGTH: the segments scale wi
 }
 
 /* The encoders on ORBIT, the song (K1..K4; ALGORITHM the layer, SELECT the step), on the step picked: SONG SEQ A, SEQ B
- * (the pattern there: as it plays, or a saved one), DRUMS (their beat there, a place D01..D16, or OFF; as they play),
- * LOOPS; LANE XPOS A, XPOS B, the lanes; MACRO the macros; the song's own: SETUP LENGTH, END, DEST 1, DEST 2; GLIDE */
+ * (the pattern there: as it plays, or a saved one), LOOPS; LANE XPOS A, XPOS B, the lanes; MACRO the macros; the song's own: SETUP LENGTH, END, DEST 1, DEST 2; GLIDE */
 static uint32_t orb_pat_step(uint32_t v, int32_t e)   /* a step's pattern: 0 (as it plays), then the saved ones */
 {
     for (; e > 0; e--) {
@@ -3471,20 +3454,6 @@ static uint32_t orb_pat_step(uint32_t v, int32_t e)   /* a step's pattern: 0 (as
     }
     for (; e < 0 && v; e++) {
         do v--; while (v && !(useq.used >> (v - 1u) & 1u));
-    }
-    return v;
-}
-static uint32_t orb_dr_step(uint32_t v, int32_t e)   /* a step's beat: 0 (as they play), the places that hold one,
-                                                   OFF */
-{
-    uint32_t has = eng.dr.pats_has;
-    for (; e > 0; e--) {
-        uint32_t n = v + 1u;
-        while (n <= UDRUMS && !(has >> (n - 1u) & 1u)) n++;
-        if (n <= SD_DR_SONG_OFF) v = n;
-    }
-    for (; e < 0 && v; e++) {
-        do v--; while (v && v <= UDRUMS && !(has >> (v - 1u) & 1u));
     }
     return v;
 }
@@ -3534,10 +3503,9 @@ static void orb_knobs(void)
             orb_hold_step(s);
             if (!useq.used) msg("SAVE A PATTERN ON SEQ FIRST");
             orbp.pat[k][s] = (uint8_t)orb_pat_step(orbp.pat[k][s], e);
-        } else if (k == 2u) {                   /* DRUMS: their beat there (at the bar's one), or off */
-            if (!SD_DRUMS) { changed = 0; continue; }   /* (no drums: no knob) */
-            orb_hold_step(s);
-            orbp.drm[s] = (uint8_t)orb_dr_step(orbp.drm[s], e);
+        } else if (k == 2u) {                   /* (none) */
+            changed = 0;
+            continue;
         } else {                                /* LOOPS: 1..8 of the master */
             orb_hold_step(s);
             orbp.loops[s] = (uint8_t)(1u + step_lim(SD_ORB_LOOPS(&orbp, s) - 1u, e, SD_ORB_LOOPS_MAX));
@@ -3546,81 +3514,61 @@ static void orb_knobs(void)
     if (changed) orb_push();
 }
 
-/* The encoders on DRUM (K1..K4; ALGORITHM the layer, SELECT the step: select_turn): DRUM the drum's first four (its
- * pad picks it; K4 its macro), TONE its second four; MORE the step's ROLL and PROB; MIX the four's levels; KIT the
- * drum's PAN, the kit's DUCK and ACCENT, the fourth's ENGINE; TOOLS its row's RANDOM UNDO CLEAR. A value moves in its
- * own steps (a semitone, an envelope's time, a percent) and stays in its range (sd_drumkit.h) */
-static void dr_perc_set(uint32_t pc)            /* the fourth's ENGINE: its values as chosen, its level and pan kept */
-{
-    uint32_t k;
-    set.dperc = (uint8_t)(pc % SD_PCS);
-    for (k = 0; k < 8u; k++) set.dkit.d[SD_DR_CLAP].v[k] = SD_PC_DEF[set.dperc][k];
-    dr_kit_push();
-    dr_dirty = 1;
-    dr_cur = SD_DR_CLAP;
-    dr_hear(SD_DR_CLAP, 0, 1);
-}
-static void dr_knobs(void)
+/* The encoders on BLAST (K1..K4; ALGORITHM the layer): BLAST TUNE DECAY PUNCH BOOM, TONE SWEEP CLICK DRIVE SUB (a
+ * semitone, an envelope's time, a percent a detent, each in its range: SD_BL_MIN .. SD_BL_MAX), IMPACT NOISE COLOR
+ * TAIL SCATTER and SEND DIST D-SEND R-SEND (0..100), SEND's PAN (a balance: MID a stop on the way across), FIRE its
+ * FIRE, DUCK, LEVEL and FOLLOW. A turn while it is on and does not play: a hit heard */
+static void bl_knobs(void)
 {
     static const uint8_t KN[4] = {ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4};
-    uint32_t k, d = dr_cur % SD_DRS, pc = set.dperc % SD_PCS, l = pg_lay[PAGE_DRUM];
+    uint32_t k, l = pg_lay[PAGE_BLAST];
+    SdDrumP *d = &set.dkit.d[0];
     int32_t e;
     for (k = 0; k < 4u; k++) {
         if ((e = enc_take(KN[k])) == 0) continue;
-        if (l == LK_TOOLS) {                    /* RANDOM (a new row each detent; a turn's first keeps the beat before
-                                                   for UNDO), UNDO (one a turn), CLEAR (asked: OCT+ yes) */
-            if (k == 0u) {
-                dr_rnd_row(d, !dr_roll_at || fm1_ms - dr_roll_at > 1000u);
-                dr_roll_at = fm1_ms ? fm1_ms : 1u;
-            } else if (k == 1u) {
-                if (!dr_has_undo) msg("NOTHING TO UNDO");
-                else if (!dr_back_at || fm1_ms - dr_back_at > 600u) dr_back();
-                dr_back_at = fm1_ms ? fm1_ms : 1u;
-            } else if (k == 2u) dr_clr_at = fm1_ms ? fm1_ms : 1u;
-            continue;
-        }
-        if (l == LK_MORE) {                     /* MORE: the step's ROLL x1..x4, PROB 100 75 50 25 % */
-            uint32_t s = dr_step % SD_DR_STEPS, r = SD_DR_ROLL(&set.dmore, d, s), pb = SD_DR_PROB(&set.dmore, d, s);
-            if (k == 0u) r = step_lim(r, e, 4u);
-            else if (k == 1u) pb = 3u - step_lim(3u - pb, e, 4u);
-            else continue;
-            sd_dr_more_set(&set.dmore, d, s, r, pb);
-            dr_push(0);
-            dr_dirty = 1;
-            continue;
-        }
-        if (l == LK_MIX) {                      /* MIX: the four's levels, 0..100 */
-            int32_t v = (int32_t)set.dkit.d[k].level + enc_far(e, 100u);
-            set.dkit.d[k].level = (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v);
-            dr_hear(k, 0, 0);
-        } else if (l == LK_KIT) {               /* KIT: the drum's PAN -60..60 (never hard left or right); DUCK, the
-                                                   synth under the kick, and the ACCENT, 0..100 %; the fourth's ENGINE
-                                                   (its list; GLO + SELECT till 2026-11-22) */
-            if (k == 0u) {
-                int32_t v = set.dkit.d[d].pan + e * 4;
-                set.dkit.d[d].pan = (int8_t)(v < -60 ? -60 : v > 60 ? 60 : v);
-                dr_hear(d, 0, 0);
-            } else if (k == 1u) {
-                int32_t a = (int32_t)set.dkit.duck + e * 5;
-                set.dkit.duck = (uint8_t)(a < 0 ? 0 : a > 100 ? 100 : a);
-            } else if (k == 2u) {
-                int32_t a = (int32_t)set.dkit.accent + e * 5;
-                set.dkit.accent = (uint8_t)(a < 0 ? 0 : a > 100 ? 100 : a);
-                dr_hear(d, 1, 0);
-            } else {
-                dr_perc_set(step_mod(set.dperc % SD_PCS, e, SD_PCS));
-                dlist_open(DL_PERC);
-                continue;
+        if (l == LB_STEP) {                     /* the step SELECT picks: VEL 1..100 %, PITCH -12..12, PROB 0..100 %,
+                                                   ROLL 1..4 */
+            uint32_t i = bl_cur & (SD_BL_STEPS - 1u);
+            int32_t a;
+            switch (k) {
+            case 0: a = BL_SVEL[i] + enc_far(e, 100u); BL_SVEL[i] = (uint8_t)(a < 1 ? 1 : a > 100 ? 100 : a); break;
+            case 1: a = BL_SPIT[i] + e; BL_SPIT[i] = (int8_t)(a < -12 ? -12 : a > 12 ? 12 : a); break;
+            case 2: a = BL_SPRB[i] + enc_far(e, 100u); BL_SPRB[i] = (uint8_t)(a < 0 ? 0 : a > 100 ? 100 : a); break;
+            default: BL_SROL[i] = (uint8_t)(1u + step_lim(BL_SROL[i] - 1u, e, 4u)); break;
             }
-        } else {                                /* SOUND, TONE: the drum's eight */
-            uint32_t i = k + (l == LK_TONE ? 4u : 0u);
-            int32_t lo = sd_dr_min(d, pc, i), hi = sd_dr_max(d, pc, i), kind = (int32_t)sd_dr_kind(d, pc, i);
-            int32_t v = set.dkit.d[d].v[i] + (kind == SD_DK_MAC || kind == SD_DK_PCT ? enc_far(e, (uint32_t)(hi - lo)) : e);
-            set.dkit.d[d].v[i] = (int16_t)(v < lo ? lo : v > hi ? hi : v);
-            dr_hear(d, 0, 0);
+            if (k != 2u) bl_hear_step(i, 0);
+        } else if (l == LB_FIRE && k == 0u) {   /* FIRE: STEPS 1/4 1/8 RADAR SEQ A SEQ B */
+            set.bl_fire = (uint8_t)step_lim(set.bl_fire % SD_BFS, e, SD_BFS);
+            if (set.bl_fire == SD_BF_RADAR && !SD_TUR_ON(&pat)) msg("RADAR OFF: EDIT ON RADAR");
+        } else if (l == LB_FIRE && k == 1u) {   /* DUCK: the synth under each hit, 0..100 % */
+            int32_t a = (int32_t)set.dkit.duck + enc_far(e, 100u);
+            set.dkit.duck = (uint8_t)(a < 0 ? 0 : a > 100 ? 100 : a);
+        } else if (l == LB_FIRE && k == 2u) {   /* LEVEL 0..100 % */
+            int32_t a = (int32_t)d->level + enc_far(e, 100u);
+            d->level = (uint8_t)(a < 0 ? 0 : a > 100 ? 100 : a);
+            bl_hear(SD_BL_VN, 0, 0);
+        } else if (l == LB_FIRE) {              /* FOLLOW: OFF ROOT A ROOT B NOTE A NOTE B */
+            BL_FOLLOW = (int16_t)step_lim((uint32_t)BL_FOLLOW % SD_BWS, e, SD_BWS);
+            bl_hear(SD_BL_VN, 0, 0);
+        } else if (l == LB_IMPACT || (l == LB_SEND && k < 3u)) {   /* NOISE COLOR TAIL SCATTER, DIST D-SEND R-SEND */
+            int16_t *x = &set.dkit.d[1].v[(l == LB_SEND ? SD_BI_DIST : 0u) + k];
+            int32_t a = *x + enc_far(e, 100u);
+            *x = (int16_t)(a < 0 ? 0 : a > 100 ? 100 : a);
+            bl_hear(SD_BL_VN, 0, 0);
+        } else if (l == LB_SEND) {              /* PAN -99..99 */
+            int32_t v = d->pan + enc_far(e, 99u);
+            if (d->pan && (v < 0) != (d->pan < 0)) v = 0;
+            d->pan = (int8_t)(v < -99 ? -99 : v > 99 ? 99 : v);
+            bl_hear(SD_BL_VN, 0, 0);
+        } else {                                /* BLAST, TONE: its eight */
+            uint32_t i = k + (l == LB_TONE ? 4u : 0u), kind = SD_DR_KIND[SD_DR_KICK][i];
+            int32_t lo = SD_BL_MIN[i], hi = SD_BL_MAX[i];
+            int32_t v = d->v[i] + (kind == SD_DK_MAC || kind == SD_DK_PCT ? enc_far(e, (uint32_t)(hi - lo)) : e);
+            d->v[i] = (int16_t)(v < lo ? lo : v > hi ? hi : v);
+            bl_hear(SD_BL_VN, 0, 0);
         }
-        dr_kit_push();
-        dr_dirty = 1;
+        bl_push();
+        bl_dirty = 1;
     }
 }
 
@@ -3788,7 +3736,7 @@ static void draw_save(void)                     /* in the picture's place (the f
 {
     static const char *const TITLE[5] = {"", "SAVE PATCH", "SAVE PATTERN", "SAVE SONG", "SAVE BEAT"};
     char s[32], *p;
-    uint32_t kind = save_mode ? save_mode : save_kind, used = kind == 4u ? udr.used : kind == 3u ? usong.used :
+    uint32_t kind = save_mode ? save_mode : save_kind, used = kind == 3u ? usong.used :
              kind == 2u ? useq.used : upat.used;
     cv_frame(2, 0, 236, H_PIC, C_RED);
     if (!save_mode) {
@@ -3799,7 +3747,7 @@ static void draw_save(void)                     /* in the picture's place (the f
     }
     cv_text(10, 22, &FONT_S, TITLE[kind < 5u ? kind : 0u], C_RED);
     p = put(put_place(put(s, "TO "), kind, save_to), "  ");
-    if (kind != 1u) p = put(p, used >> save_to & 1u ? "(REPLACE)" : kind == 4u && save_to < DR_FACTORY ? DR_FNAME[save_to] : "EMPTY");
+    if (kind != 1u) p = put(p, used >> save_to & 1u ? "(REPLACE)" : "EMPTY");
     else p = put(p, used >> save_to & 1u ? patch_name(SD_PATCHES + save_to) : "EMPTY");
     *p = 0;
     cv_text(10, 42, &FONT_S, s, C_ICE);
@@ -3808,9 +3756,8 @@ static void draw_save(void)                     /* in the picture's place (the f
 static void save_begin(void)
 {
     uint32_t k;
-    save_mode = page == PAGE_DRUM ? 4u : page == PAGE_ORB ? 3u : page == PAGE_SEQ ? 2u : 1u;
+    save_mode = page == PAGE_ORB ? 3u : page == PAGE_SEQ ? 2u : 1u;
     save_at = fm1_ms;
-    if (save_mode == 4u) { save_to = set.drum; return; }
     if (save_mode == 3u) { save_to = set.song; return; }
     if (save_mode == 2u) { save_to = set.pattern; return; }
     if (set.patch >= SD_PATCHES && !pat_init) { save_to = set.patch - SD_PATCHES; return; }   /* (INIT: an empty
@@ -3821,14 +3768,7 @@ static void save_begin(void)
 static void save_commit(void)
 {
     uint32_t k;
-    if (save_mode == 4u) {
-        udr.p[save_to] = set.dpat;
-        udr.m[save_to] = set.dmore;
-        udr.used |= 1u << save_to;
-        set.drum = (uint8_t)save_to;
-        dr_places();
-        dr_dirty = 1;
-    } else if (save_mode == 3u) {
+    if (save_mode == 3u) {
         usong.o[save_to] = orbp;
         usong.used |= 1u << save_to;
         set.song = (uint8_t)save_to;
@@ -3869,7 +3809,7 @@ static void save_commit(void)
 static int out_quiet(void)
 {
     return SD_FAR(sd_engine_silent)(&eng) && (!eng.r.on || eng.r.rest) && (!eng.d.on || eng.d.rest) &&
-           (!eng.sp.on || eng.sp.rest) && !eng.dr.live;
+           (!eng.sp.on || eng.sp.rest) && !eng.bl.live;
 }
 
 /* ---- C1: the MOD page (the matrix's eight slots, the two LFOs) and HOME (the four macros) */
@@ -4009,12 +3949,18 @@ static uint32_t sw_of(const char **what)        /* this page's switch, and its n
     if (page == PAGE_LOOP) return lp_arm ? SW_ON : lp_hold ? SW_KEPT : SW_OFF;   /* (armed: EDIT; KEPT: EDIT plays it
                                                    again; the hint line said so till 2026-11-22) */
     if (page == PAGE_ORB) return !orbp.on ? SW_OFF : eng.seq_run && !eng.orb_live ? SW_WAIT : SW_ON;
-    if (page == PAGE_DRUM) return !eng.dr.on ? SW_OFF : eng.seq_run && !eng.dr.in ? SW_WAIT : SW_ON;
+    if (page == PAGE_BLAST) return set.bl_on ? SW_ON : SW_OFF;
     if (page == PAGE_SEQ)
         return seq_trk && set.mode == SD_MODE_MONO ? SW_LOCK : eng.t[seq_trk].mute ? SW_OFF :
                eng.seq_run && !eng.t[seq_trk].in ? SW_WAIT : SW_ON;
     if (page == 4u && dmod == DMOD_TUR) return SD_TUR_ON(&pat) ? SW_ON : SW_OFF;
     return SW_NONE;
+}
+static void orb_switch(void)                    /* ORBIT on or off */
+{
+    orbp.on = (uint8_t)!orbp.on;
+    orb_push();
+    if (orbp.on && eng.a_wait) msg(set.master ? "ORBIT IN AT B'S ONE" : "ORBIT IN AT A'S ONE");
 }
 static uint32_t edit_toggle(void)               /* EDIT: what this page shows, on or off; 1: the patch changed */
 {
@@ -4055,14 +4001,15 @@ static uint32_t edit_toggle(void)               /* EDIT: what this page shows, o
         else eng.arp_on = (uint8_t)!eng.arp_on;
     }
     else if (page == PAGE_ORB) {
-        orbp.on = (uint8_t)!orbp.on;
-        orb_push();
-        if (orbp.on && eng.a_wait) msg(set.master ? "ORBIT IN AT B'S ONE" : "ORBIT IN AT A'S ONE");
+        uint32_t m = orbp.on ? 0u : orb_unsaved();
+        if (m) nsv_ask(m, NSV_ORB, 0);          /* (a pattern not saved the song would replace: asked first) */
+        else orb_switch();
     }
-    else if (page == PAGE_DRUM) {               /* the drums: in at the master's one while it plays */
-        eng.dr.on = (uint8_t)!eng.dr.on;
-        if (eng.dr.on && eng.seq_run && eng.a_wait) msg(set.master ? "DRUMS IN AT B'S ONE" : "DRUMS IN AT A'S ONE");
-        else if (eng.dr.on && !eng.seq_run) msg("DRUMS ON: PLAY STARTS THEM");
+    else if (page == PAGE_BLAST) {              /* BLAST on or off (kept) */
+        set.bl_on = (uint8_t)!set.bl_on;
+        bl_push();
+        bl_dirty = 1;
+        if (set.bl_on && !eng.seq_run) msg("BLAST ON: PLAY FIRES IT");
     }
     else if (page == PAGE_SEQ) {
         if (seq_trk && set.mode == SD_MODE_MONO) msg("B NEEDS DUO OR POLY: SEL");
@@ -4079,16 +4026,16 @@ static uint32_t edit_toggle(void)               /* EDIT: what this page shows, o
 
 /* MACROS, GLO + the keys F3..F4: on and off from HOME, as EDIT on each one's page: the chain's five in its order
  * (FILTER REACTOR DISTROY TIME SPACE) on the black keys; on the white, two rows of four as the screen has them (eight
- * buttons, no drums): what plays the notes, in the panel's order (the ARP button, then SEQ's pages), ARP SEQ A SEQ B
- * ORBIT; then what is done to the sound, SUB (on the voice), FREEZE (SPACE's tail; beside SPACE's key), LOOP (all
+ * buttons): what plays the notes, in the panel's order (the ARP button, then SEQ's pages), ARP SEQ A SEQ B
+ * ORBIT; then what plays beside them and what is done to the sound, SUB (on the voice), BLAST (the kick), LOOP (all
  * of it, recorded), RADAR (what moves it). The drums (a test build's) are not on HOME: their own page's EDIT. The
  * keys lit where it is on */
 #define HOME_N 13u                              /* MACROS' switches: the chain's five on the black keys B1..B5
                                                    (F#3..D#4), the players' eight on the white keys under them (F3..F4);
                                                    the rest of the keys play (2026-11-21: the drums had come on G5, the
                                                    players on B6..B11) */
-enum { HOME_ARP = 5, HOME_SQA, HOME_SQB, HOME_ORB, HOME_SUB, HOME_FRZ, HOME_LOOP, HOME_RADAR };   /* (FREEZE: SPACE's,
-                                                   the player's, as on its FREEZE layer; the others their pages' EDIT) */
+enum { HOME_ARP = 5, HOME_SQA, HOME_SQB, HOME_ORB, HOME_SUB, HOME_BLAST, HOME_LOOP, HOME_RADAR };   /* (each its page's
+                                                   EDIT) */
 static uint32_t chain_at(uint32_t j)            /* the chain's j-th engine (0..4) in the sound's order, as HOME draws it
                                                    and its black keys take it: DISTROY last (the patch's AFTER SPACE,
                                                    2026-11-27) after SPACE, the key under its box */
@@ -4101,27 +4048,17 @@ static int32_t home_sw(uint32_t k)              /* key k's switch (0..HOME_N - 1
     int32_t b = key_black(k), w = key_white(k);
     return b >= 0 && b < 5 ? (int32_t)chain_at((uint32_t)b) : w >= 0 && w < (int32_t)HOME_N - 5 ? 5 + w : -1;
 }
-static const uint8_t HOME_PG[HOME_N] = {PAGE_FILT, 1, 2, PAGE_TIME, 3, PAGE_ARP, PAGE_SEQ, PAGE_SEQ, PAGE_ORB, PAGE_SUB, 3,
-                                        PAGE_LOOP, 4};
+static const uint8_t HOME_PG[HOME_N] = {PAGE_FILT, 1, 2, PAGE_TIME, 3, PAGE_ARP, PAGE_SEQ, PAGE_SEQ, PAGE_ORB, PAGE_SUB,
+                                        PAGE_BLAST, PAGE_LOOP, 4};
 static const char *const HOME_SW[HOME_N] = {"FILTER", "REACTOR", "DISTROY", "TIME", "SPACE", "ARP", "SEQ A", "SEQ B",
-                                            "ORBIT", "SUB", "FREEZE", "LOOPER", "RADAR"};
+                                            "ORBIT", "SUB", "BLAST", "LOOPER", "RADAR"};
 static const char *const HOME_NM[HOME_N] = {"FILT", "REAC", "DIST", "TIME", "SPAC", "ARP", "SEQ A", "SEQ B", "ORBIT",
-                                            "SUB", "FREEZE", "LOOP", "RADAR"};   /* (the picture's) */
+                                            "SUB", "BLAST", "LOOP", "RADAR"};   /* (the picture's) */
 static uint32_t home_at(uint32_t i, uint32_t flip)   /* item i's EDIT lamp (SW_*), or (flip) EDIT there: 1 the patch
                                                    changed */
 {
     uint32_t pg = page, dm = dmod, tr = seq_trk, r;
     const char *w;
-    if (i % HOME_N == HOME_FRZ) {               /* FREEZE: SPACE's tail held (the player's, not saved); SPACE off:
-                                                   kept, and said */
-        if (flip) {
-            sp_frz = (uint8_t)!sp_frz;
-            msg(sp_frz ? fx_on(SD_FX_SPACE) ? "FREEZE: THE TAIL HELD" : "FREEZE ON, BUT SPACE IS OFF" :
-                eng.sp_mfz ? "FREEZE: A MOD SLOT HOLDS IT" : "FREEZE OFF");
-            return 0;
-        }
-        return FRZ_SHOWN ? SW_ON : SW_OFF;
-    }
     page = HOME_PG[i % HOME_N];
     if (i == HOME_SQA || i == HOME_SQB) seq_trk = i - HOME_SQA;
     if (i == HOME_RADAR) dmod = DMOD_TUR;
@@ -4147,7 +4084,7 @@ static uint32_t home_toggle(uint32_t i)         /* GLO + B(i + 1) on MACROS; 1: 
 /* ---- the top line: the button's pages */
 static const char *const NAV_HOME[2] = {"MACROS", "SETUP"}, *const NAV_FX[4] = {"REACTOR", "DISTROY", "TIME", "SPACE"},
                          *const NAV_ENV[4] = {"NAV", "FILTER", "ENV", "SUB"}, *const NAV_LFO[4] = {"LFO 1", "LFO 2", "RADAR", "MOD"},
-                         *const NAV_ARP[2] = {"ARP", "LOOPER"}, *const NAV_SEQ[4] = {"SEQ A", "SEQ B", "ORBIT", "DRUM"};
+                         *const NAV_ARP[3] = {"ARP", "LOOPER", "BLAST"}, *const NAV_SEQ[3] = {"SEQ A", "SEQ B", "ORBIT"};
 static uint32_t nav_of(const char *const **n, uint32_t *cur)
 {
     switch (page) {
@@ -4156,8 +4093,8 @@ static uint32_t nav_of(const char *const **n, uint32_t *cur)
     case 1: case 2: case 3: case PAGE_TIME: *n = NAV_FX; *cur = page == PAGE_TIME ? 2u : page == 3u ? 3u : page - 1u; return 4;
     case PAGE_ENV: case PAGE_FILT: case PAGE_SUB: *n = NAV_ENV; *cur = page == PAGE_SUB ? 3u : page == PAGE_ENV ? 2u : 1u; return 4;
     case 4: *n = NAV_LFO; *cur = dmod >= SD_MODS ? dmod - SD_MODS : 3u; return 4;
-    case PAGE_ARP: case PAGE_LOOP: *n = NAV_ARP; *cur = page == PAGE_LOOP; return 2;
-    default: *n = NAV_SEQ; *cur = page == PAGE_DRUM ? 3u : page == PAGE_ORB ? 2u : seq_trk; return SD_DRUMS ? 4 : 3;
+    case PAGE_ARP: case PAGE_LOOP: case PAGE_BLAST: *n = NAV_ARP; *cur = page == PAGE_BLAST ? 2u : page == PAGE_LOOP; return 3;
+    default: *n = NAV_SEQ; *cur = page == PAGE_ORB ? 2u : seq_trk; return 3;
     }
 }
 static void draw_nav(void)
@@ -4249,6 +4186,27 @@ static uint32_t src_used(uint32_t src)          /* a MOD slot sends it somewhere
 #define NOT_ROUTED "NOT ROUTED: SET IT ON MOD"      /* (2026-11-27: an LFO or RADAR no slot uses) */
 static void kbt(uint32_t i, const char *nm, const char *v, uint32_t st) { kt(i, nm, v); kn[i].kind = KN_BTN; kn[i].bar = (int16_t)st; }
 
+static const char *const ET_NAME[SD_ETS + 1u] = {"NOTE", "RADAR", "1/16", "1/8", "1/4", "BAR", "BLAST"};   /* (TRIG,
+                                                   SD_ET_*; the seventh BLAST's hits, lv's SD_LV_EB bits) */
+static uint32_t trig_of(uint32_t k) { return pat.lv & SD_LV_EB << k ? SD_ETS : SD_ETRIG(&pat, k); }
+static void trig_knob(uint32_t i, uint32_t k)   /* knob i: envelope k's TRIG (its note, or that too); RADAR's or BLAST's
+                                                   while it is off: grey, and said how */
+{
+    static const char *const NM[3] = {"TRIG 1", "TRIG 2", "TRIG 3"};   /* (kt keeps the name's pointer) */
+    uint32_t v = trig_of(k);
+    kt(i, NM[k % 3u], ET_NAME[v]);
+    if (v == SD_ET_RADAR && !SD_TUR_ON(&pat)) kgrey(i, "RADAR OFF: EDIT ON RADAR");
+    if (v == SD_ETS && !set.bl_on) kgrey(i, "BLAST OFF: EDIT ON BLAST");
+}
+static void trig_turn(uint32_t k, int32_t e)    /* envelope k's TRIG, a choice a detent, NOTE .. BLAST (no wrap) */
+{
+    int32_t v = (int32_t)trig_of(k) + e;
+    v = v < 0 ? 0 : v > (int32_t)SD_ETS ? (int32_t)SD_ETS : v;
+    pat.lv |= 4u;                               /* (the byte is TRIG's: lv's bit 2, set on every patch loaded) */
+    if (v == (int32_t)SD_ETS) { pat.lv |= (uint8_t)(SD_LV_EB << k); return; }
+    pat.lv &= (uint8_t)~(SD_LV_EB << k);
+    pat.env_trig = sd_etrig_set(pat.env_trig, k, (uint32_t)v);
+}
 static void env_knobs(const uint8_t *ev)        /* an envelope: A D S R (0..127) */
 {
     char t[12];
@@ -4534,7 +4492,8 @@ static void knobs_of(void)
         }
         break;
     case PAGE_ENV:
-        env_knobs(l ? &pat.e2_a : &pat.e1_a);
+        if (l == LE_MORE) { trig_knob(0, 0); trig_knob(1, 1); k0(2); k0(3); break; }
+        env_knobs(l == LE_ENV2 ? &pat.e2_a : &pat.e1_a);
         break;
     case PAGE_SUB: {                            /* SUB: SHAPE, OCTAVE, LEVEL (what it follows: ALGORITHM) */
         int32_t o = (int32_t)pat.sub_oct - 1;   /* (-3..+3 from the note; -1 the usual) */
@@ -4553,7 +4512,7 @@ static void knobs_of(void)
         if (l == LF_MORE) {                     /* MORE: the TYPE (LP12 LP24), VEL (how much the velocity opens it) */
             kt(0, "TYPE", pat.f_type == SD_FT_LP24 ? "LP24" : pat.f_type == SD_FT_OFF ? "OFF" : "LP12");
             p = put_u(t, pat.f_vel); *p++ = '%'; *p = 0; kx(1, "VEL", t, pat.f_vel * 99u / 100u);
-            k0(2); k0(3);
+            trig_knob(2, 2); k0(3);
             break;
         }
         {
@@ -4638,64 +4597,81 @@ static void knobs_of(void)
                 if (!orbp.dst[k]) kt(2u * k + 1u, k ? "LANE 2" : "LANE 1", "--");
                 else kb(2u * k + 1u, k ? "LANE 2" : "LANE 1", t, orbp.lane[k][s] * 99 / 100);
             }
-        } else {                                /* the step: SEQ A, SEQ B, DRUMS, LOOPS */
-            uint32_t dv = orbp.drm[s];
+        } else {                                /* the step: SEQ A, SEQ B, LOOPS */
             for (k = 0; k < 2u; k++) {
                 if (orbp.pat[k][s]) *put_place(t, 2u, orbp.pat[k][s] - 1u) = 0; else *put(t, "--") = 0;
                 kt(k, k ? "SEQ B" : "SEQ A", t);
             }
-            if (dv == SD_DR_SONG_OFF) *put(t, "OFF") = 0;
-            else if (dv && dv <= UDRUMS) *put_place(t, 4u, dv - 1u) = 0;
-            else *put(t, "--") = 0;
-            if (SD_DRUMS) kt(2, "DRUMS", t); else k0(2);
+            k0(2);
             *put_u(t, SD_ORB_LOOPS(&orbp, s)) = 0; kx(3, "LOOPS", t, (SD_ORB_LOOPS(&orbp, s) - 1u) * 99u / 7u);
         }
         break;
     }
-    case PAGE_DRUM: {                           /* the drum's four, TONE its second four; MORE the step's ROLL and PROB;
-                                                   MIX the four's levels; KIT its PAN, DUCK, ACCENT, the fourth's
-                                                   ENGINE; TOOLS its row's */
-        uint32_t d = dr_cur % SD_DRS, k, pc = set.dperc % SD_PCS;
-        if (l == LK_TOOLS) {
-            kbt(0, "RANDOM", "ROLL", dr_roll_at && fm1_ms - dr_roll_at < 300u ? 1u : 0u);
-            kbt(1, "UNDO", "BACK", dr_back_at && fm1_ms - dr_back_at < 300u ? 1u : dr_has_undo ? 2u : 0u);
-            kbt(2, "CLEAR", "ROW", dr_clr_at ? 1u : 0u);
-            k0(3);
+    case PAGE_BLAST: {                          /* BLAST TUNE DECAY PUNCH BOOM; TONE SWEEP CLICK DRIVE SUB; IMPACT
+                                                   NOISE COLOR TAIL SCATTER; SEND DIST D-SEND R-SEND PAN; FIRE its
+                                                   FIRE, DUCK, LEVEL, FOLLOW */
+        static const char *const FIRE_NAME[SD_BFS] = {"STEPS", "1/4", "1/8", "RADAR", "SEQ A", "SEQ B"};
+        static const char *const FOL_NAME[SD_BWS] = {"OFF", "ROOT A", "ROOT B", "NOTE A", "NOTE B"};
+        static const char *const IM_NAME[SD_BIS] = {"NOISE", "COLOR", "TAIL", "SCATTER", "DIST", "D-SEND", "R-SEND"};
+        static const uint8_t SEND_FX[3] = {SD_FX_DISTROY, SD_FX_TIME, SD_FX_SPACE};
+        static const char *const SEND_OFF[3] = {"DISTROY OFF: EDIT ON DISTROY", "TIME OFF: EDIT ON TIME",
+                                                "SPACE OFF: EDIT ON SPACE"};
+        const SdDrumP *d = &set.dkit.d[0];
+        const int16_t *x = set.dkit.d[1].v;
+        uint32_t k;
+        if (l == LB_STEP) {                     /* the step SELECT picks (framed in the rounds) */
+            uint32_t i = bl_cur & (SD_BL_STEPS - 1u);
+            int32_t n = d->v[SD_BL_TUNE] + BL_SPIT[i];
+            p = put_u(t, BL_SVEL[i]); *p++ = '%'; *p = 0; kx(0, "VEL", t, BL_SVEL[i] * 99u / 100u);
+            p = t;
+            if (BL_SPIT[i]) { p = put_sgn(p, BL_SPIT[i]); *p++ = ' '; }
+            p = put_note(p, (uint32_t)(n < 15 ? 15 : n > 69 ? 69 : n)); *p = 0;
+            kb(1, "PITCH", t, BL_SPIT[i] * 99 / 12);
+            p = put_u(t, BL_SPRB[i]); *p++ = '%'; *p = 0; kx(2, "PROB", t, BL_SPRB[i] * 99u / 100u);
+            t[0] = 'X'; t[1] = (char)('0' + BL_SROL[i]); t[2] = 0; kx(3, "ROLL", t, (BL_SROL[i] - 1u) * 33u);
+            for (k = 0; k < 4u; k++)
+                if (set.bl_fire != SD_BF_STEPS) kgrey(k, "FIRE IS NOT STEPS");
+                else if (!SD_BL_STEP(bl_steps(), i)) kgrey(k, "STEP OFF: GLO + ITS KEY");
             break;
         }
-        if (dr_more) {
-            uint32_t s2 = dr_step % SD_DR_STEPS, r = SD_DR_ROLL(&set.dmore, d, s2), pb = SD_DR_PROB(&set.dmore, d, s2);
-            p = t; *p++ = 'x'; *p++ = (char)('1' + r); *p = 0; kx(0, "ROLL", t, r * 33u);
-            p = put_u(t, 100u - pb * 25u); *p++ = '%'; *p = 0; kx(1, "PROB", t, 99u - pb * 33u);
-            k0(2); k0(3);
+        if (l == LB_FIRE) {
+            kt(0, "FIRE", FIRE_NAME[set.bl_fire % SD_BFS]);
+            if (set.bl_fire == SD_BF_RADAR && !SD_TUR_ON(&pat)) kgrey(0, "RADAR OFF: EDIT ON RADAR");
+            p = put_u(t, set.dkit.duck); *p++ = '%'; *p = 0; kx(1, "DUCK", t, set.dkit.duck * 99u / 100u);
+            p = put_u(t, d->level); *p++ = '%'; *p = 0; kx(2, "LEVEL", t, d->level * 99u / 100u);
+            kt(3, "FOLLOW", FOL_NAME[(uint32_t)BL_FOLLOW % SD_BWS]);
             break;
         }
-        if (dr_mix) {                           /* the four's levels, each its name */
-            for (k = 0; k < 4u; k++) {
-                const SdDrumP *dp = &set.dkit.d[k];
-                p = put_u(t, dp->level); *p++ = '%'; *p = 0;
-                kx(k, sd_dr_name(k, pc), t, dp->level * 99u / 100u);
+        if (l == LB_IMPACT || l == LB_SEND) {
+            uint32_t b0 = l == LB_SEND ? SD_BI_DIST : 0u;
+            for (k = 0; k < (l == LB_SEND ? 3u : 4u); k++) {
+                uint32_t i = b0 + k, v = (uint32_t)x[i];
+                if (i == SD_BI_COLOR) {         /* (a bar from WHITE: down DARK, up BRIGHT) */
+                    kb(k, IM_NAME[i], v < 45u ? "DARK" : v > 55u ? "BRIGHT" : "WHITE", ((int32_t)v - 50) * 99 / 50);
+                    continue;
+                }
+                if (i == SD_BI_TAIL && v) p = put_ms(t, 82u + v * 28u / 100u);   /* (its time to -40 dB) */
+                else if (i == SD_BI_TAIL) p = put(t, "OFF");
+                else { p = put_u(t, v); *p++ = '%'; }
+                *p = 0;
+                kx(k, IM_NAME[i], t, v * 99u / 100u);
+                if (l == LB_SEND && !fx_on(SEND_FX[k])) kgrey(k, SEND_OFF[k]);
+            }
+            if (l == LB_SEND) {
+                p = t;
+                if (!d->pan) p = put(p, "MID"); else { *p++ = d->pan < 0 ? 'L' : 'R'; p = put_u(p, (uint32_t)(d->pan < 0 ? -d->pan : d->pan)); }
+                *p = 0;
+                kb(3, "PAN", t, d->pan);
             }
             break;
         }
-        if (l == LK_KIT) {                      /* the drum's PAN; the kit's DUCK, ACCENT; the fourth's ENGINE */
-            int32_t pn = set.dkit.d[d].pan;
-            p = t;
-            if (!pn) p = put(p, "MID"); else { *p++ = pn < 0 ? 'L' : 'R'; p = put_u(p, (uint32_t)(pn < 0 ? -pn : pn)); }
-            *p = 0;
-            kb(0, "PAN", t, pn * 99 / 60);
-            p = put_u(t, set.dkit.duck); *p++ = '%'; *p = 0; kx(1, "DUCK", t, set.dkit.duck * 99u / 100u);
-            p = put_u(t, set.dkit.accent); *p++ = '%'; *p = 0; kx(2, "ACCENT", t, set.dkit.accent * 99u / 100u);
-            kt(3, "ENGINE", SD_PC_NAME[pc]);
-            break;
-        }
         for (k = 0; k < 4u; k++) {
-            uint32_t i = k + (l == LK_TONE ? 4u : 0u);
-            int32_t v = set.dkit.d[d].v[i], lo = sd_dr_min(d, pc, i), hi = sd_dr_max(d, pc, i);
-            uint32_t bar = (uint32_t)((v - lo) * 99 / (hi > lo ? hi - lo : 1));
-            const char *nm = sd_dr_pname(d, pc, i);
-            switch (sd_dr_kind(d, pc, i)) {
-            case SD_DK_NOTE: {                  /* (Hz: "46 HZ", "9.4k") */
+            uint32_t i = k + (l == LB_TONE ? 4u : 0u);
+            int32_t v = d->v[i], lo = SD_BL_MIN[i], hi = SD_BL_MAX[i];
+            uint32_t bar = (uint32_t)((v - lo) * 99 / (hi - lo));
+            const char *nm = SD_DR_PNAME[SD_DR_KICK][i];
+            switch (SD_DR_KIND[SD_DR_KICK][i]) {
+            case SD_DK_NOTE: {                  /* (Hz: "46 HZ") */
                 uint32_t hz = hz_of(v * 256);
                 p = put_hz(t, hz);
                 *(hz < 1000u ? put(p, " HZ") : p) = 0;
@@ -4705,9 +4681,6 @@ static void knobs_of(void)
             case SD_DK_TIME: *put_ms(t, (uint32_t)v) = 0; kx(k, nm, t, bar); break;
             case SD_DK_SEMI: p = put_u(t, (uint32_t)v); *put(p, " ST") = 0; kx(k, nm, t, bar); break;
             case SD_DK_MAC: p = put_sgn(t, v); *p++ = '%'; *p = 0; kb(k, nm, t, v * 99 / 100); break;
-            case SD_DK_N: *put_u(t, (uint32_t)v) = 0; kx(k, nm, t, bar); break;
-            case SD_DK_DIV: kx(k, nm, SDIV_NAME[SD_SDIV_ORDER[(uint32_t)v % SD_SDIVS]], bar); break;
-            case SD_DK_SST: p = put_sgn(t, v); *put(p, " ST") = 0; kb(k, nm, t, hi > 0 ? v * 99 / hi : 0); break;
             default: p = put_u(t, (uint32_t)v); *p++ = '%'; *p = 0; kx(k, nm, t, bar); break;
             }
         }
@@ -4771,7 +4744,7 @@ static uint32_t kn_hot_zone(const Kn *k)        /* a knob whose top turns the so
 static const char *off_why(void)                /* an engine off: what a turn of its knobs says (2026-11-26) */
 {
     static const char *const NM[16] = {"NAV", "REACTOR", "DISTROY", "SPACE", "RADAR", "MACROS", "SEQ", "ENV", "FILTER",
-                                       "ARP", "ORBIT", "TIME", "LOOPER", "SETUP", "DRUM", "SUB"};
+                                       "ARP", "ORBIT", "TIME", "LOOPER", "SETUP", "BLAST", "SUB"};
     static char s[32] SD_POOLED;
     char *p = put(s, NM[page & 15u]);
     p = put(p, page == PAGE_LOOP ? " OFF: EDIT ARMS IT" : " OFF: EDIT TURNS IT ON");
@@ -5317,8 +5290,7 @@ static void pic_chain_v2(void)                  /* MACROS as a circuit board: th
     for (k = 5; k < HOME_N; k++) {              /* the players, four a row: what plays, what is done to the sound */
         uint32_t sw = home_at(k, 0), lit = sw == SW_ON || sw == SW_LOOP || (sw == SW_WAIT && (fm1_ms / 200u) & 1u);
         int32_t i = (int32_t)k - 5, x = 4 + (i % 4) * 59, y = 70 + (i / 4) * 22;
-        btn(x, y, 54, NM[k], lit && k == HOME_FRZ && !fx_on(SD_FX_SPACE) ? 2u : lit);   /* (FREEZE, SPACE off:
-                                                   dark red, held for it) */
+        btn(x, y, 54, NM[k], lit);
     }
 }
 static void cv_half(int32_t cx, int32_t cy, int32_t r, uint16_t c, uint32_t a)   /* the top half of a circle */
@@ -6426,7 +6398,7 @@ static void pic_mod_full(void)                  /* MOD: a row a slot, its column
     }
 }
 static const char *const PG_NAME[16] = {"NAV", "REACTOR", "DISTROY", "SPACE", "LFO", "MACROS", "SEQ", "ENV", "FILTER",
-                                        "ARP", "ORBIT", "TIME", "LOOPER", "SETUP", "DRUM", "SUB"};
+                                        "ARP", "ORBIT", "TIME", "LOOPER", "SETUP", "BLAST", "SUB"};
 static const char *btn_name(uint32_t b)
 {
     return b == BTN_OCT_DOWN ? "OCT-" : b == BTN_OCT_UP ? "OCT+" : b == BTN_FX ? "FX" : b == BTN_SEL ? "SEL" :
@@ -7009,21 +6981,15 @@ static void pic_orbit(void)
     cum[0] = 0;
     for (i = 0; i < len; i++) cum[i + 1u] = cum[i] + SD_ORB_LOOPS(&orbp, i);
     total = cum[len] ? cum[len] : 1u;
-    for (r = 0; r < 2u + SD_DRUMS; r++) {       /* the blocks: SEQ A, SEQ B, the drums */
+    for (r = 0; r < 2u; r++) {                  /* the blocks: SEQ A, SEQ B */
         int32_t y = 1 + (int32_t)r * rs;
-        if (!curves) cv_text(4, y - 2, &FONT_S, r == 0u ? "A" : r == 1u ? "B" : "D", C_ICE_D);
+        if (!curves) cv_text(4, y - 2, &FONT_S, r == 0u ? "A" : "B", C_ICE_D);
         for (i = 0; i < len; i++) {
-            uint32_t v = r < 2u ? orbp.pat[r][i] : orbp.drm[i], sel = i == pick;
+            uint32_t v = orbp.pat[r][i], sel = i == pick;
             int32_t x0 = OT_X0 + (int32_t)(cum[i] * OT_W / total), x1 = OT_X0 + (int32_t)(cum[i + 1u] * OT_W / total) - 2;
             int32_t w = x1 - x0 + 1;
             uint16_t c = sel ? C_RED : curves ? C_OFF : orbp.on ? C_ICE_D : C_OFF;
             if (w < 1) w = 1;
-            if (r == 2u && v == SD_DR_SONG_OFF) {   /* (the drums off there: a crossed box) */
-                cv_edge(x0, y, w, rh, c);
-                cv_line(x0 + 1, y + 1, x0 + w - 2, y + rh - 2, c);
-                cv_line(x0 + 1, y + rh - 2, x0 + w - 2, y + 1, c);
-                continue;
-            }
             if (!v) {                           /* (as it plays: a line; picked, a dark red box round it) */
                 if (sel) cv_edge(x0, y, w, rh, C_RED_D);
                 cv_rect(x0, y + rh / 2, w, 1, sel ? C_RED : C_GRID);
@@ -7076,72 +7042,322 @@ static void pic_orbit(void)
     }
 }
 
-/* DRUM: the four drums' rows of 16 steps (in fours, as the white keys), 17 rows apart (more air),
- * the drum edited's name red with a bar at the left, a muted one's name and steps
- * dark (its MUTE key's state: the line of MUTE lamps under them gone). Each step a button, square, a pixel off each
- * corner as the panel's boxes: off dark, ON lit dim, ACCENT lit full, RADAR dark with its lamp (red: RADAR on); the
- * step SELECT picked framed red, the one playing a red pip under its column. Under them RADAR's loop, a lamp a place
- * (lit: a 1, the place now red); at the bottom the line that says something: REC's, with GLO the black keys' jobs, in
- * MORE the drum edited's ROLLs (x2..x4) and PROBs (a bar shorter than full) */
-static int32_t dr_x(uint32_t i) { return 36 + (int32_t)i * 12 + (int32_t)(i / 4u) * 3; }
-static void pic_drum(void)
+/* BLAST: the shot hits the ship, as the ship's own instrument shows it: a stretch of its hull, a curve too wide for the
+ * screen (the rest of the ship out of sight), its plates, seams and lamps; the shield over it, a scale along it
+ * (TUNE's: low on the left, high on the right); the scope's range arcs. Each shot comes in from where its values send
+ * it: the side its PAN is on (in the middle the left, or with SCATTER each shot its own), PUNCH how head-on (glancing
+ * at 0), SWEEP how it bends in, TUNE where on the shield it strikes (the note there); where it came from marked on the
+ * scope. Each hit: the way a red tracer, a flash on the shield, a shock ring out from it and a ripple along the shield
+ * (DECAY), the hull shoved, the lamps near it dark a moment; SUB a wide slow ring, CLICK sparks, DRIVE cracks into the
+ * plates under it (a scar after), NOISE debris thrown back (COLOR: dark embers to white shards), TAIL the hull glowing
+ * there as long as it rumbles; an accent more of each. SCATTER: each hit its own angle and point, the last six marked
+ * on the shield where they struck. Under it the rounds: its 16 steps (1/4 and 1/8 theirs), the one playing a red bar
+ * under it; FIRE elsewhere, what fires it */
+static uint32_t bl_hit_ms = 0x80000000u, bl_hit_acc;
+static uint16_t bl_cnt_seen;
+static int32_t bl_hit_sa, bl_hit_sp;            /* the last hit's angle and point (SdBlast's sa, sp) */
+static int16_t bl_mx[6], bl_my[6];              /* the last six hits' marks on the shield */
+static uint32_t bl_mt[6], bl_mn;
+enum { BL_HR = 340, BL_CY = 62 + BL_HR, BL_SR = BL_HR + 12 };   /* the hull's curve: its radius, its centre's row
+                                                   (far under the screen: its top at row 62), the shield's radius */
+static int32_t bl_dx, bl_dy;                    /* the hull shoved */
+static int32_t bl_norm(uint32_t i)              /* a value, 0..99 of its range */
 {
-    uint32_t d, i, play = eng.dr.on && eng.seq_run ? eng.dr.shown : 0xFFu, on = eng.dr.on, rad = SD_TUR_ON(&pat);
-    uint32_t pc = set.dperc % SD_PCS, dc = dr_cur % SD_DRS, pick = dr_step % SD_DR_STEPS;
-    for (d = 0; d < SD_DRS; d++) {
-        int32_t by = 2 + (int32_t)d * 17;
-        uint32_t mu = dr_mute >> d & 1u;
-        if (d == dc) cv_rect(0, by, 2, 10, C_RED);
-        cv_text(5, by - 3, &FONT_S, sd_dr_short(d, pc), d == dc ? (mu ? C_RED_D : C_RED) : mu ? C_OFF : C_ICE);
-        for (i = 0; i < SD_DR_STEPS; i++) {
-            int32_t x = dr_x(i);
-            uint32_t st = SD_DR_STEP(&set.dpat, d, i), lit = on && !mu;
-            cv_box(x, by, 10, 10, st == SD_DS_OFF ? C_GRID : mu ? C_OFF : st == SD_DS_ACC ? (lit ? C_ICE : C_ICE_D) :
-                                  st == SD_DS_ON ? (lit ? C_ICE_D : C_OFF) : C_GRID);
-            if (st == SD_DS_RADAR) cv_box(x + 3, by + 3, 4, 4, rad && lit ? C_RED : C_ICE_D);
-            if (d == dc && i == pick) cv_frame(x - 2, by - 2, 14, 14, C_RED);
+    int32_t v = set.dkit.d[0].v[i], lo = SD_BL_MIN[i], hi = SD_BL_MAX[i];
+    return (v - lo) * 99 / (hi - lo);
+}
+static uint32_t bl_deg(int32_t d) { return (uint32_t)d * 11930465u; }   /* degrees as sd_sine's phase */
+static void bl_at(int32_t r, uint32_t ph, int32_t *x, int32_t *y)   /* on the curve r at the angle ph (0 the top) */
+{
+    *x = 120 + bl_dx + ((r * sd_sine(ph)) >> 15);
+    *y = BL_CY + bl_dy - ((r * sd_sine(ph + 0x40000000u)) >> 15);
+}
+static int32_t bl_inside(int32_t x, int32_t y)  /* a point on the hull (under its skin) */
+{
+    int32_t a = x - 120 - bl_dx, b = y - BL_CY - bl_dy;
+    return a * a + b * b < BL_HR * BL_HR;
+}
+static uint32_t bl_isqrt(uint32_t v)
+{
+    uint32_t r = 0, b = 1u << 30;
+    while (b > v) b >>= 2;
+    for (; b; b >>= 2) {
+        if (v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1;
+    }
+    return r;
+}
+static void bl_ring(int32_t cx, int32_t cy, int32_t r, uint16_t c, uint32_t a)   /* a ring, the part off the hull */
+{
+    uint32_t i, n = 12u + 6u * (uint32_t)(r < 1 ? 1 : r);
+    for (i = 0; i < n; i++) {
+        uint32_t ph = i * (0xFFFFFFFFu / n);
+        int32_t x = cx + ((r * sd_sine(ph)) >> 15), y = cy + ((r * sd_sine(ph + 0x40000000u)) >> 15);
+        if (y < 1 || y > 102 || x < 1 || x > 238 || bl_inside(x, y)) continue;
+        if (a) cv_blend(x, y, c, a); else cv_pset(x, y, c);
+    }
+}
+static void pic_blast(void)
+{
+    uint32_t on = set.bl_on, fire = set.bl_fire % SD_BFS, play = on && eng.seq_run ? eng.bl.step : 0xFFu, i, seed;
+    uint32_t st = bl_steps(), pth;
+    int32_t tune = bl_norm(0), dec = bl_norm(1), pun = bl_norm(2), swp = bl_norm(4), clk = bl_norm(5), drv = bl_norm(6);
+    int32_t sub = bl_norm(7), h, s, th, px, py, hx, hy, x, y, T, R, fresh = 0, pan = set.dkit.d[0].pan;
+    int32_t sxp, syp, dirx, diry, nx, ny, L, b, k, a;
+    const int16_t *ix = set.dkit.d[1].v;
+    uint16_t edge = on ? C_ICE : C_ICE_D;
+    char t[8], *p;
+    if (eng.bl.cnt != bl_cnt_seen) {           /* a hit since */
+        bl_cnt_seen = eng.bl.cnt;
+        bl_hit_ms = fm1_ms;
+        bl_hit_acc = eng.bl.acc;
+        bl_hit_sa = eng.bl.sa;
+        bl_hit_sp = eng.bl.sp;
+        fresh = 1;
+    }
+    h = (int32_t)(fm1_ms - bl_hit_ms);
+    if (h < 0 || h > 8000) h = 8000;
+    s = pan < 0 ? -1 : pan > 0 ? 1 : ix[SD_BI_SCATTER] > 0 && ((bl_hit_ms * 2654435761u) >> 31) ? 1 : -1;   /* (the side
+                                                   it comes from) */
+    th = -16 + tune * 32 / 99 + bl_hit_sp * 4 / 100;   /* TUNE: where it strikes, low on the left; SCATTER's point */
+    th = th < -18 ? -18 : th > 18 ? 18 : th;
+    pth = bl_deg(th);
+    a = (99 - pun) * 55 / 99 + bl_hit_sa * 25 / 100;   /* PUNCH: how head-on; SCATTER's angle */
+    a = a < 0 ? 0 : a > 70 ? 70 : a;
+    k = -th - s * a;                            /* (its heading: the hull's inward normal turned toward its side) */
+    k = k < -75 ? -75 : k > 75 ? 75 : k;
+    dirx = sd_sine(bl_deg(k));                  /* (Q15, toward the hit, down the screen) */
+    diry = sd_sine(bl_deg(k) + 0x40000000u);
+    bl_dx = bl_dy = 0;
+    if (h < 90) {                               /* (shoved along its way) */
+        int32_t m = (bl_hit_acc ? 4 : 3) * (90 - h) / 90;
+        bl_dx = (m * dirx) >> 15;
+        bl_dy = (m * diry) >> 15;
+    }
+    bl_at(BL_SR, pth, &px, &py);                /* (on the shield) */
+    bl_at(BL_HR, pth, &hx, &hy);                /* (on the hull under it) */
+    L = (dirx > 0 ? px - 6 : dirx < 0 ? 234 - px : 0x7FFF) * 32768 / (dirx ? (dirx < 0 ? -dirx : dirx) : 1);
+    if (diry > 0) { k = (py - 4) * 32768 / diry; L = k < L ? k : L; }
+    sxp = px - (L * dirx >> 15);                /* (its way from the scope's edge) */
+    syp = py - (L * diry >> 15);
+    nx = dirx > 0 ? diry : -diry;               /* SWEEP: how it bends (up, away from the hull) */
+    ny = dirx > 0 ? -dirx : dirx;
+    b = (99 - swp) * 26 / 99;
+#define BL_WAY(u, X, Y) do { int32_t q_ = b * (u) * (256 - (u)) / 16384; \
+    X = sxp + (px - sxp) * (u) / 256 + (nx * q_ >> 15); Y = syp + (py - syp) * (u) / 256 + (ny * q_ >> 15); } while (0)
+    if (fresh) {                                /* (its mark: where it struck, the hull at rest) */
+        bl_mx[bl_mn % 6u] = (int16_t)(px - bl_dx);
+        bl_my[bl_mn % 6u] = (int16_t)(py - bl_dy);
+        bl_mt[bl_mn % 6u] = fm1_ms;
+        bl_mn++;
+    }
+    cv_brackets(0, 0, 240, 104, 6, C_ICE_D);
+    for (i = 0; i < 200u; i++) {                /* the scope's range arcs */
+        uint32_t ph = bl_deg(-25) + i * (bl_deg(50) / 200u);
+        for (k = BL_HR + 38; k <= BL_HR + 62; k += 24) {
+            bl_at(k, ph, &x, &y);
+            if (x > 3 && x < 237 && y > 2 && y < 102 && (i & 1u)) cv_pset(x, y, C_GRID);
         }
     }
-    if (play < SD_DR_STEPS) cv_rect(dr_x(play), 66, 10, 2, C_RED);
-    cv_text(5, 70, &FONT_S, "RAD", rad ? C_ICE_D : C_GRID);
-    {                                           /* RADAR's loop: place p's bit (the newest the place now) */
-        uint32_t len = SD_TUR_LEN(&pat), reg = eng.tur_reg, cur = eng.tur_place;
-        if (cur >= len) cur = 0;
-        for (i = 0; i < len && i < SD_DR_STEPS; i++) {   /* (a lamp a place, not a digit: the font's reads
-                                                   took the synth's code from the flash's cache, 1.5 points) */
-            uint32_t b = reg >> ((cur + len - i) % len) & 1u;
-            cv_box(dr_x(i) + 2, 75, 6, 6, !rad ? C_GRID : i == cur ? C_RED : b ? C_ICE_D : C_GRID);
-            if (rad && b && i != cur) cv_rect(dr_x(i) + 4, 77, 2, 2, C_ICE);
+    for (y = BL_CY - BL_HR + bl_dy; y < 104; y++) {   /* the hull: its plates filled */
+        int32_t d = BL_HR * BL_HR - (BL_CY + bl_dy - y) * (BL_CY + bl_dy - y);
+        if (y < 0 || d < 0) continue;
+        k = (int32_t)bl_isqrt((uint32_t)d);
+        cv_rect(120 + bl_dx - k, y, 2 * k + 1, 1, C_GRID);
+    }
+    for (k = -21; k <= 21; k += 3) {            /* its seams, its lamps between them (dark near a fresh hit) */
+        int32_t x0, y0, x1, y1;
+        bl_at(BL_HR - 1, bl_deg(k), &x0, &y0);
+        bl_at(BL_HR - 60, bl_deg(k), &x1, &y1);
+        cv_line(x0, y0, x1, y1, C_OFF);
+        bl_at(BL_HR - 7, bl_deg(k) + bl_deg(3) / 2u, &x, &y);
+        if (y < 102) {
+            int32_t dk = h < 260 && (x - hx) * (x - hx) + (y - hy) * (y - hy) < 500;
+            cv_rect(x, y, 2, 2, dk ? C_OFF : C_ICE_D);
         }
     }
-    if (dr_rec) { cv_text(6, 88, &FONT_S, "REC: THE PADS INTO THE STEPS", C_RED); return; }
-    if (dr_mix || lay_is(PAGE_DRUM, LK_KIT)) {   /* MIX, KIT: the four as a mixer's strips, each its name, its level
-                                                   a bar, its pan a pip under it (the drum edited red) */
-        for (d = 0; d < SD_DRS; d++) {
-            const SdDrumP *dp = &set.dkit.d[d];
-            int32_t x = 6 + (int32_t)d * 58, w = 48 * (int32_t)dp->level / 100, px = x + 24 + dp->pan * 24 / 60;
-            uint16_t c = d == dc ? C_RED : C_ICE_D;
-            cv_text(x, 86, &FONT_S, sd_dr_short(d, pc), c);
-            cv_rect(x + 26, 92, 26, 1, C_GRID);
-            cv_rect(x + 26, 91, w * 26 / 48, 3, c);
-            cv_rect(x + 26 + (px - x) * 26 / 48 - 1, 96, 3, 4, c);
+    for (i = 0; i < 160u; i++) {                /* the plates' rows (dotted), the hull's skin, the shield */
+        uint32_t ph = bl_deg(-22) + i * (bl_deg(44) / 160u);
+        int32_t x1, y1;
+        bl_at(BL_HR - 15, ph, &x, &y);
+        if (i & 1u) cv_pset(x, y, C_OFF);
+        bl_at(BL_HR - 30, ph, &x, &y);
+        if (i & 1u) cv_pset(x, y, C_OFF);
+        bl_at(BL_HR, ph, &x, &y);
+        bl_at(BL_HR, ph + bl_deg(44) / 160u, &x1, &y1);
+        if (i < 159u) cv_line(x, y, x1, y1, edge);
+        bl_at(BL_SR, ph, &x, &y);
+        if (!(i & 1u)) cv_pset(x, y, on ? C_ICE_D : C_OFF);
+    }
+    for (k = -16; k <= 16; k += 2) {            /* the shield's scale: TUNE's, longer each 8 */
+        int32_t x1, y1;
+        bl_at(BL_SR + 2, bl_deg(k), &x, &y);
+        bl_at(BL_SR + (k % 8 ? 4 : 7), bl_deg(k), &x1, &y1);
+        cv_line(x, y, x1, y1, C_OFF);
+    }
+    for (i = 0; i < 6u && i < bl_mn; i++) {    /* SCATTER: the last hits' marks, fading over 3 s */
+        uint32_t age = fm1_ms - bl_mt[i];
+        if (age < 3000u) cv_blend(bl_mx[i] + bl_dx, bl_my[i] + bl_dy, C_RED, 1u + (3000u - age) / 800u);
+    }
+    if (ix[SD_BI_TAIL] > 0) {                   /* TAIL: the hull glows where it struck, while it rumbles */
+        int32_t tm = (int32_t)SD_ENV_MS[82u + (uint32_t)ix[SD_BI_TAIL] * 28u / 100u];
+        if (h < tm) {
+            int32_t gx, gy, a0 = 4 - 4 * h / tm;
+            for (gy = -5; gy <= 5; gy++) for (gx = -5; gx <= 5; gx++)
+                if (gx * gx + gy * gy <= 25 && a0 > 0 && bl_inside(hx + gx, hy + gy))
+                    cv_blend(hx + gx, hy + gy, C_RED_D, (uint32_t)a0);
         }
+    }
+    for (y = 0; y < 1 + drv / 34; y++) {        /* DRIVE: the cracks into the plates, a scar after */
+        int32_t ccx = hx, ccy = hy;
+        uint16_t c = h < 160 ? C_RED : h < 700 ? C_RED_D : C_OFF;
+        for (k = 0; k < 3; k++) {
+            uint32_t ph = bl_deg(-th + (int32_t)((y * 37u + (uint32_t)k * 23u) % 70u) - 35);   /* (inward, spread) */
+            int32_t r = 3 + (int32_t)((y * 7u + (uint32_t)k * 5u) % 4u);
+            int32_t qx = ccx + ((r * sd_sine(ph)) >> 15), qy = ccy + ((r * sd_sine(ph + 0x40000000u)) >> 15);
+            if (qy > 102) break;
+            cv_line(ccx, ccy, qx, qy, c);
+            ccx = qx; ccy = qy;
+        }
+    }
+    if (ix[SD_BI_NOISE] > 0 && h < 360) {       /* NOISE: debris thrown back off the hit (COLOR: embers .. shards) */
+        uint32_t nd = 3u + (uint32_t)ix[SD_BI_NOISE] / 9u, sd = bl_hit_ms * 2246822519u;
+        uint16_t c = ix[SD_BI_COLOR] > 55 ? C_ICE : ix[SD_BI_COLOR] < 45 ? C_RED_D : C_ICE_D;
+        for (i = 0; i < nd; i++) {
+            uint32_t ph = bl_deg(180 - th) + ((sd >> (i * 2u)) & 0xFF) * 0x00600000u - 0x30000000u;   /* (out, +-67) */
+            int32_t r = 4 + h * (20 + (int32_t)((sd >> (i + 7u)) & 15u)) / 160;
+            int32_t qx = px + ((r * sd_sine(ph)) >> 15), qy = py + ((r * sd_sine(ph + 0x40000000u)) >> 15) + h * h / 9000;
+            if (qy > 1 && qy < 103 && !bl_inside(qx, qy)) cv_pset(qx, qy, h < 200 ? c : C_OFF);
+        }
+    }
+    for (k = 0; k < 256; k += 6) {              /* its way: plots, dotted at rest */
+        BL_WAY(k, x, y);
+        if (x > 1 && x < 238 && y > 1 && y < 102) cv_pset(x, y, on ? C_ICE_D : C_OFF);
+    }
+    {                                           /* where it came from: a mark on the scope */
+        uint16_t c = !on ? C_OFF : h < 300 ? C_RED : C_RED_D;
+        x = sxp < 6 ? 6 : sxp > 233 ? 233 : sxp; y = syp < 5 ? 5 : syp > 99 ? 99 : syp;
+        cv_line(x - 3, y, x, y - 3, c); cv_line(x, y - 3, x + 3, y, c);
+        cv_line(x + 3, y, x, y + 3, c); cv_line(x, y + 3, x - 3, y, c);
+    }
+    if (h < 110) {                              /* the tracer: the way lit, going out from its far end */
+        int32_t u0 = h * 256 / 110, u1 = 256 - h * 256 / 330, x0, y0, x1, y1;
+        for (k = u0; k < u1; k += 4) {
+            BL_WAY(k, x0, y0);
+            BL_WAY(k + 4 > 256 ? 256 : k + 4, x1, y1);
+            cv_halo(x0, y0, x1, y1, C_RED, 3u);
+            cv_line(x0, y0, x1, y1, k > u1 - 24 ? C_ICE : C_RED);
+        }
+    }
+#undef BL_WAY
+    {                                           /* the scale's mark, the note there (away from its way) */
+        int32_t x1, y1, lx;
+        bl_at(BL_SR + 1, pth, &x, &y);
+        bl_at(BL_SR + 8, pth, &x1, &y1);
+        cv_line(x, y, x1, y1, C_RED);
+        p = put_note(t, (uint32_t)set.dkit.d[0].v[0]); *p = 0;
+        lx = s < 0 ? x1 + 14 : x1 - 14 - text_w(&FONT_S, t);
+        lx = lx < 8 ? 8 : lx > 232 - text_w(&FONT_S, t) ? 232 - text_w(&FONT_S, t) : lx;
+        cv_text(lx, y1 - 6, &FONT_S, t, C_ICE_D);
+    }
+    T = 140 + dec * 7;                          /* DECAY: how long the shock rings, the shield rippling */
+    R = 18 + dec * 36 / 99 + (bl_hit_acc ? 8 : 0);
+    if (h < T) {
+        uint32_t a7 = (uint32_t)(7 - 7 * h / T), sp = (uint32_t)(1 + h * (3 + dec * 7 / 99) / T), j;
+        int32_t r = 3 + h * R / T;
+        a7 = a7 ? a7 : 1u;
+        bl_ring(px, py, r, C_RED, a7);
+        if (r > 6) bl_ring(px, py, r * 3 / 5, C_ICE_D, a7);
+        for (j = 0; j <= 8u * sp; j++) {       /* (the ripple: along the shield, either way) */
+            bl_at(BL_SR, pth - bl_deg((int32_t)sp) + j * (bl_deg(2 * (int32_t)sp) / (8u * sp)), &x, &y);
+            if (y > 3 && y < 101) cv_blend(x, y, C_RED, a7);
+        }
+        if (sub > 5) {                          /* SUB: a wide slow ring under it */
+            int32_t rs = 6 + h * (R + 10 + sub / 6) / (T + 120);
+            bl_ring(px, py, rs, C_ICE_D, (uint32_t)(1 + sub * 3 / 99));
+            bl_ring(px, py, rs + 1, C_ICE_D, (uint32_t)(1 + sub * 3 / 99));
+        }
+    }
+    if (h < 70) {                               /* the flash: a glow off the hull, its core */
+        int32_t g = 11 - h / 8, gx, gy;
+        for (gy = -g; gy <= g; gy++) for (gx = -g; gx <= g; gx++)
+            if (gx * gx + gy * gy <= g * g && !bl_inside(px + gx, py + gy))
+                cv_blend(px + gx, py + gy, C_RED, (uint32_t)(5 - (gx * gx + gy * gy) * 4 / (g * g)));
+        cv_box(px - 3, py - 3, 7, 7, h < 30 ? C_ICE : C_RED);
+    }
+    seed = bl_hit_ms * 2654435761u;             /* CLICK: the sparks off it, on away from where it came */
+    if (h < 200) for (i = 0; i < (uint32_t)(4 + clk / 12 + (bl_hit_acc ? 3u : 0u)); i++) {
+        uint32_t ph = bl_deg(180 - th + s * 20) + ((seed >> (i * 3u)) & 0x7F) * 0x00E00000u - 0x38000000u;
+        int32_t r0 = 5 + h / 3, r1 = r0 + 5 + clk / 14, ssx = sd_sine(ph) >> 8, ssy = sd_sine(ph + 0x40000000u) >> 8;
+        cv_line(px + r0 * ssx / 128, py + r0 * ssy / 128, px + r1 * ssx / 128, py + r1 * ssy / 128, h < 90 ? C_ICE : C_ICE_D);
+    }
+    if (fire >= SD_BF_RADAR) {                  /* FIRE elsewhere: what fires it, in the rounds' row */
+        static const char *const FROM[3] = {"FIRED BY RADAR'S 1S", "FIRED BY SEQ A'S NOTES", "FIRED BY SEQ B'S NOTES"};
+        if (fire == SD_BF_RADAR && !SD_TUR_ON(&pat)) cv_text(10, 106, &FONT_S, "RADAR OFF: EDIT ON RADAR", C_RED_D);
+        else cv_text(10, 106, &FONT_S, FROM[fire - SD_BF_RADAR], on ? C_ICE_D : C_OFF);
         return;
     }
-    if (dr_more) {                              /* MORE: the drum edited's ROLLs and PROBs */
-        cv_text(5, 86, &FONT_S, "ROL", C_ICE_D);
-        for (i = 0; i < SD_DR_STEPS; i++) {
-            uint32_t r = SD_DR_ROLL(&set.dmore, dc, i), pb = SD_DR_PROB(&set.dmore, dc, i);
-            int32_t x = dr_x(i);
-            if (r) { char t[2] = {(char)('1' + r), 0}; cv_text(x + 1, 86, &FONT_S, t, i == pick ? C_RED : C_ICE_D); }
-            else cv_rect(x + 4, 93, 2, 2, C_GRID);
-            if (pb) cv_rect(x, 102, 10 - (int32_t)pb * 2, 2, i == pick ? C_RED : C_ICE_D);
-        }
+    for (i = 0; i < SD_BL_STEPS; i++) {         /* the rounds: the steps, each its VEL a red column (an accent's
+                                                   box lit), PROB under 100 % an outline, ROLL its pips; the one SELECT
+                                                   picks framed (1/4, 1/8: theirs, the quarters accented) */
+        uint32_t x = fire == SD_BF_STEPS ? (SD_BL_STEP(st, i) ? 1u : 0u) : fire == SD_BF_4 ? (i & 3u ? 0u : i ? 1u : 2u) :
+                     i & 1u ? 0u : i & 3u ? 1u : 2u;
+        uint32_t v = fire == SD_BF_STEPS ? BL_SVEL[i] : x == 2u ? 100u : SD_BL_VN, n = fire == SD_BF_STEPS ? BL_SROL[i] : 1u;
+        int32_t bx = 10 + (int32_t)i * 13 + (int32_t)(i / 4u) * 4, hv = 1 + (int32_t)v * 5 / 100, j;
+        uint16_t c = !x ? C_GRID : v >= 90u ? (on ? C_ICE : C_ICE_D) : on ? C_ICE_D : C_OFF;
+        if (x && fire == SD_BF_STEPS && BL_SPRB[i] < 100u) { cv_box(bx, 108, 10, 8, C_BG); cv_edge(bx, 108, 10, 8, c); }
+        else cv_box(bx, 108, 10, 8, c);
+        if (x) cv_rect(bx + 2, 114 - hv, 4, hv, v >= 90u ? C_RED : C_RED_D);
+        for (j = 1; x && j < (int32_t)n; j++) cv_rect(bx + 7, 115 - 2 * j, 1, 1, C_RED);
+        if (fire == SD_BF_STEPS && i == bl_cur) cv_edge(bx - 2, 106, 14, 12, C_ICE);
+        if (i == play) cv_rect(bx, 118, 10, 2, C_RED);
     }
 }
 
+/* the overload's picture: CORE OVERLOAD, the load as the last second read it (a bar to 150 %, 100 marked; 100+ while
+   that reading is under it), a word to
+   calm down (each time the next), and the change that eases it most here: CORES 2 when SETUP chose one, DUO for POLY,
+   then the engines that are on, the heaviest first */
+static const char *ovl_fix(void)
+{
+#if FM1_CPU1
+    if (fm1_cpu1_gave_up == FM1_CPU1_OFF) return "CORES 2 (SETUP), RESTART";
+#endif
+    if (eng.mode_on == SD_MODE_POLY) return "SEL: DUO OR MONO COOLS IT";
+    if (fx_on(SD_FX_SPACE)) return "COOL IT: SPACE OFF (EDIT)";
+    if (fx_on(SD_FX_REACTOR)) return "COOL IT: REACTOR OFF (EDIT)";
+    if (fx_on(SD_FX_DISTROY)) return "COOL IT: DISTROY OFF (EDIT)";
+    if (fx_on(SD_FX_TIME)) return "COOL IT: TIME OFF (EDIT)";
+    if (set.bl_on) return "COOL IT: BLAST OFF (EDIT)";
+    return "COOL IT: FEWER NOTES AT ONCE";
+}
+static void draw_overload(void)
+{
+    static const char *const CALM[4] = {"EASE THE THROTTLE, PILOT", "DEEP BREATH. THE CORE RUNS HOT", "TOO MUCH THRUST AT ONCE",
+                                        "COOLANT LOW: SHED SOME LOAD"};
+    uint32_t h = fm1_ms - ovl_at, ld = cpu_permille == 0xFFFFFFFFu || cpu_permille < 1000u ? 1000u : cpu_permille, f;
+    int32_t w;
+    char t[12], *p;
+    const char *c = CALM[(ovl_n - 1u) & 3u], *fx = ovl_fix();
+    cv_brackets(0, 0, 240, H_PIC, 6, C_RED);
+    w = text_w(&FONT_S, "///  CORE  ///");
+    cv_text((240 - w) / 2, 0, &FONT_S, "///  CORE  ///", C_RED_D);
+    w = text_w(&FONT_L, "OVERLOAD");
+    cv_text((240 - w) / 2, 14, &FONT_L, "OVERLOAD", h < 1000u && (h / 125u & 1u) ? C_RED_D : C_RED);
+    f = (ld > 1500u ? 1500u : ld) * 140u / 1500u;   /* the load: 0 .. 150 % over 140 px, 100 % at 93 */
+    cv_rect(24, 52, 140, 5, C_GRID);
+    cv_rect(24, 52, (int32_t)(f < 93u ? f : 93u), 5, C_ICE_D);
+    if (f > 93u) cv_rect(117, 52, (int32_t)f - 93, 5, C_RED);
+    cv_rect(117, 49, 1, 11, C_ICE);
+    p = put_u(t, ld / 10u); p = put(p, ld == 1000u ? "+ %" : " %"); *p = 0;   /* (the second's reading not
+                                                   up yet: past 100, as the brake knows) */
+    cv_text(172, 46, &FONT_S, t, C_RED);
+    cv_text((240 - text_w(&FONT_S, c)) / 2, 64, &FONT_S, c, C_ICE_D);
+    cv_text((240 - text_w(&FONT_S, fx)) / 2, 84, &FONT_S, fx, C_ICE);
+}
 static void pic(void)
 {
+    if (nsv_at) { draw_nsv(); return; }         /* (a pattern not saved: asked first) */
+    if (ovl_on()) { draw_overload(); return; }  /* (the CPU past 100 %: a block held back) */
     switch (page) {
     case 0: pic_nav(); break;
     case 5: pic_chain(); break;
@@ -7157,7 +7373,7 @@ static void pic(void)
     case 4: if (dmod == DMOD_TUR) pic_tur(); else if (dmod >= SD_MODS) pic_lfo(dmod - SD_MODS); break;
     case PAGE_ARP: pic_arp(); break;
     case PAGE_ORB: pic_orbit(); break;
-    case PAGE_DRUM: pic_drum(); break;
+    case PAGE_BLAST: pic_blast(); break;
     default: pic_seq(); break;
     }
 }
@@ -7172,7 +7388,7 @@ static void pic(void)
 static const char *const HELP[18] = {"NAV: THE VOICE ON X/Y", "REACTOR: A RINGING BODY", "DISTROY: BANDS DESTROYED",
     "SPACE: PLATE AND FREEZE", "LFO: A WAVE FOR MOD", "MACROS: FOUR BIG KNOBS", "SEQ: STEPS CHORDS PARTS",
     "ENV: THE SHAPE OF A NOTE", "FILTER: CUTOFF RES ENV 3", "ARP: HELD NOTES IN TURN", "ORBIT: THE SONG IN STEPS",
-    "TIME: THE DELAY", "LOOPER: A TAPE ON LOOP", "SETUP: TEMPO MIDI CORES", "DRUM: THE DRUMS", "SUB: AN OCTAVE UNDER",
+    "TIME: THE DELAY", "LOOPER: A TAPE ON LOOP", "SETUP: TEMPO MIDI CORES", "BLAST: A KICK THAT HITS", "SUB: AN OCTAVE UNDER",
     "MOD: WHAT MOVES WHAT", "RADAR: A LOOP OF BITS"};
 #ifndef SD_HELP_MS
 #define SD_HELP_MS 2500u                        /* (0: none; the README's screens are made so: their hints) */
@@ -7202,7 +7418,8 @@ static int32_t draw_layers(const char *const *ln, uint32_t n, uint32_t cur)   /*
     int32_t x = 2, tw = 0, pad = 10, gap = 3;   /* (pad: the frame's two and 4 either side of the ink) */
     for (k = 0; k < n; k++) tw += ink_col(ln[k], 1) - ink_col(ln[k], 0) + 1;
     if (tw + (int32_t)n * pad + ((int32_t)n - 1) * gap > 236) gap = 2;   /* (five: closer) */
-    if (tw + (int32_t)n * pad + ((int32_t)n - 1) * gap > 236) pad = 8;   /* (DRUM's six: 3 either side) */
+    if (tw + (int32_t)n * pad + ((int32_t)n - 1) * gap > 236) pad = 8;   /* (six: 3 either side) */
+    if (tw + (int32_t)n * pad + ((int32_t)n - 1) * gap > 236) gap = 1;   /* (six long ones: a pixel between) */
     for (k = 0; k < n; k++) {
         int32_t w = ink_col(ln[k], 1) - ink_col(ln[k], 0) + 1 + pad;
         if (k == cur) cv_box(x, 0, w, 16, C_RED);
@@ -7225,8 +7442,8 @@ static void hint_body(void)                     /* the hint into the canvas, its
     if (msg_txt && fm1_ms - msg_at < (msg_long ? 3000u : 1200u)) { cv_text(6, 0, &FONT_S, msg_txt, C_RED); return; }   /* (then the hint
                                                    again) */
     msg_txt = 0;
-    if (pat_waiting && eng.seq_run && (eng.t[0].pat_wait || eng.t[1].pat_wait || eng.orb_wait || eng.dr.pat_wait)) {   /* a
-                                                   pattern (a song, a beat) loaded while it plays: blinking till the
+    if (pat_waiting && eng.seq_run && (eng.t[0].pat_wait || eng.t[1].pat_wait || eng.orb_wait)) {   /* a
+                                                   pattern (a song) loaded while it plays: blinking till the
                                                    one takes it */
         char w[24];
         p = put(put_place(w, pat_waiting >> 9 ? 4u : pat_waiting >> 8 ? 3u : 2u, (pat_waiting & 0xFFu) - 1u), ": AT THE ONE"); *p = 0;
@@ -7238,7 +7455,6 @@ static void hint_body(void)                     /* the hint into the canvas, its
     if (page == PAGE_ARP && keep_ask_at) {      /* (the picture asks: draw_keep) */
         return;
     }
-    if (page == PAGE_DRUM && dr_clr_at) { cv_text(6, 0, &FONT_S, "CLEAR THE ROW? OCT+ YES", C_RED); return; }
     if (page == PAGE_SETUP && clr_all_at) {     /* (the whole line: the question TOOLS asks) */
         if (setup_ask >= 2u) {                  /* DEMO 1 SINGULARITY? OCT+ YES (29 characters at most: the line) */
             char d[40];
@@ -7272,10 +7488,8 @@ static void hint_body(void)                     /* the hint into the canvas, its
         hint_c("OCT", "OCTAVE", C_RED);
         return;
     }
-    if (shift() && (page == PAGE_ORB || page == PAGE_DRUM)) {   /* GLO held: the white keys the steps (DRUM: GLO +
-                                                   SELECT the drum) */
+    if (shift() && (page == PAGE_ORB || page == PAGE_BLAST)) {   /* GLO held: the white keys the steps */
         hint_c("KEYS", "STEPS", C_RED);
-        if (page == PAGE_DRUM) { hint_x = HINT_R; hint_c("SELECT", "DRUM", C_RED); }
         return;
     }
     {                                           /* ALGORITHM's row: the layers; on the right, where it is short, the
@@ -7384,9 +7598,31 @@ static uint32_t shown[8] = {~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
 static uint8_t scr_anew;                        /* 1: the next frame clears the panel and draws every part (the demo's
                                                    screen in or out: its parts lie where the page's do not, and a part
                                                    the page draws as it was before would stay under the demo's) */
+static void cv_glitch(void)                     /* rows torn sideways, red static: as it hits, then 90 ms each 0.9 s */
+{
+    uint32_t h = fm1_ms - ovl_at, s, y;
+    if (!ovl_on() || (h > 500u && h % 900u > 90u)) return;
+    s = (fm1_ms / 33u + cv_h) * 2654435761u;    /* (a new tear each 33 ms, each strip its own) */
+    for (y = 0; y < cv_h; y++) {
+        uint16_t *r = cv_px + y * cv_w;
+        int32_t x;
+        s = s * 1664525u + 1013904223u;
+        if (s >> 28 < 3u) {                     /* (torn: shifted up to 8 either way) */
+            int32_t k = (int32_t)(s >> 20 & 15u) - 8;
+            if (k > 0) for (x = (int32_t)cv_w - 1; x >= k; x--) r[x] = r[x - k];
+            if (k < 0) for (x = 0; x < (int32_t)cv_w + k; x++) r[x] = r[x - k];
+        }
+        if ((s >> 22 & 31u) == 0u) {            /* (a red streak) */
+            uint32_t x0 = (s >> 6) % cv_w, n = 8u + (s >> 12 & 31u);
+            for (x = (int32_t)x0; x < (int32_t)cv_w && x < (int32_t)(x0 + n); x++) r[x] = swap16(C_RED_D);
+        }
+    }
+}
 static void cv_show(uint32_t y, uint32_t r)
 {
-    uint32_t h = cv_hash();
+    uint32_t h;
+    cv_glitch();
+    h = cv_hash();
     if (h != shown[r]) { shown[r] = h; cv_blit(0, y); }
 }
 /* the demo's screen: its name on the tab, where it is (the time, the bar, a bar of the whole), what the player does
@@ -7457,7 +7693,6 @@ static void demo_go(uint32_t k)                 /* SETUP's DEMO k + 1, OCT+: wha
     if (aud_c) aud_stop();
     if (seq_rec) rec_toggle();
     for (i = 0; i < SD_DEMO_NF; i++) demo_keep[i] = sd_demo_get(&eng, i);
-    dr_keep_on = eng.dr.on;                     /* (the drums: back on after it, if they were) */
     for (i = 0; i < 3u; i++) demo_said[i][0] = 0;
     demo_says_seen = 0;
     demo_st = DEMO_START;
@@ -7474,10 +7709,7 @@ static void demo_restore(void)                  /* after it: the engine fresh, a
     orb_push();
     eng.pats = useq.p;
     eng.pats_used = useq.used;
-    dr_places();
-    dr_kit_push();
-    dr_push(0);
-    eng.dr.on = dr_keep_on;
+    bl_push();                                  /* (BLAST: off in it, as the performance had it) */
     eng.filt = home_filt;
     demo_st = DEMO_OFF;
     scr_anew = 1;
@@ -7609,23 +7841,14 @@ static void keys_lit(uint32_t held, uint32_t base)
             if ((uint32_t)w == play) on = !on;
             if (on) full |= 1u << k; else glow |= 1u << k;
         }
-    } else if (page == PAGE_DRUM && !shift()) {   /* DRUM: the pads (the drum edited's full, the others a glow), the
-                                                   MUTE keys (full: it sounds) */
-        for (k = 0; k < 27u; k++) {
-            int32_t w = key_white(k), bk = key_black(k);
-            if (w >= 0 && w < 8) { if (((uint32_t)w & 3u) == dr_cur % SD_DRS) full |= 1u << k; else glow |= 1u << k; }
-            else if (bk >= 5 && bk <= 8 && !(dr_mute >> (bk - 5) & 1u)) full |= 1u << k;
-            if (bk >= 0) bk_led[bk] = bk >= 5 && bk <= 8 ? (uint8_t)(dr_mute >> (bk - 5) & 1u ? 0u : 2u) : 0u;
-        }
-    } else if (page == PAGE_DRUM) {             /* DRUM, GLO: the drum's steps on the white keys (ON a glow, ACCENT
-                                                   full, RADAR blinking; the one playing flips) */
-        uint32_t play = eng.dr.on && eng.seq_run ? eng.dr.shown : 0xFFu, blink = (fm1_ms / 200u) & 1u;
+    } else if (page == PAGE_BLAST && shift()) {   /* BLAST, GLO: its steps on the white keys (ON a glow, ACCENT full;
+                                                   the one playing flips) */
+        uint32_t play = eng.bl.step, st = bl_steps();
         for (k = 0; k < 27u; k++) {
             int32_t w = key_white(k);
             uint32_t tl = 0;
-            if (w >= 0 && (uint32_t)w < SD_DR_STEPS) {
-                uint32_t st = SD_DR_STEP(&set.dpat, dr_cur, (uint32_t)w);
-                tl = st == SD_DS_ACC ? 2u : st == SD_DS_ON ? 1u : st == SD_DS_RADAR ? blink : 0u;
+            if (w >= 0 && (uint32_t)w < SD_BL_STEPS) {
+                tl = SD_BL_STEP(st, (uint32_t)w);
                 if ((uint32_t)w == play) tl = tl ? 0u : 2u;
             }
             if (tl == 2u) full |= 1u << k; else if (tl) glow |= 1u << k;
@@ -8149,10 +8372,10 @@ static void app_main(void)
                                                    steps' ROLL and PROB and the fourth's ENGINE, 2026-11-20) */
         uint8_t *z = (uint8_t *)&set.dmore;
         for (k = 0; k < sizeof set.dmore; k++) z[k] = 0;
-        set.dperc = 0;
+        set.bl_mark = 0;
         k = 1;
     }
-    if ((!k && set_load(&set, (uint32_t)(&set.drum - &set.oct)) && set_load(&set, (uint32_t)(&set.song - &set.oct)) &&
+    if ((!k && set_load(&set, (uint32_t)(&set.bl_fire - &set.oct)) && set_load(&set, (uint32_t)(&set.song - &set.oct)) &&
          set_load(&set, (uint32_t)(&set.one_core - &set.oct)) &&
          set_load(&set, (uint32_t)(&set.accent - &set.oct)))   /* (or as they were saved before the drums and
                                                    the songs, 2026-11-19, before CORES, 2026-11-18, before COLOUR,
@@ -8182,19 +8405,10 @@ static void app_main(void)
                                                    from before it, its pad byte 0: the default) */
     if (set.rec_poly > 1u) set.rec_poly = 0;
     if (set.song >= USONGS) set.song = 0;
-    if (!k) { set.dkit = SD_DR_KIT0; sd_dr_pat0(&set.dpat); set.drum = 0; }   /* (none saved: the lab's kit, its beat) */
-    if (set.drum >= UDRUMS) set.drum = 0;
-    if (set.dperc >= SD_PCS) set.dperc = 0;
-    {                                           /* the fourth's values outside its engine's ranges (RIM and COW gone,
-                                                   2026-11-22: DATA and SONAR in their places): the engine's as chosen */
-        uint32_t i, out = 0;
-        for (i = 0; i < 8u; i++) {
-            int32_t v = set.dkit.d[SD_DR_CLAP].v[i];
-            out |= v < sd_dr_min(SD_DR_CLAP, set.dperc, i) || v > sd_dr_max(SD_DR_CLAP, set.dperc, i);
-        }
-        if (out) for (i = 0; i < 8u; i++) set.dkit.d[SD_DR_CLAP].v[i] = SD_PC_DEF[set.dperc][i];
-    }
-    set.dpad = 0;
+    bl_fix(!k || (set.bl_mark != BL_MARK && set.bl_mark != BL_MARK1 && set.bl_mark != BL_MARK2) ? 1u :
+           set.bl_mark == BL_MARK1 ? 2u : set.bl_mark == BL_MARK2 ? 3u : 0u);   /* BLAST's (none saved, or saved
+                                                   before it: its first) */
+    set.bl_mark = BL_MARK;
     accent_set(set.accent);
     BOOT_AT(LR_B_PATS);
     if (sl_load(0, &upat, sizeof upat)) {    /* (or as saved before the LOW CUTs, 2026-11-26: each patch that less
@@ -8253,23 +8467,7 @@ static void app_main(void)
         }
         if (!done) song_migrate();
     }
-    BOOT_AT(LR_B_BEATS);
-    if (sl_load(4, &udr, sizeof udr)) {      /* the beats (none saved: the factory's) */
-        uint8_t *z = (uint8_t *)&udr;
-        if (sl_load(4, &udr, (uint32_t)__builtin_offsetof(UserDrums, m))) for (k = 0; k < sizeof udr; k++) z[k] = 0;
-        else for (k = (uint32_t)__builtin_offsetof(UserDrums, m); k < sizeof udr; k++) z[k] = 0;   /* (saved before
-                                                   their ROLLs, 2026-11-20) */
-    }
-    for (k = 0; k < UDRUMS; k++) {              /* a place never saved: the factory's beat, or nothing */
-        uint32_t d, i;
-        if (udr.used >> k & 1u) continue;
-        for (d = 0; d < SD_DRS; d++)
-            for (i = 0; i < SD_DR_STEPS; i++)
-                sd_dr_step_set(&udr.p[k], d, i, k < DR_FACTORY ? (uint32_t)(DR_FBEAT[k][d][i] - '0') & 3u : 0u);
-    }
-    dr_places();
-    dr_kit_push();
-    dr_push(0);                                 /* (the drums themselves off: EDIT on DRUM) */
+    bl_push();                                  /* (BLAST as kept: its sound, FIRE, steps, EDIT) */
 #ifndef DINGHY_HOST
     {                                           /* the freeze log: what the last run left, when the watchdog made this
                                                    start (a freeze: the main loop stood 8 s) or a crash's screen did (its
@@ -8370,7 +8568,8 @@ static void app_main(void)
 #endif
 #ifdef SD_CPU_USER                              /* a measure, never shipped (dropouts on an FM-1:
                                                    DINGHY_DEFS="-DSD_CPU_USER=1 -DSD_PATCH_WORST=SD_P_SIGNAL"): the boot
-                                                   patch as it is, POLY, both tracks (B the default in fifths), the drums */
+                                                   patch as it is, POLY, both tracks (B the default in fifths), BLAST at
+                                                   each 1/8 */
     {
         uint32_t i;
         set.mode = SD_MODE_POLY;
@@ -8378,8 +8577,29 @@ static void app_main(void)
         sd_pattern_default(&seq_other);
         for (i = 0; i < SD_PSTEPS; i++) seq_other.step[i].chord[0] = 7;
         sd_engine_pattern_to(&eng, 1, &seq_other);
-        eng.dr.on = 1;
+        set.bl_on = 1;
+        set.bl_fire = SD_BF_8;
+        bl_push();
     }
+#endif
+#ifdef SD_CPU_BLAST                             /* a measure, never shipped (DINGHY_DEFS=-DSD_CPU_BLAST=1 ./build.sh, then
+                                                   tools/emu_strict.sh): the boot patch with BLAST at each 1/8, DUCK
+                                                   60 %, BOOM and DRIVE up (2: NOISE, TAIL, SCATTER and the three
+                                                   sends too) */
+    set.bl_on = 1;
+    set.bl_fire = SD_BF_8;
+    set.dkit.duck = 60;
+    set.dkit.d[0].v[SD_BL_BOOM] = 60;
+    set.dkit.d[0].v[SD_BL_DRIVE] = 60;
+#if SD_CPU_BLAST > 1
+    set.dkit.d[1].v[SD_BI_NOISE] = 40;
+    set.dkit.d[1].v[SD_BI_TAIL] = 60;
+    set.dkit.d[1].v[SD_BI_SCATTER] = 50;
+    set.dkit.d[1].v[SD_BI_DIST] = 40;
+    set.dkit.d[1].v[SD_BI_DSEND] = 30;
+    set.dkit.d[1].v[SD_BI_RSEND] = 30;
+#endif
+    bl_push();
 #endif
 
 #ifdef DINGHY_WEB
@@ -8458,13 +8678,11 @@ static void app_main(void)
         sq = seq_page() && !seq_rec && shift();   /* SEQ: the keys play (SELECT picks the step, so the
                                                    keys try a line before REC); GLO there every one transposes */
         oq = page == PAGE_ORB && !seq_rec && shift();   /* ORBIT: the same, GLO its steps */
-        if (page == PAGE_DRUM) {                /* DRUM (no synth on the keys): the pads and
-                                                   the MUTE keys; GLO the steps */
+        if (page == PAGE_BLAST && shift()) {    /* BLAST, GLO: the white keys its steps (no synth on them) */
             if (down && (fm1_in.buttons >> BTN_GLO & 1u)) gl_used = 1;
-            if (shift()) dr_keys(down); else dr_pads(down);
-            oq = 1;                             /* (as ORBIT's: no key plays the synth) */
+            bl_keys(down);
+            oq = 1;
         }
-        if (page != PAGE_DRUM) dr_clr_at = 0, dr_rec = 0;
         if (page == 5u && shift()) {            /* MACROS, GLO: F3..F4 switch (home_toggle, home_sw): not played */
             uint32_t hk = 0;
             for (k = 0; k < 27u; k++)
@@ -8504,7 +8722,6 @@ static void app_main(void)
         if (down && !sq && !oq && !seq_rec && !seq_page() && !eng.arp_on && eng.seq_run && !eng.quota[SD_SRC_HAND])
             msg(set.mode == SD_MODE_MONO ? "MONO: THE SEQ HAS THE VOICE" : "NO FREE VOICE: SEQ PLAYS");
         rec_pend_take();                        /* (REC: the next step begun, what waited for it) */
-        dr_pend_take();
         for (k = 0; k < 27u; k++) {             /* the keys let go first, then those pressed (2026-11-28: one let go
                                                    and the next pressed in the same pass, REC saw the new one first)  */
             if (up >> k & 1u && held[k]) {
@@ -8556,27 +8773,19 @@ static void app_main(void)
                 if (q == song_seen[k]) continue;
                 song_seen[k] = q;
                 if (!n || n > UPATTERNS) continue;
+                if (pat_unsaved(trk_pat(k))) seq_lost_keep(k, trk_pat(k));   /* (yours, not saved: UNDO gives
+                                                   it back) */
                 if (k == seq_trk) {
                     seqp = useq.p[n - 1u];
                     set.pattern = (uint8_t)(n - 1u);
                     if (seq_cur >= seqp.len) seq_cur = seq_bank = 0;
-                    seq_has_undo = 0;
                     seq_push();                 /* (the same pattern: an edit sent just before the load is undone) */
                 } else {
                     seq_other = useq.p[n - 1u];
                 }
             }
         }
-        if (!demo_st) {                         /* the song loaded a beat (its step's, at the bar's one): DRUM's copy
-                                                   follows */
-            static uint32_t dr_song_seen;
-            uint32_t q = eng.dr.song_seq, n = eng.dr.song_n;
-            if (q != dr_song_seen) {
-                dr_song_seen = q;
-                if (n && n <= UDRUMS) { set.dpat = udr.p[n - 1u]; set.dmore = udr.m[n - 1u]; set.drum = (uint8_t)(n - 1u); dr_has_undo = 0; dr_dirty = 1; }
-            }
-        }
-        if (dr_dirty) { dr_dirty = 0; dirty = 1; t_change = fm1_ms; }   /* (the drums' sounds and beat: kept) */
+        if (bl_dirty) { bl_dirty = 0; dirty = 1; t_change = fm1_ms; }   /* (BLAST's: kept) */
         if (set_dirty) { set_dirty = 0; dirty = 1; t_change = fm1_ms; }
 #if defined(DINGHY_HOST) || defined(DINGHY_WEB)
         midi_tick();                            /* MIDI out (on the FM-1: the timer's, APP_USB_TICK) */
@@ -8662,17 +8871,13 @@ static void app_main(void)
         if (b && browse_at) {                   /* the list open: EDIT (or OCT+) loads, HOME (or OCT-) not now; another
                                                    button closes it */
             if (b & (1u << BTN_EDIT | 1u << BTN_OCT_UP)) {
-                if (browse_kind == 4u) {        /* a beat while they play: at the bar's one */
-                    if (eng.seq_run && eng.dr.on) pat_waiting = 0x200u | (browse_to + 1u);
-                    dr_load(browse_to);
-                } else if (browse_kind == 3u) { /* a song while it plays: at the master's one, from its step 1 */
+                if (browse_kind == 3u) { /* a song while it plays: at the master's one, from its step 1 */
                     if (eng.seq_run) { eng.orb_wait = 1; pat_waiting = 0x100u | (browse_to + 1u); }
                     set.song = (uint8_t)browse_to;
                     orb_load(browse_to);
-                } else if (browse_kind == 2u) { /* a pattern while it plays: at the one, from step 1
-                                                   (seamless) */
-                    if (eng.seq_run) { eng.t[seq_trk].pat_wait = 1; pat_waiting = browse_to + 1u; }
-                    pattern_take(browse_to);
+                } else if (browse_kind == 2u) { /* a pattern (over one not saved: asked) */
+                    if (pat_unsaved(&seqp)) nsv_ask(1u << seq_trk, NSV_LOAD, browse_to);
+                    else pat_load_go(browse_to);
                 }
                 else if (browse_to == INIT_P) { /* INIT: over the place it is on, saved to an empty one */
                     init_sound();
@@ -8721,6 +8926,12 @@ static void app_main(void)
             dirty = 1;
             t_change = fm1_ms;
         }
+        if (nsv_at && fm1_ms - nsv_at > 10000u) nsv_at = 0;   /* (as SAVE: 10 s) */
+        if (nsv_at && b) {                      /* not saved, asked: OCT+ yes, OCT- no; another button, nothing */
+            if (b & (1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN)) nsv_answer((b >> BTN_OCT_UP) & 1u);
+            else nsv_at = 0;
+            b &= ~(1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN);
+        }
         if (b & (1u << BTN_SAVE)) {
             if (save_mode) save_commit();
             else if (fm1_in.buttons >> BTN_GLO & 1u) cmp_toggle();   /* GLO + SAVE: COMPARE (GLO held, not latched) */
@@ -8749,12 +8960,6 @@ static void app_main(void)
             keep_end();
             b &= ~(1u << BTN_OCT_UP | 1u << BTN_REC | 1u << BTN_OCT_DOWN);
         }
-        if (dr_clr_at && fm1_ms - dr_clr_at >= 3000u) dr_clr_at = 0;   /* (asked: 3 s to answer) */
-        if (dr_clr_at && page == PAGE_DRUM && (b & (1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN))) {   /* DRUM's CLR asked:
-                                                   OCT+ yes, OCT- no */
-            if (b & (1u << BTN_OCT_UP)) dr_clear_row(dr_cur); else dr_clr_at = 0;
-            b &= ~(1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN);
-        }
         if (clr_all_at && (page != PAGE_SETUP || fm1_ms - clr_all_at >= 3000u)) clr_all_at = 0;
         if (clr_all_at && (b & (1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN))) {   /* asked: OCT+ yes, OCT- no */
             if ((b & (1u << BTN_OCT_UP)) && setup_ask >= 2u) { clr_all_at = 0; demo_go(setup_ask - 2u); }
@@ -8764,12 +8969,9 @@ static void app_main(void)
         }
         if (b & (1u << BTN_REC)) {
             if (seq_rec) { rec_toggle(); msg("REC OFF"); }   /* SEQ recording: REC ends it on any page (never
-                                                   stuck on elsewhere; DRUM's REC its own) */
+                                                   stuck on elsewhere) */
             else if (page == PAGE_ARP) arp_keep_ask();   /* on ARP: KEEP what it played (over notes: asked) */
-            else if (page == PAGE_DRUM) {       /* on DRUM: the pads into the steps (UNDO: the beat before) */
-                dr_rec = !dr_rec;
-                if (dr_rec) { dr_keep(); if (!eng.dr.on) msg("DRUMS OFF: EDIT TURNS THEM ON"); }
-            } else rec_toggle();
+            else rec_toggle();
         }
         if (seq_rec && seq_page() && (b & (1u << BTN_ENV))) { seq_write(0, SD_ST_TIE); b &= ~(1u << BTN_ENV); }   /* (on
                                                    SEQ only: elsewhere ENV and LFO go to their pages) */
@@ -8779,16 +8981,13 @@ static void app_main(void)
            the tracks and ORBIT */
         {
             if (b & (1u << BTN_SEQ)) {
-                if (!seq_page() && page != PAGE_ORB && page != PAGE_DRUM) {   /* from another page: the one SEQ showed
-                                                   last */
-                    if (seq_last == 3u && SD_DRUMS) page = PAGE_DRUM;
-                    else if (seq_last == 2u) { page = PAGE_ORB; seq_track(0); }
+                if (!seq_page() && page != PAGE_ORB) {   /* from another page: the one SEQ showed last */
+                    if (seq_last == 2u) { page = PAGE_ORB; seq_track(0); }
                     else { page = PAGE_SEQ; seq_track(seq_last); }
                 }
                 else if (page == PAGE_SEQ && !seq_trk) seq_track(1);
                 else if (page == PAGE_SEQ) { page = PAGE_ORB; seq_track(0); }
-                else if (page == PAGE_ORB && SD_DRUMS) page = PAGE_DRUM;
-                else { page = PAGE_SEQ; seq_track(0); }   /* DRUM -> SEQ A: round its own pages, as every page
+                else { page = PAGE_SEQ; seq_track(0); }   /* ORBIT -> SEQ A: round its own pages, as every page
                                                    button */
             }
             if (b & (1u << BTN_HOME)) page = page == 5u ? PAGE_SETUP : 5u;   /* MACROS <-> SETUP (from elsewhere:
@@ -8806,15 +9005,17 @@ static void app_main(void)
                                        dmod == DMOD_TUR ? dslot : SD_MODS;
                 page = 4u;
             }
-            if (b & (1u << BTN_ARP)) page = page == PAGE_ARP ? PAGE_LOOP : page == PAGE_LOOP ? PAGE_ARP : arp_last;
+            if (b & (1u << BTN_ARP))            /* ARP, LOOPER, BLAST: what plays beside the keys (from elsewhere: the
+                                                   one it showed last) */
+                page = page == PAGE_ARP ? PAGE_LOOP : page == PAGE_LOOP ? PAGE_BLAST : page == PAGE_BLAST ? PAGE_ARP :
+                       arp_last;
             if (b & (1u << BTN_HOME | 1u << BTN_FX | 1u << BTN_ENV | 1u << BTN_LFO | 1u << BTN_ARP | 1u << BTN_SEQ))
                 gl_latch = 0;                   /* a page button: a latched GLO let go (the new page
                                                    starts on its first layer; held, it is still held) */
             if (page == 1u || page == 2u || page == 3u || page == PAGE_TIME) fx_last = page;
-            if (page == PAGE_ARP || page == PAGE_LOOP) arp_last = page;
+            if (page == PAGE_ARP || page == PAGE_LOOP || page == PAGE_BLAST) arp_last = page;
             if (page == 0u || page == PAGE_ENV || page == PAGE_FILT || page == PAGE_SUB) env_last = page;
             if (page == PAGE_SEQ) seq_last = seq_trk; else if (page == PAGE_ORB) seq_last = 2u;
-            else if (page == PAGE_DRUM) seq_last = 3u;
         }
         if (b & (1u << BTN_EDIT)) {             /* EDIT: what this page shows, on / off */
             if (page == PAGE_LOOP) {            /* EDIT on LOOPER: on, or off with its loop kept (L-LEVEL as it
@@ -8844,12 +9045,11 @@ static void app_main(void)
             uint32_t changed = 0, l = lay();
             if ((e = enc_take(ENC_SELECT)) != 0) changed = select_turn(e);   /* SELECT: which one, in a row */
             if ((e = enc_take(ENC_PRESETS)) != 0) {   /* the list (the sound as it is): EDIT loads */
-                uint32_t kind = page == PAGE_DRUM ? 4u : page == PAGE_ORB ? 3u : seq_page() ? 2u : 1u;   /* (SEQ: the
-                                                   patterns, P01..P32; ORBIT: the songs, S01..S16; DRUM: the beats,
-                                                   D01..D16) */
+                uint32_t kind = page == PAGE_ORB ? 3u : seq_page() ? 2u : 1u;   /* (SEQ: the patterns, P01..P32;
+                                                   ORBIT: the songs, S01..S16; elsewhere, BLAST too, the patches) */
                 if (!browse_at || browse_kind != kind) {
                     browse_kind = kind;
-                    browse_to = kind == 4u ? set.drum : kind == 3u ? set.song : kind == 2u ? set.pattern : pat_init ? INIT_P : set.patch;
+                    browse_to = kind == 3u ? set.song : kind == 2u ? set.pattern : pat_init ? INIT_P : set.patch;
                 }
                 while (e) {                     /* a detent a place (the patches past the empty user places) */
                     browse_to = browse_step(browse_to, e > 0 ? 1 : -1);
@@ -8867,16 +9067,19 @@ static void app_main(void)
             }
             if (seq_page()) seq_knobs();        /* (it takes every encoder but PRESETS: the rest below sees 0) */
             if (page == PAGE_ORB) orb_knobs();  /* (so does ORBIT's) */
-            if (page == PAGE_DRUM) dr_knobs();  /* (and DRUM's) */
+            if (page == PAGE_BLAST) bl_knobs();  /* (and BLAST's) */
             if ((e = enc_take(ENC_ALGORITHM)) != 0) {   /* ALGORITHM: the knobs' layer, round (the row on the hint
                                                    line; SEQ's own, above: GLO there its SCALE) */
                 const char *const *ln;
                 uint32_t n = lay_names(&ln), was = pg_lay[page & 15u];
                 if (n > 1u) lay_to(step_mod(was, e, n));
             }
-            if (page == PAGE_ENV || (page == PAGE_FILT && l == LF_ENV)) {   /* an envelope: A D S R, 0..127 */
+            if (page == PAGE_ENV && l == LE_MORE) {   /* ENV's MORE: TRIG 1, TRIG 2 */
+                if ((e = enc_take(ENC_KNOB1)) != 0) trig_turn(0, e), changed = 1;
+                if ((e = enc_take(ENC_KNOB2)) != 0) trig_turn(1, e), changed = 1;
+            } else if (page == PAGE_ENV || (page == PAGE_FILT && l == LF_ENV)) {   /* an envelope: A D S R, 0..127 */
                 static const uint8_t KN[4] = {ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4};
-                uint8_t *ev = page == PAGE_FILT ? &pat.e3_a : l ? &pat.e2_a : &pat.e1_a;
+                uint8_t *ev = page == PAGE_FILT ? &pat.e3_a : l == LE_ENV2 ? &pat.e2_a : &pat.e1_a;
                 for (k = 0; k < 4u; k++)
                     if ((e = enc_take(KN[k])) != 0) {
                         int32_t v = (int32_t)ev[k] + enc_far(e, 64u) * 2;
@@ -8894,6 +9097,7 @@ static void app_main(void)
                     pat.f_vel = (uint8_t)(v < 0 ? 0 : v > 100 ? 100 : v);
                     changed = 1;
                 }
+                if ((e = enc_take(ENC_KNOB3)) != 0) trig_turn(2, e), changed = 1;   /* TRIG 3: ENV 3's */
             } else if (page == PAGE_FILT) {     /* FILTER: CUTOFF RES ENV KEY */
                 if ((e = enc_take(ENC_KNOB1)) != 0) {   /* a quarter semitone a detent */
                     int32_t v = (int32_t)pat.f_cut + enc_far(e, 456u) * 147;   /* (65535 / 114 / 4) */
@@ -9124,11 +9328,11 @@ static void app_main(void)
                     if (c >= 3u) msg("STRUCK BY A BEAT: SYNCED");
                     else m = lmode_at(c, e > 0);
                 }
-                if ((e = enc_take(ENC_KNOB4)) != 0) {   /* CYCLE: LOOPS NOTE ONCE KICK SNARE RADAR 1 BAR (no drums:
-                                                   KICK and SNARE not in the turn) */
-                    uint32_t v = SD_DRUMS || c < 3u ? c : c < 5u ? 3u : c - 2u;
-                    v = step_lim(v, e, SD_DRUMS ? 8u : 6u);   /* (BEAT last, 2026-11-27) */
-                    m = lmode_at(SD_DRUMS || v < 3u ? v : v + 2u, sy);
+                if ((e = enc_take(ENC_KNOB4)) != 0) {   /* CYCLE: LOOPS NOTE ONCE BLAST RADAR 1 BAR BEAT (SNARE's
+                                                   place not in the turn) */
+                    uint32_t v = c < 4u ? c : c - 1u;
+                    v = step_lim(v, e, 7u);
+                    m = lmode_at(v < 4u ? v : v + 1u, sy);
                 }
                 if (m != m0) pat.lfo_mode[lk] = LMODE_BITS[m % LMODES], changed = 1;
             } else if (page == 3u) {            /* SPACE: the plate; FREEZE: FREEZE PITCH; MORE: SHIMMER */
@@ -9473,9 +9677,18 @@ static void app_main(void)
         {                                       /* the brake (app_audio): blocks held back, the CPU full; or, before
                                                    it, a voice let go (sd_shed) */
             static uint32_t held_seen, held_at, shed_seen;
-            if (aud_held != held_seen && fm1_ms - held_at >= 3000u) {
+#ifdef SD_FAKE_OVERLOAD
+            {                                   /* (the host: a block held back at this time, its screen made) */
+                static uint8_t faked;
+                if (!faked && fm1_ms >= (uint32_t)(SD_FAKE_OVERLOAD)) { faked = 1; aud_held++; }
+            }
+#endif
+            if (aud_held != held_seen && fm1_ms - held_at >= 3000u) {   /* CORE OVERLOAD over the picture; where
+                                                   the picture is not drawn, what eases it on the hint line */
                 held_seen = aud_held; held_at = fm1_ms;
-                msg("CPU FULL: TURN AN ENGINE OFF");
+                ovl_at = fm1_ms ? fm1_ms : 1u;
+                ovl_n++;
+                if (browse_at || dlist_at || page_full() || save_mode || saved_at || demo_st) msg(ovl_fix());
             } else if (eng.shed_n != shed_seen && fm1_ms - held_at >= 3000u) {
                 shed_seen = eng.shed_n; held_at = fm1_ms;
                 msg("CPU FULL: A VOICE LET GO");
@@ -9516,11 +9729,11 @@ static void app_main(void)
             fm1_led_key(BTN_FX, (page >= 1u && page <= 3u) || page == PAGE_TIME);
             fm1_led_key(BTN_ENV, page == 0u || page == PAGE_ENV || page == PAGE_FILT || page == PAGE_SUB);
             fm1_led_key(BTN_LFO, page == 4u);
-            fm1_led_key(BTN_ARP, page == PAGE_ARP || page == PAGE_LOOP);
-            fm1_led_key(BTN_SEQ, seq_page() || page == PAGE_ORB || page == PAGE_DRUM);
+            fm1_led_key(BTN_ARP, page == PAGE_ARP || page == PAGE_LOOP || page == PAGE_BLAST);
+            fm1_led_key(BTN_SEQ, seq_page() || page == PAGE_ORB);
             fm1_led_key(BTN_EDIT, browse_at || sw == SW_WAIT ? (fm1_ms / 200u) & 1u : sw == SW_ON || sw == SW_LOOP);   /* EDIT lit: what this page shows
                                                    is on (the list open: it blinks, it loads) */
-            fm1_led_key(BTN_REC, seq_rec || dr_rec);
+            fm1_led_key(BTN_REC, seq_rec);
         }
         click_want = (uint8_t)(set.click == 2u || (set.click == 1u && seq_rec));
 
@@ -9554,7 +9767,6 @@ static void app_main(void)
             LR_AT(LR_SAVE + 3);
             if (save_pending & 4u) bad |= slot_save(3, &usong, sizeof usong);
             LR_AT(LR_SAVE + 4);
-            if (save_pending & 8u) bad |= slot_save(4, &udr, sizeof udr);
             LR_AT(LR_SAVE + 5);
             if (save_pending & 1u) bad |= slot_save(0, &upat, sizeof upat);
             if (!(store_off & 16u)) {           /* (the settings with it: the start takes the patch and pattern saved) */

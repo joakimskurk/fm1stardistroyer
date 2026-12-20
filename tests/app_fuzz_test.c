@@ -9,7 +9,8 @@
  *   a hang       the main loop not back in 10 s of the computer's time (on the FM-1 the watchdog restarts it after
  *                8 s): the input that led there is printed
  *   memory       anything out of bounds, a signed overflow (tests/run_tests.sh builds it with ASan and UBSan)
- *   a stuck note a voice still held by a key or MIDI after all of them were let go
+ *   a stuck note a voice still held by a key or MIDI after all of them were let go (HOLD on at the end, GLO + SEL:
+ *               its notes go on by design, till the next hand)
  *   no reach     fewer than 12 of the 15 pages seen
  *   the sound    a sample past 32767 (the platform clips there: a hard clip), or no sound at all
  * The host runs the audio between the main loop's passes, so what an interrupt in the middle of one could do is the
@@ -148,7 +149,7 @@ __attribute__((destructor)) static void fuzz_check(void)
     uint32_t i, held = 0, pages = 0, bad = 0;
     struct itimerval off = {{0, 0}, {0, 0}};
     setitimer(ITIMER_REAL, &off, 0);
-    for (i = 0; i < SD_VOICES; i++) held += eng.voice[i].gate && eng.voice[i].src == SD_SRC_HAND;
+    for (i = 0; i < SD_VOICES && !eng.arp_hold; i++) held += eng.voice[i].gate && eng.voice[i].src == SD_SRC_HAND;
     for (i = 0; i < 15u; i++) pages += fz_pages >> i & 1u;
     fprintf(stderr, "      the masher: %u events over %u s, %u pages seen, the demo %u s, peak %u, %u of %u blocks sounding\n",
             fz_n, (fz_end - 1800u) / 1000u, pages, fz_demo_ms / 1000u, fz_peak, fz_loud, fz_blocks);

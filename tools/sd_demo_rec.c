@@ -88,12 +88,14 @@ static void runs_body(const void *now_, void *last_, uint32_t n)   /* runs (as r
     }
     memcpy(b, a, n);
 }
+#if SD_DRUMS
 static void beat_runs(SdDrumPat *lp_, SdDrumMore *lm, uint32_t wait)
 {
     ev(SD_DO_DBEAT | wait);
     runs_body(&e.dr.pat_in, lp_, sizeof *lp_);
     runs_body(&e.dr.more_in, lm, sizeof *lm);
 }
+#endif
 
 static uint8_t nq[512][2];
 static uint32_t nn;
@@ -124,9 +126,11 @@ static void rec_render(int end)
         for (i = 0; i < sizeof lp; i++) ((uint8_t *)&lp)[i] = (uint8_t)~((uint8_t *)&e.patch_in)[i];
         for (k = 0; k < 2u; k++) for (i = 0; i < sizeof lt[k]; i++) ((uint8_t *)&lt[k])[i] = (uint8_t)~((uint8_t *)&e.t[k].pat_in)[i];
         for (i = 0; i < sizeof lo; i++) ((uint8_t *)&lo)[i] = (uint8_t)~((uint8_t *)&e.orb_in)[i];
+#if SD_DRUMS
         for (i = 0; i < sizeof lk; i++) ((uint8_t *)&lk)[i] = (uint8_t)~((uint8_t *)&e.dr.kit)[i];
         for (i = 0; i < sizeof ldp; i++) ((uint8_t *)&ldp)[i] = (uint8_t)~((uint8_t *)&e.dr.pat_in)[i];
         for (i = 0; i < sizeof ldm; i++) ((uint8_t *)&ldm)[i] = (uint8_t)~((uint8_t *)&e.dr.more_in)[i];
+#endif
         for (i = 0; i < SD_DEMO_NF; i++) ls[i] = sd_demo_get(&e, i) ^ 1;
         lg = -1;
     }
@@ -143,11 +147,15 @@ static void rec_render(int end)
             runs(&e.t[k].pat_in, &lt[k], sizeof lt[k], SD_DO_PAT | k << 4 | (e.t[k].pat_wait ? 32u : 0u));
         }
     if (first || e.orb_seq != oseq) { oseq = e.orb_seq; runs(&e.orb_in, &lo, sizeof lo, SD_DO_ORB | (e.orb_wait ? 32u : 0u)); }
-    if (first || memcmp(&e.dr.kit, &lk, sizeof lk)) runs(&e.dr.kit, &lk, sizeof lk, SD_DO_DKIT);   /* (the drums) */
+#if SD_DRUMS                                    /* (the drums: a build with them) */
+    if (first || memcmp(&e.dr.kit, &lk, sizeof lk)) runs(&e.dr.kit, &lk, sizeof lk, SD_DO_DKIT);
     if (first || e.dr.pat_seq != dseq) {        /* (their beat: the beat's runs, then its MORE's, in one event) */
         dseq = e.dr.pat_seq;
         beat_runs(&ldp, &ldm, e.dr.pat_wait ? 32u : 0u);
     }
+#else
+    (void)lk; (void)ldp; (void)ldm; (void)dseq;
+#endif
     for (i = 0; i < nn; i++) { ev(SD_DO_NOTE); put8(nq[i][0]); put8(nq[i][1]); }
     nn = 0;
     if (master != lg) { ev(SD_DO_GAIN); putv((uint32_t)master); lg = master; }

@@ -113,7 +113,7 @@ static void patterns(void)
 /* ---- gestures */
 static void fx_to(int to, double s0) { go_to("FX", to, s0); }
 static void home_to(int to, double s0) { go_to("HOME", to, s0); }
-static void seq_to(int to, double s0) { go_to("SEQ", to, s0); }
+static void seq_to(int to, double s0) { go_to(to == PG_BLAST ? "ARP" : "SEQ", to, s0); }   /* (BLAST: ARP's third) */
 static void hand(const uint8_t *n, uint32_t k, double down, double up)   /* keys pressed and let go together */
 {
     uint32_t i;

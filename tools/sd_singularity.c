@@ -158,8 +158,8 @@ static void arp_on(double s, uint32_t mode, uint32_t div, uint32_t octs, uint32_
 }
 static void arp_off(double s)
 {
-    go_every("ARP", PG_ARP, s - 0.34, 0.66);   /* (from LOOPER's side: ARP twice, quick) */
-    if (at(s + 1)) { act(); e.arp_on = 0; e.arp_hold = 0; say("EDIT: ARP OFF"); }
+    go_every("ARP", PG_ARP, s - 0.34, 0.66);   /* (from LOOPER's side: BLAST, ARP; from elsewhere LOOPER first, quick) */
+    if (at(s + 1.6)) { act(); e.arp_on = 0; e.arp_hold = 0; say("EDIT: ARP OFF"); }
 }
 static void hand(const uint8_t *n, uint32_t k, double down, double up)   /* keys pressed and let go together */
 {
@@ -197,7 +197,7 @@ static int score(void)
     seq_to(PG_SEQA, BAR(5) + 1);                      /* EDIT: SEQ A off, PLAY running on (STOP would park the loop) */
     if (at(BAR(5) + 2)) track_on(0, 0);
     arp_off(BAR(5) + 3);
-    arp_to(PG_LOOP, BAR(5) + 5);
+    arp_to(PG_LOOP, BAR(5) + 5.4);
     if (at(BAR(5) + 10)) reverse_toggle();
     if (at(BAR(6))) loop_octave(0);             /* TOOLS' OCTAVE down: over the bar, onto its grid */
     fx_to(PG_SPACE, BAR(7));
@@ -262,8 +262,8 @@ static int score(void)
     seq_to(PG_ORB, BAR(18) + 2);
     if (at(BAR(18) + 2.6)) orbit_load(&ORB);
     if (at(BAR(18) + 3.2)) orbit_edit(1);
-    go_every("ARP", PG_ARP, BAR(18) + 3.8, 0.6);   /* (ARP: LOOPER, the one it showed last; ARP again, quick) */
-    arp_on(BAR(18) + 5, SD_AM_RND, 2, 2, 35);
+    go_every("ARP", PG_ARP, BAR(18) + 3.8, 0.6);   /* (ARP: LOOPER, the one it showed last; BLAST, ARP, quick) */
+    arp_on(BAR(18) + 5.6, SD_AM_RND, 2, 2, 35);
     seq_to(PG_SEQA, BAR(18) + 12);
     pot(__LINE__, 4092, BAR(18), BAR(19));
     if (at(BAR(19))) track_on(0, 1);

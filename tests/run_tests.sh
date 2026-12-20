@@ -37,11 +37,13 @@ run "REC's HOLD: a held chord's note changed, the rest goes on; keys 60 ms apart
 run "REC MONO (the default): the same playing, one note a step, no HOLD or chord" "$OUT/app_hold_test" "$OUT/app_hold_test" tests/scripts/hold2.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_lane_test" tests/app_lane_test.c
 run "ORBIT: a lane picks its destination beside it, then its amount" "$OUT/app_lane_test" "$OUT/app_lane_test" tests/scripts/ob2.txt
-$CC -DDINGHY_HOST -DSD_DRUMS=1 -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_layers_test" tests/app_layers_test.c   # (every page: the drums' too, SD_DRUMS=1)
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_layers_test" tests/app_layers_test.c
 run "ALGORITHM's layers: every page's every layer shown, every knob there does something" "$OUT/app_layers_test" "$OUT/app_layers_test" tests/scripts/lay1.txt
-$CC -DDINGHY_HOST -DSD_DRUMS=1 -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_drum4_test" tests/app_drum4_test.c   # (the drums' code kept: SD_DRUMS=1)
-run "DRUM: ALGORITHM the layers, the pads the drum, KIT's K4 the fourth's ENGINE" "$OUT/app_drum4_test" "$OUT/app_drum4_test" tests/scripts/dr4.txt
-$CC -DDINGHY_HOST -DSD_DRUMS=1 -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_recoff_test" tests/app_recoff_test.c   # (REC on DRUM: SD_DRUMS=1)
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_blast_test" tests/app_blast_test.c
+run "BLAST: silent off, EDIT, its layers, FIRE 1/4, its steps and their values; a start's old bytes" "$OUT/app_blast_test" "$OUT/app_blast_test" tests/scripts/bl1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_overload_test" tests/app_overload_test.c
+run "CORE OVERLOAD: a held block, its screen 3 s, what eases it" "$OUT/app_overload_test" "$OUT/app_overload_test" tests/scripts/ovl1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_recoff_test" tests/app_recoff_test.c
 run "SEQ's REC ends from any page; ENV and LFO go to their pages" "$OUT/app_recoff_test" "$OUT/app_recoff_test" tests/scripts/rec3.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_recgate_test" tests/app_recgate_test.c
 run "REC writes each note's GATE from how long it was held" "$OUT/app_recgate_test" "$OUT/app_recgate_test" tests/scripts/recg.txt
@@ -64,18 +66,14 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "RADAR off: the hint over its picture holds still (no flicker)" "$OUT/app_flick_test" "$OUT/app_flick_test" tests/scripts/flick1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_keepask_test" tests/app_keepask_test.c
 run "REC on ARP: KEEP into an empty track, else asked which" "$OUT/app_keepask_test" "$OUT/app_keepask_test" tests/scripts/keep1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_nsv_test" tests/app_nsv_test.c
+run "a pattern not saved: PRESETS and ORBIT ask, the song's load keeps it on UNDO" "$OUT/app_nsv_test" "$OUT/app_nsv_test" tests/scripts/nsv1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_stat_test" tests/app_stat_test.c
 run "the status line: HOLD and the mode apart; a greyed knob's message goes with its why" "$OUT/app_stat_test" "$OUT/app_stat_test" tests/scripts/stat1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_tail_test" tests/app_tail_test.c
 run "ORBIT's LOOP and FREEZE pitch: packed, old songs, the engine" "$OUT/app_tail_test" "$OUT/app_tail_test" tests/scripts/ot1.txt
-$CC -DDINGHY_HOST -DSD_DRUMS=1 -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_drum_test" tests/app_drum_test.c   # (the drums' code kept: SD_DRUMS=1)
-run "the drums: DRUM's steps, MIX, a beat loaded and saved; the saves before them kept" "$OUT/app_drum_test" "$OUT/app_drum_test" tests/scripts/dr1.txt
-run "the drums: a song's step names a beat" "$OUT/app_drum_test" "$OUT/app_drum_test" tests/scripts/dr2.txt
-run "the drums: a song's step turns them off" "$OUT/app_drum_test" "$OUT/app_drum_test" tests/scripts/dr3.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_rec_test" tests/app_rec_test.c
 run "REC while it plays: SEQ's keys on the nearest step as heard" "$OUT/app_rec_test" "$OUT/app_rec_test" tests/scripts/rec1.txt
-$CC -DDINGHY_HOST -DSD_DRUMS=1 -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_rec_test_dr" tests/app_rec_test.c
-run "REC while it plays: DRUM's pads on the nearest step as heard (SD_DRUMS=1)" "$OUT/app_rec_test_dr" "$OUT/app_rec_test_dr" tests/scripts/rec2.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_dub_test" tests/app_dub_test.c
 run "SEQ's DUB: a key joins the step's chord, nothing taken" "$OUT/app_dub_test" "$OUT/app_dub_test" tests/scripts/dub1.txt
 $CC -DDINGHY_HOST -DDUB_UNDO -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_dub_undo_test" tests/app_dub_test.c

@@ -318,7 +318,7 @@ static const char *lab_dst_full(uint32_t d)     /* a destination as the FM-1's l
 }
 static const char *lab_src_full(uint32_t m)     /* a source as the FM-1's list names it: where it comes from, its name */
 {
-    static char full[SD_MSRCS][32];         /* (KICK's with DRUM is 26: it ran into SNARE's at 24) */
+    static char full[SD_MSRCS][32];         /* (its group and its name: 26 at most, room to spare) */
     char *p = full[m];
     if (!*p) { if (*SRC_GRP[m]) { p = put(p, SRC_GRP[m]); *p++ = ' '; } p = put(p, SRC_PARAM[m]); *p = 0; }
     return full[m];

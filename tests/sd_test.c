@@ -71,6 +71,7 @@ static void run(SdEngine *e, int32_t *out, uint32_t frames, uint32_t chunk)
     }
 }
 
+#if SD_DRUMS
 /* The drums (sd_drums.h, 2026-11-19): the default kit's beat sounds on the grid, the same in any chunks; every value
  * at its ends, the accents, the levels and the pans at theirs, the matrix's moves on the macros and the level square
  * at full both ways: no overflow (UBSan's run), never past full scale; VOLUME ducks the synth under the kick */
@@ -241,6 +242,474 @@ static void test_drums(void)
     }
     (void)en;
 }
+#endif
+
+#if !SD_DRUMS
+/* BLAST (sd_blast.h): its kick on the master's grid. Its steps heard at their 16ths, the same in any chunks; FIRE's
+ * others counted; every value at its ends with the matrix full both ways and PAN at both ends: no overflow (UBSan's
+ * run), never past full scale, never one side alone; off or stopped: nothing; BLAST as a source ducks a held note
+ * (VOLUME at -100 %), DUCK the same without a slot; an ENV's TRIG on its hits; B TUNE in the key */
+static void bl_setup(SdEngine *e, const SdPatch *p, uint32_t fire, uint32_t steps)
+{
+    SdPattern em;
+    sd_engine_init(e);
+    if (p) sd_engine_patch(e, p);
+    sd_pattern_empty(&em);                      /* (SEQ A empty: it plays, the synth silent; BLAST alone) */
+    if (fire != SD_BF_SEQA) sd_engine_pattern(e, &em);
+    e->bpm = 120;
+    e->bl.on = 1;
+    e->bl.fire = (uint8_t)fire;
+    e->bl.steps = steps;
+    e->seq_run = 1;
+}
+static uint32_t bl_quarters(void)               /* the steps: a hit each quarter, the one accented */
+{
+    uint32_t s = 0, k;
+    for (k = 0; k < 16u; k += 4u) s = SD_BL_SET(s, k, k ? 1u : 2u);
+    return s;
+}
+static void test_blast(void)
+{
+    static const uint32_t CH[] = {1, 7, 33, 256};
+    uint32_t c, i, k, side, n;
+    int32_t pk = 0, pl, pr;
+    SdPatch q = SD_PATCH[0];
+    q.fx_off = 0xFFu;                           /* (the synth's engines off: BLAST alone, no note played) */
+    bl_setup(&e1, &q, SD_BF_STEPS, bl_quarters());
+    run(&e1, a, N, 256);
+    for (i = 0; i < 2u * N; i++) { int32_t v = a[i] < 0 ? -a[i] : a[i]; if (v > pk) pk = v; }
+    CHECK(pk > 8000 && pk <= 32767, "BLAST: a quarter's peak %d (want 8000 .. 32767)", pk);
+    CHECK(e1.bl.cnt == 8u, "BLAST: 4 s at 120 BPM, a hit each quarter: %u (want 8)", e1.bl.cnt);
+    bl_setup(&e2, &q, SD_BF_STEPS, bl_quarters());   /* (each hit at its quarter: 22050 frames apart, to a sub-block) */
+    for (n = 0, i = 0, k = 0; i < N; i += SD_SUB) {
+        run(&e2, b, SD_SUB, SD_SUB);
+        if (e2.bl.cnt == k) continue;
+        k = e2.bl.cnt;
+        n += i % (SD_FS / 2u) >= SD_SUB;
+    }
+    CHECK(n == 0u && k == 8u, "BLAST: %u of %u hits off their quarter", n, k);
+    for (c = 0; c < sizeof CH / sizeof CH[0]; c++) {
+        bl_setup(&e2, &q, SD_BF_STEPS, bl_quarters());
+        run(&e2, b, N, CH[c]);
+        for (i = 0; i < 2u * N && a[i] == b[i]; i++) {}
+        CHECK(i == 2u * N, "BLAST in chunks of %u: frame %u differs", CH[c], i / 2u);
+    }
+    bl_setup(&e1, &q, SD_BF_STEPS, bl_quarters());   /* off, or stopped: silent */
+    e1.bl.on = 0;
+    run(&e1, a, SD_FS, 256);
+    for (pk = 0, i = 0; i < 2u * SD_FS; i++) pk |= a[i];
+    CHECK(!pk && !e1.bl.cnt, "BLAST off: silent (%d, %u hits)", pk, e1.bl.cnt);
+    bl_setup(&e1, &q, SD_BF_STEPS, 0);          /* on, no steps: silent too */
+    run(&e1, a, SD_FS, 256);
+    for (pk = 0, i = 0; i < 2u * SD_FS; i++) pk |= a[i];
+    CHECK(!pk && !e1.bl.cnt, "BLAST without steps: silent (%d, %u hits)", pk, e1.bl.cnt);
+    bl_setup(&e1, &q, SD_BF_STEPS, bl_quarters());
+    e1.seq_run = 0;
+    run(&e1, a, SD_FS, 256);
+    CHECK(!e1.bl.cnt, "BLAST stopped: no hit (%u)", e1.bl.cnt);
+    {                                           /* FIRE's others, 2 s at 120 BPM */
+        static const uint32_t F[] = {SD_BF_4, SD_BF_8, SD_BF_SEQA, SD_BF_SEQB}, W[] = {4, 8, 0, 0};
+        for (k = 0; k < 4u; k++) {
+            bl_setup(&e1, &q, F[k], 0);
+            run(&e1, a, 2u * SD_FS, 256);
+            if (k < 2u) CHECK(e1.bl.cnt == W[k], "BLAST FIRE %s: %u hits in 2 s (want %u)", k ? "1/8" : "1/4", e1.bl.cnt, W[k]);
+            else if (k == 2u) CHECK(e1.bl.cnt >= 4u, "BLAST FIRE SEQ A: %u hits on its notes in 2 s (want some)", e1.bl.cnt);
+            else CHECK(e1.bl.cnt == 0u, "BLAST FIRE SEQ B: %u hits (B empty: none)", e1.bl.cnt);
+        }
+        {                                       /* RADAR: a hit on each of its 1s */
+            SdPatch r = q;
+            uint32_t ones = 0, last;
+            r.tur_set = 0x80u; r.tur_ld = 5u;
+            bl_setup(&e1, &r, SD_BF_RADAR, 0);
+            for (i = 0, last = e1.tur_count; i < 2u * SD_FS; i += SD_SUB) {
+                run(&e1, a, SD_SUB, SD_SUB);
+                if (e1.tur_count != last) { last = e1.tur_count; ones += e1.tur_reg & 1u; }
+            }
+            CHECK(ones > 2u && (e1.bl.cnt == ones || e1.bl.cnt + 1u == ones || e1.bl.cnt == ones + 1u),
+                  "BLAST FIRE RADAR: %u hits, %u ones", e1.bl.cnt, ones);
+        }
+    }
+    for (side = 0; side < 2u; side++) {         /* every value at its top, then its bottom; the matrix full; PAN */
+        SdPatch p = q;
+        uint32_t s = 0;
+        p.mod[0].src = SD_MS_LFO1; p.mod[0].dst = SD_MD_BBOOM; p.mod[0].amt = 32767;
+        p.mod[1].src = SD_MS_LFO1; p.mod[1].dst = SD_MD_BDECAY; p.mod[1].amt = -32767;
+        p.mod[2].src = SD_MS_LFO1; p.mod[2].dst = SD_MD_BPUNCH; p.mod[2].amt = 32767;
+        p.mod[3].src = SD_MS_LFO1; p.mod[3].dst = SD_MD_BDRIVE; p.mod[3].amt = -32767;
+        p.mod[4].src = SD_MS_LFO1; p.mod[4].dst = SD_MD_BLVL; p.mod[4].amt = 32767;
+        p.mod[5].src = SD_MS_LFO1; p.mod[5].dst = SD_MD_BTUNE; p.mod[5].amt = 32767;
+        p.mod[6].src = SD_MS_LFO1; p.mod[6].dst = SD_MD_BSWEEP; p.mod[6].amt = 32767;
+        p.lfo_shape[0] = SD_LS_SQR; p.lfo_rate[0] = 30000;
+        for (k = 0; k < 16u; k++) s = SD_BL_SET(s, k, k & 1u ? 2u : 1u);
+        bl_setup(&e1, &p, SD_BF_STEPS, s);
+        for (k = 0; k < 8u; k++) e1.bl.v[k] = side ? SD_BL_MIN[k] : SD_BL_MAX[k];
+        e1.bl.level = 100;
+        e1.bl.pan = (int8_t)(side ? -99 : 99);
+        run(&e1, a, N, 256);
+        for (pk = pl = pr = 0, i = 0; i < N; i++) {
+            int32_t l = a[2u * i] < 0 ? -a[2u * i] : a[2u * i], r = a[2u * i + 1u] < 0 ? -a[2u * i + 1u] : a[2u * i + 1u];
+            if (l > pk) pk = l;
+            if (r > pk) pk = r;
+            if (l > pl) pl = l;
+            if (r > pr) pr = r;
+        }
+        CHECK(pk <= 32767 && pk > 1000, "BLAST at its %s: the peak %d", side ? "bottoms" : "tops", pk);
+        CHECK(side ? pl > pr * 2 && pr * 6 > pl : pr > pl * 2 && pl * 6 > pr,
+              "BLAST PAN %s: L %d R %d (the near side whole, the far a quarter, never gone)", side ? "L99" : "R99", pl, pr);
+    }
+    {                                           /* BLAST as a source: VOLUME at -100 % ducks a held note; DUCK alike */
+        SdPatch p = SD_PATCH[0];
+        double nd = 0, du = 0, dk = 0;
+        uint32_t len = SD_FS * 2u;
+        p.fx_off = 0xFFu;
+        for (side = 0; side < 3u; side++) {
+            SdEngine *e = side == 1u ? &e2 : &e1;
+            int32_t *o = side == 1u ? b : a;
+            if (side == 1u) { p.mod[0].src = SD_MS_KICK; p.mod[0].dst = SD_MD_VOL; p.mod[0].amt = -32767; }
+            if (side == 2u) p.mod[0].src = 0;
+            bl_setup(e, &p, SD_BF_STEPS, bl_quarters());
+            e->t[0].mute = 1;                   /* (SEQ A OFF: the key's note held, A keeping time) */
+            e->bl.level = 0;                    /* (BLAST unheard: the synth alone) */
+            if (side == 2u) e->bl.duck = 100;
+            sd_engine_note(e, 57, 110);
+            run(e, o, len, 256);
+            for (i = SD_FS; i < len; i++) {
+                double v = (double)o[2u * i] * o[2u * i];
+                if (side == 0u) nd += v; else if (side == 1u) du += v; else dk += v;
+            }
+        }
+        CHECK(nd > 1e9 && du < nd * 0.8, "BLAST to VOLUME at -100 %%: a held note ducked to %.2f of its energy (want under "
+              "0.8: its envelope, short)",
+              nd > 0 ? du / nd : 0.0);
+        CHECK(nd > 1e9 && dk < nd * 0.7, "BLAST's DUCK 100: %.2f of the synth's energy (want under 0.7)", nd > 0 ? dk / nd : 0.0);
+    }
+    {                                           /* an ENV's TRIG on its hits: ENV 1 restarts at each, held */
+        SdPatch p = T_GLASS;
+        uint32_t f, n1 = 0, was = 1, hits = 0, last;
+        p.lv |= 4u | SD_LV_EB;                  /* (ENV 1: BLAST) */
+        p.e1_a = 40; p.e1_d = 30; p.e1_s = 30;
+        bl_setup(&e1, &p, SD_BF_8, 0);
+        e1.t[0].mute = 1;
+        e1.bl.level = 0;
+        sd_engine_note(&e1, 60, 100);
+        for (f = 0, last = 0; f < 2u * SD_FS; f += SD_SUB) {
+            const SdVoice *v = &e1.voice[e1.m_last];
+            run(&e1, a, SD_SUB, SD_SUB);
+            if (f < SD_FS / 4u) { was = v->env1.stage == SD_ENV_ATTACK; last = e1.bl.cnt; continue; }
+            if (v->env1.stage == SD_ENV_ATTACK && !was) n1++;
+            hits += e1.bl.cnt != last;
+            last = e1.bl.cnt;
+            was = v->env1.stage == SD_ENV_ATTACK;
+        }
+        CHECK(hits >= 6u && n1 >= hits - 1u && n1 <= hits + 1u, "ENV 1's TRIG BLAST: %u restarts for %u hits", n1, hits);
+        CHECK(e1.bl.pumpq == 0 || e1.bl.fol > 0, "PUMP: its source from its follower (%d)", e1.bl.pumpq);
+        {                                       /* PUMP: up at each hit (~2 ms), let go over ~190 ms */
+            int32_t top = 0, low = 32767;
+            for (f = 0; f < SD_FS / 2u; f += SD_SUB) {
+                run(&e1, a, SD_SUB, SD_SUB);
+                if (e1.bl.pumpq > top) top = e1.bl.pumpq;
+                if (e1.bl.pumpq < low) low = e1.bl.pumpq;
+            }
+            CHECK(top >= 32000 && low < top / 2, "PUMP at 1/8: up to %d, down to %d between (want full, then under half)",
+                  top, low);
+        }
+    }
+    {                                           /* B TUNE: whole semitones in the master key (C minor: no E, no A) */
+        SdPatch p = q;
+        SdPattern pt;
+        uint32_t bad = 0, seen = 0, t;
+        sd_pattern_default(&pt);
+        pt.scale = SD_SC_MINOR; pt.root = SD_ROOT_SET | 0u;
+        p.mod[0].src = SD_MS_LFO1; p.mod[0].dst = SD_MD_BTUNE; p.mod[0].amt = 32767;
+        p.lfo_rate[0] = 9000;
+        bl_setup(&e1, &p, SD_BF_8, 0);
+        sd_engine_pattern(&e1, &pt);
+        e1.bl.v[SD_BL_TUNE] = 36;               /* (C) */
+        for (i = 0, t = 0; i < 4u * SD_FS; i += SD_SUB) {
+            run(&e1, a, SD_SUB, SD_SUB);
+            if (!e1.bl.hit) continue;
+            t = (uint32_t)(36 + e1.bl.tn) % 12u;
+            seen |= 1u << t;
+            bad += t == 4u || t == 9u || t == 1u || t == 6u || t == 11u;
+        }
+        CHECK(!bad && (seen & ~1u), "B TUNE in C minor: %u hits out of the key, notes seen %03x", bad, seen);
+    }
+}
+
+/* BLAST's IMPACT and SEND: SCATTER 0 every hit the same, 100 each its own angle and point (an accent straight); NOISE
+ * and COLOR's brightness; TAIL longer, and still at rest after; the sends 0 the dry alone, sample for sample, each
+ * send heard in its engine (DIST waking DISTROY, D-SEND and R-SEND a tail after the kick is gone); every value at its
+ * top with every send through a patch with its engines on: no overflow (UBSan's run), never past full scale */
+static double bl_energy(const int32_t *x, uint32_t from, uint32_t to, int hi)   /* (hi: the first difference's) */
+{
+    double s = 0;
+    uint32_t i;
+    for (i = from; i < to; i++) {
+        double v = hi ? (double)x[2u * i] - x[2u * i - 2u] : (double)x[2u * i];
+        s += v * v;
+    }
+    return s;
+}
+static SdSpaceMem bl_sm;
+static void bl_one(SdEngine *e, const SdPatch *p)  /* one hit, nothing else playing (SPACE's memory: the plate, or
+                                                   the room with bl_room) */
+{
+    static uint8_t bl_room;
+    memset(&bl_sm, 0, sizeof bl_sm);
+    sd_engine_init(e);
+    e->sm = &bl_sm;
+    e->sp_room = bl_room;
+    bl_room ^= 1u;
+    if (p) sd_engine_patch(e, p);
+    e->bl.req = SD_BL_VN;
+}
+/* each step its own: VEL (its envelope's top), PITCH (B TUNE's note over TUNE), ROLL (its hits over its 16th, evenly),
+   PROB (a step at 0 never, at 50 about half); FOLLOW: ROOT A, ROOT B a track's transpose (to the nearest, within a
+   tritone); DUCK with DIST: the kick's own way into DISTROY never ducked, the synth's dipped there */
+static void test_blast_steps(void)
+{
+    SdPatch q = SD_PATCH[0], fx = SD_PATCH[0];
+    uint32_t i, k, n, at[8], st[8], ac[8], hits1 = 0;
+    int32_t ev[8], tn[8];
+    q.fx_off = 0xFFu;
+    bl_setup(&e1, &q, SD_BF_STEPS, SD_BL_SET(SD_BL_SET(0u, 0, 1u), 4, 1u));
+    e1.bl.svel[0] = 40; e1.bl.srol[0] = 3;
+    e1.bl.svel[4] = 100; e1.bl.spit[4] = 5;
+    for (n = 0, i = 0; i < 2u * SD_FS && n < 8u; i += SD_SUB) {   /* (a bar) */
+        run(&e1, a, SD_SUB, SD_SUB);
+        if (e1.bl.hit) { at[n] = i; st[n] = e1.bl.step; ac[n] = e1.bl.acc; ev[n] = e1.bl.env; tn[n] = e1.bl.tn; n++; }
+    }
+    {
+        uint32_t q16 = SD_FS / 8u, d1 = at[1] - at[0], d2 = at[2] - at[1];   /* (a 16th at 120: 6000 frames) */
+        CHECK(n == 4u && st[0] == 0u && st[1] == 0u && st[2] == 0u && st[3] == 4u, "STEP: ROLL 3 on step 1, then step 5: "
+              "%u hits (steps %u %u %u %u)", n, st[0], st[1], st[2], st[3]);
+        CHECK(d1 + SD_SUB >= q16 / 3u && d1 <= q16 / 3u + SD_SUB && d2 + SD_SUB >= q16 / 3u && d2 <= q16 / 3u + SD_SUB,
+              "ROLL 3: its hits %u and %u frames apart (a 16th's third: %u)", d1, d2, q16 / 3u);
+        CHECK(!ac[0] && ac[3] && ev[0] * 2 < ev[3] && ev[0] * 3 > ev[3], "VEL: 40 %% under 100 %% (%d, %d), 100 an accent",
+              ev[0], ev[3]);
+        CHECK(tn[0] == 0 && tn[3] == 5, "PITCH: step 5 at +5 (%d), step 1 at TUNE (%d)", tn[3], tn[0]);
+    }
+    for (k = 0; k < 2u; k++) {                  /* PROB: 0 (missed always), 50 */
+        bl_setup(&e1, &q, SD_BF_STEPS, SD_BL_SET(0u, 0, 1u));
+        e1.bl.smiss[0] = (uint8_t)(k ? 50u : 100u);
+        for (i = 0; i < 4u; i++) run(&e1, a, 4u * SD_FS, 256);   /* (8 bars, 4 s at a time) */
+        if (!k) CHECK(e1.bl.cnt == 0u, "PROB 0: %u hits in 8 bars", e1.bl.cnt);
+        else hits1 = e1.bl.cnt;
+    }
+    CHECK(hits1 >= 2u && hits1 <= 6u, "PROB 50: %u hits in 8 bars (2..6)", hits1);
+    {                                           /* FOLLOW */
+        static const struct { uint8_t f; int8_t xa, xb, want; } F[] = {
+            {SD_BW_OFF, 5, 0, 0}, {SD_BW_ROOTA, 5, 0, 5}, {SD_BW_ROOTA, 7, 0, -5}, {SD_BW_ROOTA, -14, 0, -2},
+            {SD_BW_ROOTB, 5, 3, 3}, {SD_BW_ROOTB, 0, 12, 0}};
+        for (k = 0; k < sizeof F / sizeof F[0]; k++) {
+            bl_setup(&e1, &q, SD_BF_4, 0);
+            e1.bl.follow = F[k].f;
+            e1.t[0].xpose = e1.t[0].xpose_next = F[k].xa;   /* (GLO + a key's transpose, as the main loop sets it) */
+            e1.t[1].xpose = e1.t[1].xpose_next = F[k].xb;
+            for (i = 0; i < SD_FS / 4u && !e1.bl.hit; i += SD_SUB) run(&e1, a, SD_SUB, SD_SUB);
+            CHECK(e1.bl.hit && e1.bl.tn == F[k].want, "FOLLOW %u, transposes %d %d: the kick at %+d (want %+d)", F[k].f,
+                  F[k].xa, F[k].xb, e1.bl.tn, F[k].want);
+        }
+    }
+    {                                           /* DUCK with DIST: the kick alone, DUCK 0 and 100 the same */
+        fx.fx_off = 0;
+        if (!fx.d_mix) fx.d_mix = 40000;
+        for (k = 0; k < 2u; k++) {
+            bl_one(k ? &e2 : &e1, &fx);
+            e2.sp_room = e1.sp_room;            /* (bl_one takes turns: the same SPACE for both) */
+            (k ? &e2 : &e1)->bl.v[SD_BL_CLICK] = 0;   /* (the click's noise each hit its own: out) */
+            (k ? &e2 : &e1)->bl.x[SD_BI_DIST] = 100;
+            (k ? &e2 : &e1)->bl.duck = (uint8_t)(k ? 100u : 0u);
+            (k ? &e2 : &e1)->bl.req = 0;        /* (a tick first: the patch's engines on, as they are when played) */
+            run(k ? &e2 : &e1, k ? b : a, SD_SUB, SD_SUB);
+            (k ? &e2 : &e1)->bl.req = SD_BL_VN;
+            run(k ? &e2 : &e1, k ? b : a, SD_FS / 2u, 256);
+        }
+        for (i = 0; i < SD_FS && a[i] == b[i]; i++) {}
+        CHECK(i == SD_FS, "DUCK 100 with DIST 100: the kick through DISTROY as with DUCK 0 (frame %u differs)", i / 2u);
+    }
+}
+/* a kick at any setting of its knobs, deep at the hit: 50 ms after a hit its pitch within an octave of TUNE (PUNCH,
+   SWEEP, BOOM at their tops, every angle SCATTER gives); past it only through the matrix (B PUNCH and B SWEEP full:
+   two octaves over it still) */
+static void test_blast_kick(void)
+{
+    SdPatch q = SD_PATCH[0];
+    uint32_t h, t, side;
+    int32_t worst = 0, zap = 1 << 30;
+    q.fx_off = 0xFFu;
+    for (side = 0; side < 2u; side++) {
+        SdPatch p = q;
+        if (side) {                             /* (the matrix: B PUNCH and B SWEEP full, from the wheel up) */
+            p.mod[0].src = SD_MS_WHEEL; p.mod[0].dst = SD_MD_BPUNCH; p.mod[0].amt = 32767;
+            p.mod[1].src = SD_MS_WHEEL; p.mod[1].dst = SD_MD_BSWEEP; p.mod[1].amt = 32767;
+        }
+        bl_one(&e1, &p);
+        e1.wheel = side ? 127u : 0u;
+        e1.bl.v[SD_BL_PUNCH] = SD_BL_MAX[SD_BL_PUNCH];
+        e1.bl.v[SD_BL_SWEEP] = SD_BL_MAX[SD_BL_SWEEP];
+        e1.bl.v[SD_BL_BOOM] = SD_BL_MAX[SD_BL_BOOM];
+        e1.bl.x[SD_BI_SCATTER] = 100;
+        for (h = 0; h < 24u; h++) {
+            int32_t c;
+            e1.bl.req = SD_BL_VN;
+            for (t = 0; t < SD_FS / 20u; t += SD_SUB) run(&e1, a, SD_SUB, SD_SUB);   /* (50 ms) */
+            c = (int32_t)(((int64_t)e1.bl.pu * 100 * e1.bl.pe) >> 30);   /* (cents over TUNE now) */
+            if (side) { if (c < zap) zap = c; } else if (c > worst) worst = c;
+            for (t = 0; t < SD_FS / 4u; t += SD_SUB) run(&e1, a, SD_SUB, SD_SUB);
+        }
+    }
+    CHECK(worst <= 1200, "BLAST: its knobs a kick: 50 ms after a hit at most %d cents over TUNE (want an octave at most)",
+          worst);
+    CHECK(zap >= 2400, "BLAST: B PUNCH and B SWEEP past the kick: 50 ms after a hit at least %d cents over (want 2400)",
+          zap);
+}
+static void test_blast_impact(void)
+{
+    SdPatch q = SD_PATCH[0], fx = SD_PATCH[0];
+    uint32_t i, k, n;
+    q.fx_off = 0xFFu;
+    {                                           /* SCATTER */
+        int32_t sa[8], sp[8], pk[8];
+        uint32_t distinct = 0, straight = 1;
+        for (k = 0; k < 2u; k++) {
+            bl_setup(&e1, &q, SD_BF_STEPS, 0);
+            for (i = 0; i < 16u; i += 2u) e1.bl.steps = SD_BL_SET(e1.bl.steps, i, i == 8u ? 2u : 1u);
+            e1.bl.v[SD_BL_CLICK] = 0;           /* (the click's noise each hit its own: out) */
+            e1.bl.x[SD_BI_SCATTER] = (uint8_t)(k ? 100 : 0);
+            for (n = 0, i = 0; i < 2u * SD_FS; i += SD_SUB) {
+                run(&e1, a, SD_SUB, SD_SUB);
+                if (e1.bl.hit && n < 8u) { sa[n] = e1.bl.sa; sp[n] = e1.bl.sp; pk[n] = 0; n++; }
+                else if (n) { uint32_t j; for (j = 0; j < 2u * SD_SUB; j++) if (a[j] > pk[n - 1u]) pk[n - 1u] = a[j]; }
+            }
+            if (!k) {
+                uint32_t same = n == 8u;
+                for (i = 1; i < n; i++)         /* (the output's DC blocker and limiter remember the hit before) */
+                    same &= sa[i] == 0 && sp[i] == 0 && (i == 4u || (pk[i] - pk[1]) * 100 <= pk[1] && (pk[1] - pk[i]) * 100 <= pk[1]);
+                CHECK(same, "SCATTER 0: %u hits, each the same (peaks %d %d %d)", n, pk[1], pk[2], pk[3]);
+            } else {
+                for (i = 2; i < n; i++)
+                    distinct += sp[i] != sp[1] && ((pk[i] - pk[1]) * 50 > pk[1] || (pk[1] - pk[i]) * 50 > pk[1]);
+                straight = sa[4] == 0;          /* (the accent: the fifth hit) */
+                CHECK(n == 8u && distinct >= 3u && straight, "SCATTER 100: %u of %u hits its own (2 %% apart), the accent straight (%d)",
+                      distinct, n, sa[4]);
+            }
+        }
+    }
+    {                                           /* NOISE, COLOR, TAIL */
+        double e0, en, ed, eb, t0, tt;
+        uint32_t len = SD_FS * 2u, rest = 0;
+        for (k = 0; k < 5u; k++) {
+            bl_one(&e1, &q);
+            e1.bl.v[SD_BL_CLICK] = 0;
+            if (k == 1u || k == 2u || k == 3u) e1.bl.x[SD_BI_NOISE] = 100;
+            if (k == 2u) e1.bl.x[SD_BI_COLOR] = 0;
+            if (k == 3u) e1.bl.x[SD_BI_COLOR] = 100;
+            if (k == 4u) e1.bl.x[SD_BI_TAIL] = 100;
+            run(&e1, a, len, 256);
+            if (k == 0u) { e0 = bl_energy(a, 1, SD_FS / 8u, 1); t0 = bl_energy(a, SD_FS / 2u, SD_FS * 3u / 2u, 0); }
+            if (k == 1u) en = bl_energy(a, 1, SD_FS / 8u, 1);
+            if (k == 2u) ed = bl_energy(a, 1, SD_FS / 8u, 1);
+            if (k == 3u) eb = bl_energy(a, 1, SD_FS / 8u, 1);
+            if (k == 4u) tt = bl_energy(a, SD_FS / 2u, SD_FS * 3u / 2u, 0);
+            for (i = 0; i < 6u * SD_FS && e1.bl.live; i += 256u) run(&e1, b, 256, 256);   /* (TAIL's 3 s: -84 dB
+                                                   at 6) */
+            rest += !e1.bl.live;
+        }
+        CHECK(en > e0 * 4 && eb > en && ed < en, "NOISE: its debris in the top (x %.1f); COLOR 0 darker (%.2f), 100 brighter "
+              "(%.2f)", e0 > 0 ? en / e0 : 0.0, en > 0 ? ed / en : 0.0, en > 0 ? eb / en : 0.0);
+        CHECK(tt > t0 * 10 && tt > 1e9, "TAIL 100: x %.0f the energy 0.5 .. 1.5 s after the hit", t0 > 0 ? tt / t0 : 0.0);
+        CHECK(rest == 5u, "BLAST at rest after each (%u of 5)", rest);
+    }
+    {                                           /* the sends: through a patch with DISTROY, TIME and SPACE on */
+        double tail[5];
+        uint32_t woke = 1;
+        fx.fx_off = 0;
+        if (!fx.d_mix) fx.d_mix = 40000;
+        if (!fx.s_dlevel) fx.s_dlevel = 30000;
+        if (!fx.s_rlevel) fx.s_rlevel = 30000;
+        bl_one(&e1, &q);                        /* (the engines off: the dry alone) */
+        run(&e1, a, SD_FS, 256);
+        bl_one(&e2, &fx);                       /* (on, the sends 0: silent, at rest) */
+        run(&e2, b, SD_FS, 256);
+        for (i = 0; i < 2u * SD_FS && a[i] == b[i]; i++) {}
+        CHECK(i == 2u * SD_FS, "BLAST's sends 0: the dry alone, sample for sample (frame %u differs)", i / 2u);
+        for (k = 0; k < 5u; k++) {              /* none, DIST, D-SEND, R-SEND (the plate, the room) */
+            bl_one(&e2, &fx);
+            if (k) e2.bl.x[SD_BI_DIST + (k > 3u ? 2u : k - 1u)] = 100;
+            for (i = 0; i < SD_FS; i += SD_SUB) {
+                run(&e2, b + 2u * i, SD_SUB, SD_SUB);
+                if (k == 1u && e2.bl.live && e2.d.rest) woke = 0;
+            }
+            run(&e2, b, SD_FS, 256);            /* (BLAST gone by now: what its engines keep) */
+            tail[k] = bl_energy(b, 0, SD_FS, 0);
+            CHECK(!e2.bl.live, "BLAST's send %u: the kick gone after 1 s", k);
+        }
+        CHECK(woke, "DIST: DISTROY awake while it sounds");
+        {                                       /* DIST and the dry: whole to its middle, half at 75, none at 100;
+                                                   DISTROY off: whole at 100 too */
+            static const uint8_t D[5] = {0, 50, 75, 100, 100};
+            int32_t o[2u * SD_SUB], g[5];
+            bl_one(&e2, &fx);
+            e2.bl.panv = 0;
+            for (i = 0; i < SD_SUB; i++) e2.bl.bb[i] = 10000;
+            for (k = 0; k < 5u; k++) {
+                e2.bl.x[SD_BI_DIST] = D[k];
+                e2.d.on = (uint8_t)(k < 4u);
+                memset(o, 0, sizeof o);
+                sd_blast_mix(&e2, o, SD_SUB);
+                g[k] = o[0];
+            }
+            CHECK(g[0] > 1000 && g[1] == g[0] && g[2] * 2 >= g[0] - g[0] / 50 && g[2] * 2 <= g[0] + g[0] / 50 && g[3] == 0 &&
+                  g[4] == g[0], "DIST's dry: 0 %d, 50 %d, 75 %d, 100 %d, 100 with DISTROY off %d", g[0], g[1], g[2], g[3],
+                  g[4]);
+        }
+        CHECK(tail[0] < 1e6 && tail[2] > 3e7 && tail[3] > 3e7 && tail[4] > 3e7, "D-SEND, R-SEND: a tail after the kick "
+              "(%.0f, %.0f %.0f; none %.0f)", tail[2], tail[3], tail[4], tail[0]);
+    }
+    {                                           /* every value at its top, every send, the matrix full: in range */
+        SdPatch p = fx;
+        int32_t pk = 0;
+        uint32_t s = 0;
+        p.mod[0].src = SD_MS_LFO1; p.mod[0].dst = SD_MD_BBOOM; p.mod[0].amt = 32767;
+        p.mod[1].src = SD_MS_LFO1; p.mod[1].dst = SD_MD_BDECAY; p.mod[1].amt = 32767;
+        p.mod[2].src = SD_MS_LFO1; p.mod[2].dst = SD_MD_BLVL; p.mod[2].amt = 32767;
+        p.mod[3].src = SD_MS_LFO1; p.mod[3].dst = SD_MD_BDRIVE; p.mod[3].amt = 32767;
+        p.lfo_shape[0] = SD_LS_SQR; p.lfo_rate[0] = 30000;
+        for (k = 0; k < 16u; k++) s = SD_BL_SET(s, k, k & 1u ? 2u : 1u);
+        bl_setup(&e1, &p, SD_BF_STEPS, s);
+        for (k = 0; k < 8u; k++) e1.bl.v[k] = SD_BL_MAX[k];
+        for (k = 0; k < SD_BIS; k++) e1.bl.x[k] = 100;
+        e1.bl.level = 100;
+        e1.bl.duck = 100;
+        run(&e1, a, N, 256);
+        for (i = 0; i < 2u * N; i++) { int32_t v = a[i] < 0 ? -a[i] : a[i]; if (v > pk) pk = v; }
+        CHECK(pk <= 32767 && pk > 8000, "BLAST all at its tops, every send: the peak %d", pk);
+        e1.bl.x[SD_BI_COLOR] = 0;
+        run(&e1, a, SD_FS, 256);
+    }
+    {                                           /* its place in the mix: at 1/4, its first sound and LEVEL, its
+                                                   loudest 400 ms (a meter's momentary, K-weighted) 2..5 dB under a
+                                                   factory patch's (their TRIM: -11 LUFS) */
+        Bq ks[2], kh[2];
+        double win[40] = {0}, mm = -200;
+        uint32_t len = 3u * SD_FS;
+        bl_setup(&e1, &q, SD_BF_4, 0);
+        e1.bl.level = SD_BL_LEVEL0;
+        run(&e1, a, len, 256);
+        kw_init(&ks[0], &kh[0]); kw_init(&ks[1], &kh[1]);
+        for (i = 0; i < len; i++) {
+            double l = bq(&kh[0], bq(&ks[0], a[2u * i] / 32768.0)), r = bq(&kh[1], bq(&ks[1], a[2u * i + 1u] / 32768.0));
+            win[i / 4410u % 40u] += l * l + r * r;
+        }
+        for (i = 3; i < len / 4410u; i++) {
+            double m = -0.691 + 10.0 * log10((win[i] + win[i - 1u] + win[i - 2u] + win[i - 3u]) / 17640.0 + 1e-20);
+            if (m > mm) mm = m;
+        }
+        CHECK(mm < -13.0 && mm > -16.0, "BLAST at 1/4, its first LEVEL: its loudest 400 ms %.1f LUFS (the factory's -11)", mm);
+    }
+}
+#endif
 
 static void test_silence(void)
 {
@@ -6610,6 +7079,92 @@ static void test_shed(void)
     CHECK(held == 1u && e1.shed_n == 2u, "shed: the last voice let go (%u held, %u let go)", held, e1.shed_n);
     printf("shed: on an overrun the released voice goes in 100 ms, the held ones stay, the last one is kept\n");
 }
+/* TRIG: what restarts each envelope of a note held besides its note (SD_ET_*: RADAR's 1s, a 16th, 8th, 4th, the bar).
+   Every factory patch: NOTE for all three (the byte MACRO 4's kind was, zeroed); a held note at 120: ENV 1 on 1/8 four
+   restarts a second from where it is, ENV 2 on NOTE none, ENV 3 on BAR one every 2 s; released, none; RADAR: on its 1s
+   only */
+static void test_env_trig(void)
+{
+    static SdEngine e1;
+    static int32_t o[2u * SD_SUB];
+    SdPatch pt = T_GLASS, c;
+    uint32_t i, f, n1, n2, n3, low, bad, was1, was2, was3, last;
+    for (i = 0, bad = 0; i < SD_PATCHES; i++) {
+        c = SD_PATCH[i];
+        sd_patch_levels(&c);
+        sd_patch_macros(&c);
+        bad += c.env_trig != 0u || SD_ETRIG(&c, 0u) || SD_ETRIG(&c, 1u) || SD_ETRIG(&c, 2u);
+    }
+    CHECK(!bad, "TRIG: every factory patch NOTE (%u not)", bad);
+    c = pt; c.lv &= ~4u; c.mac4 = SD_M4_AIR;    /* (one from before: its MACRO 4 moved, the byte NOTE after) */
+    sd_patch_macros(&c);
+    CHECK(c.env_trig == 0u, "TRIG: a patch from before HOME's MORE reads NOTE (%u)", c.env_trig);
+    c.env_trig = sd_etrig_set(sd_etrig_set(sd_etrig_set(0, 0, SD_ET_8), 1, SD_ET_NOTE), 2, SD_ET_BAR);
+    CHECK(SD_ETRIG(&c, 0u) == SD_ET_8 && SD_ETRIG(&c, 1u) == SD_ET_NOTE && SD_ETRIG(&c, 2u) == SD_ET_BAR,
+          "TRIG: the three in one byte (%u %u %u)", SD_ETRIG(&c, 0u), SD_ETRIG(&c, 1u), SD_ETRIG(&c, 2u));
+    pt.lv |= 4u;
+    pt.env_trig = c.env_trig;
+    pt.e1_a = 40; pt.e1_d = 30; pt.e1_s = 30;   /* (a pluck over SUS 30, its attack 18 ms: each restart heard, from where it
+                                                   is: high, not 0) */
+    pt.e2_a = 2; pt.e2_d = 30; pt.e2_s = 0;
+    pt.e3_a = 2; pt.e3_d = 30; pt.e3_s = 0;
+    sd_engine_init(&e1);
+    sd_engine_patch(&e1, &pt);
+    e1.bpm = 120;
+    e1.seq_run = 0;                             /* (stopped: the grid runs on, the key held alone) */
+    sd_engine_note(&e1, 60, 100);
+    for (f = 0, n1 = n2 = n3 = low = 0, was1 = was2 = was3 = 1; f < 4u * SD_FS; f += SD_SUB) {
+        const SdVoice *v = &e1.voice[e1.m_last];
+        memset(o, 0, sizeof o);
+        sd_engine_render(&e1, o, SD_SUB);
+        if (f < SD_FS / 4u) { was1 = v->env1.stage == SD_ENV_ATTACK; was2 = v->env2.stage == SD_ENV_ATTACK;
+                              was3 = v->env3.stage == SD_ENV_ATTACK; continue; }
+        if (v->env1.stage == SD_ENV_ATTACK && !was1) { n1++; low += v->env1.lvl >= SD_ONE / 8; }
+        n2 += v->env2.stage == SD_ENV_ATTACK && !was2;
+        n3 += v->env3.stage == SD_ENV_ATTACK && !was3;
+        was1 = v->env1.stage == SD_ENV_ATTACK; was2 = v->env2.stage == SD_ENV_ATTACK; was3 = v->env3.stage == SD_ENV_ATTACK;
+    }
+    CHECK(n1 >= 14u && n1 <= 16u && !n2 && n3 >= 1u && n3 <= 2u && low == n1,
+          "TRIG held, 3.75 s at 120: ENV 1 on 1/8 %u restarts (15), %u from where it was (not 0), ENV 2 on NOTE %u (0), "
+          "ENV 3 on BAR %u (1..2)", n1, low, n2, n3);
+    sd_engine_note(&e1, 60, 0);
+    for (f = 0, n1 = 0, was1 = 0; f < SD_FS; f += SD_SUB) {
+        const SdVoice *v = &e1.voice[e1.m_last];
+        memset(o, 0, sizeof o);
+        sd_engine_render(&e1, o, SD_SUB);
+        n1 += v->env1.stage == SD_ENV_ATTACK;
+    }
+    CHECK(!n1, "TRIG released: no restart (%u ticks in ATTACK)", n1);
+    /* RADAR: ENV 1 on its 1s, a locked loop of 5, every 16th */
+    pt.env_trig = sd_etrig_set(0, 0, SD_ET_RADAR);
+    pt.tur_set = 0x80u; pt.tur_ld = 5u;
+    radar1_run(&e1, &pt, 0, 0);
+    e1.seq_run = 0;
+    sd_engine_note(&e1, 60, 100);
+    for (f = 0, n1 = n2 = bad = 0, last = e1.tur_count; f < 4u * SD_FS; f += SD_SUB) {
+        const SdVoice *v = &e1.voice[e1.m_last];
+        memset(o, 0, sizeof o);
+        sd_engine_render(&e1, o, SD_SUB);
+        if (e1.tur_count == last) continue;
+        last = e1.tur_count;
+        if (f < SD_FS / 2u) continue;
+        if (e1.tur_reg & 1u) { n1++; bad += v->env1.stage != SD_ENV_ATTACK; }
+        else { n2++; bad += v->env1.stage == SD_ENV_ATTACK; }
+    }
+    CHECK(n1 > 5u && n2 > 5u && !bad, "TRIG RADAR: %u steps on a 1, %u on a 0, %u wrong", n1, n2, bad);
+    pt.tur_set = 0;                             /* RADAR off: TRIG RADAR does nothing */
+    radar1_run(&e1, &pt, 0, 0);
+    e1.seq_run = 0;
+    sd_engine_note(&e1, 60, 100);
+    for (f = 0, n1 = 0, was1 = 1; f < 2u * SD_FS; f += SD_SUB) {
+        const SdVoice *v = &e1.voice[e1.m_last];
+        memset(o, 0, sizeof o);
+        sd_engine_render(&e1, o, SD_SUB);
+        n1 += v->env1.stage == SD_ENV_ATTACK && !was1;
+        was1 = v->env1.stage == SD_ENV_ATTACK;
+    }
+    CHECK(!n1, "TRIG RADAR with RADAR off: %u restarts (0)", n1);
+}
 static void test_radar1(void)
 {
     static SdEngine e1;
@@ -6733,6 +7288,11 @@ static void test_radar1(void)
 
 int main(void)
 {
+#if SD_DRUM_ONLY                                  /* (the drums alone: FIRST CONTACT's, SD_DRUMS 1) */
+    test_drums();
+    printf(fails ? "sd_test: %d FAILED\n" : "sd_test: the drums passed\n", fails);
+    return fails ? 1 : 0;
+#endif
     test_lut();
     test_identity();
     test_warp();
@@ -6751,6 +7311,7 @@ int main(void)
     test_nowhere();
     test_radar();
     test_radar1();
+    test_env_trig();
     test_shed();
     test_arp_orders();
     test_distroy_lite();
@@ -6827,7 +7388,14 @@ int main(void)
     test_chunking();
     test_timing();
     test_clicks();
+#if SD_DRUMS
     test_drums();
+#else
+    test_blast();
+    test_blast_impact();
+    test_blast_kick();
+    test_blast_steps();
+#endif
     printf(fails ? "sd_test: %d FAILED\n" : "sd_test: all passed\n", fails);
     return fails ? 1 : 0;
 }

@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 NAMES = {700: "splash", 2600: "nav", 3600: "macros", 4400: "reactor", 5200: "distroy", 6000: "space", 6800: "env",
          7700: "filter", 8500: "lfo", 11000: "radar", 11800: "mod", 12600: "seq", 13700: "arp", 17400: "orbit",
-         20200: "setup", 21200: "time", 22100: "sub", 23000: "lfo2", 24700: "looper", 25700: "seqb"}
+         20200: "setup", 21200: "time", 22100: "sub", 23000: "lfo2", 24700: "looper", 25700: "seqb", 27200: "blast"}
 out = Path("docs/readme")
 out.mkdir(parents=True, exist_ok=True)
 for t, name in NAMES.items():

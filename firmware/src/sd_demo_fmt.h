@@ -26,10 +26,15 @@
 
 enum { SD_DO_PATCH = 1, SD_DO_PAT, SD_DO_ORB, SD_DO_SET, SD_DO_NOTE, SD_DO_GAIN, SD_DO_SAY, SD_DO_END, SD_DO_DKIT,
        SD_DO_DBEAT };
+#if SD_DRUMS                                    /* (the drums' three: a build with them, FIRST CONTACT's tools) */
+#define SD_DEMO_DR(X) X(dr.on) X(dr.perc) X(dr.mute)
+#else
+#define SD_DEMO_DR(X)
+#endif
 #define SD_DEMO_SCALARS(X) X(mode) X(bpm) X(xkey) X(seqb) X(master) X(seq_run) X(t[0].mute) X(t[1].mute) \
     X(t[0].xpose_next) X(t[1].xpose_next) X(arp_on) X(arp_mode) X(arp_div) X(arp_gate) X(arp_oct) X(arp_hold) \
     X(sp_freeze) X(sp_pitch) X(lp_on) X(lp_rev) X(lp_len) X(lp_speed) X(lp_glide) X(lp_lvl) X(lp_arm) X(lp_filt) \
-    X(lp_rsend) X(lp_dsend) X(wheel) X(after) X(dr.on) X(dr.perc) X(dr.mute) X(filt)
+    X(lp_rsend) X(lp_dsend) X(wheel) X(after) SD_DEMO_DR(X) X(filt)
 typedef struct { uint16_t off; uint8_t size, sgn; } SdDemoField;
 #define SD_DEMO_F(x) {(uint16_t)__builtin_offsetof(SdEngine, x), (uint8_t)sizeof(((SdEngine *)0)->x), \
                       (uint8_t)((__typeof__(((SdEngine *)0)->x))-1 < 0)},
@@ -128,6 +133,7 @@ static uint32_t sd_demo_events(SdDemoPlay *d, SdEngine *e, uint32_t r)
             d->says++;
             break;
         case SD_DO_END: end = 1; break;
+#if SD_DRUMS
         case SD_DO_DKIT: sd_demo_runs(d, (uint8_t *)&e->dr.kit, (uint32_t)sizeof e->dr.kit); break;
         case SD_DO_DBEAT:
             e->dr.pat_wait = (uint8_t)w;
@@ -138,6 +144,7 @@ static uint32_t sd_demo_events(SdDemoPlay *d, SdEngine *e, uint32_t r)
             SD_BARRIER();
             e->dr.pat_seq++;
             break;
+#endif
         default: d->pos = d->n; break;         /* (not an event: the stream ends there) */
         }
         d->next = d->pos < d->n ? d->next + sd_demo_var(d) : 0xFFFFFFFFu;

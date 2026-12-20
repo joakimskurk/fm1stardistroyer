@@ -302,8 +302,10 @@
       <li><b>Watch the CPU.</b> Everything can run at once: four voices, both tracks, the arp, ORBIT, RADAR, the looper
         and every engine, and with all of it on, a big patch can reach the FM-1's limit. From 90 % the top line shows the
         CPU in red where the patch number is, blinking from 100 %. Over it, a voice is let go first, then the sound skips
-        a little (a click) and the screen says CPU FULL: TURN AN ENGINE OFF; it never freezes. To make room, turn an
-        engine off: REACTOR, DISTROY, TIME or SPACE (EDIT on its page, or GLO + its key on HOME). SETUP shows the load
+        a little (a click): the screen tears for a moment and CORE OVERLOAD fills the picture for 3 s, with the load, a
+        word to ease off and what frees the most (CORES 2 if SETUP has one, DUO for POLY, else the heaviest engine on);
+        it never freezes. To make room, turn an engine off: REACTOR, DISTROY, TIME, SPACE or BLAST (EDIT on its page,
+        or GLO + its key on HOME). SETUP shows the load
         on both cores and the worst since the start.</li>
     </ol>
   </div>
@@ -377,9 +379,9 @@
           and a layer down <b>BODY</b>, <b>AIR</b> and <b>DROWN</b> (the room), each its own knob. 0 is the patch as programmed.</li>
         <li>Twelve modulation slots: envelopes, two LFOs, RADAR, the nav, velocity, the wheel, aftertouch, random,
           and the engines themselves (the step, the bands, the Reactor's stage, the echoes).</li>
-        <li>107 destinations: every knob worth patching, from PITCH to the envelopes' times, the filter, every engine
+        <li>115 destinations: every knob worth patching, from PITCH to the envelopes' times, the filter, every engine
           (DISTROY's bands one by one: DRIVE, ALT, LEVEL, PAN, SPLIT), SUB, the looper (its speed an LFO's tape wobble,
-          START to chop it (or CHOP on SLICE, one knob), its level, sends and PAN), both LO CUTs, FREEZE as a gate and the frozen tail's level, SHIMMER, RADAR's SEARCH, the synth's VOLUME and PAN (its place, its echoes left where it played), the six macros,
+          START to chop it (or CHOP on SLICE, one knob), its level, sends and PAN), both LO CUTs, FREEZE as a gate and the frozen tail's level, SHIMMER, RADAR's SEARCH, the synth's VOLUME and PAN (its place, its echoes left where it played), BLAST (B PUNCH and B SWEEP past its knobs: a zap from a slot; B NOISE its debris), the six macros,
           ARP's gate, and each slot's own AMOUNT: one slot opening another, a VCA on the cable. Picked from a list as
           DEST turns, each named by the page its knob is on and the knob's name there, in the pages' order.</li>
         <li>An LFO's page: SHAPE, RATE, CLOCK, CYCLE; MOD sends it where it goes.</li>
@@ -412,7 +414,14 @@
         <li>Parts: up to six A–F of a pattern (PARTS, a layer: K1 how many), each with its repeat, order, skip and length; SELECT picks one, the screen shows how they play.</li>
         <li><b>ORBIT</b> is the song: up to 16 steps of 1 to 8 loops, each naming the saved pattern A and B play
           there (at the one), transposing them, the loop and the frozen tail, and moving two lanes and the macros, jumping or gliding; at the end
-          round again, or stop. 16 songs of your own.</li>
+          round again, or stop. 16 songs of your own. A pattern not saved is never lost: ORBIT asks to save it first,
+          PRESETS asks before loading over it, and one the song still replaces waits on UNDO.</li>
+        <li><b>BLAST</b> is a kick: a sine falling to its note, an octave under it and a click, from a short classic
+          hit to a long boom with debris and a rumble after it. With SCATTER each hit lands its own way, at its own
+          angle and point on the hull. It is dry until you send it into DISTROY, TIME or SPACE. Its own 16 steps, or
+          struck by the beat, RADAR or a track’s notes. Each step its own VEL, PITCH, PROB and ROLL, as SEQ’s steps; FOLLOW
+          keeps its pitch with a track’s root or note, so a kick tuned to the bass line moves with it. DUCK pulls the
+          synth down under it, never the kick; in MOD each hit and its pump move anything.</li>
         <li><b>MASTER</b> (on SETUP): A or B, the track whose one leads. The other track and ORBIT switched on while
           it plays come in at its next one.</li>
         <li><b>ARP</b> from 1/64 to 1/2, triplets and dotted, on the patterns' grid while they play; STOP leaves
@@ -436,7 +445,7 @@
     <tr><td>FX</td><td>REACTOR → DISTROY → TIME → SPACE: the chain, in the order the sound goes</td></tr>
     <tr><td>ENV</td><td>NAV → FILTER → ENV → SUB: the voice, in its order</td></tr>
     <tr><td>LFO</td><td>LFO 1 → LFO 2 → RADAR → MOD</td></tr>
-    <tr><td>ARP</td><td>ARP → LOOPER: the arpeggiator and the looper</td></tr>
+    <tr><td>ARP</td><td>ARP → LOOPER → BLAST: the arpeggiator, the looper and the kick</td></tr>
     <tr><td>SEQ</td><td>SEQ A → SEQ B → ORBIT</td></tr>
     <tr><td>K1–K4</td><td>the four values in the row on top; on the FM-1 a fast turn goes further (slow, a step a detent; a fast spin crosses a level, an amount or the cutoff in about a turn)</td></tr>
     <tr><td>GLO</td><td>what the keys do instead of playing, on SEQ, ORBIT and MACROS (elsewhere it stays dark): held, or a tap keeps it (GLO lit), a tap again lets it go; on SEQ, the keys transpose the track in the master's key, its notes lit (SETUP's XPOSE: chromatic), OCT an octave, ALGORITHM the scale, SELECT the root; on ORBIT the white keys the steps; on MACROS the switches</td></tr>
@@ -460,7 +469,7 @@
   <h3 class="btnh"><span class="pbtn">HOME</span>MACROS → SETUP<span class="what">what you play with, and the FM-1’s own</span></h3>
   <div class="pages">
     <figure class="pg"><img class="scr" src="screens/macros.png" width="240" height="240" alt="The MACROS page" loading="lazy">
-      <figcaption><b>MACROS</b>Where it starts: four hands on the whole sound, and every engine and player on or off.<dl><dt>K1–K4</dt><dd>MUTATE · MOVE · BREAK · CUTOFF (the synth's own)</dd><dt>ALGO</dt><dd>MACROS · MORE (BODY · AIR · DROWN · DARK: every cutoff at once; yours, kept across patches)</dd><dt>KEYS</dt><dd>with GLO, on and off, as the screen has them: the chain on the black keys F♯3–D♯4; on the white keys under them, F3–F4, ARP · SEQ A · SEQ B · ORBIT, then SUB · FREEZE · LOOP · RADAR</dd></dl></figcaption></figure>
+      <figcaption><b>MACROS</b>Where it starts: four hands on the whole sound, and every engine and player on or off.<dl><dt>K1–K4</dt><dd>MUTATE · MOVE · BREAK · CUTOFF (the synth's own)</dd><dt>ALGO</dt><dd>MACROS · MORE (BODY · AIR · DROWN · DARK: every cutoff at once; yours, kept across patches)</dd><dt>KEYS</dt><dd>with GLO, on and off, as the screen has them: the chain on the black keys F♯3–D♯4; on the white keys under them, F3–F4, ARP · SEQ A · SEQ B · ORBIT, then SUB · BLAST · LOOP · RADAR</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/setup.png" width="240" height="240" alt="The SETUP page" loading="lazy">
       <figcaption><b>SETUP</b>The FM-1’s settings, kept in the flash.<dl><dt>K1–K4</dt><dd>TEMPO · XPOSE (IN KEY, CHROM) · MASTER (SEQ A, SEQ B) · COLOUR</dd><dt>ALGO</dt><dd>SETUP · MORE (RESYNC: OFF, MASTER, 1–8 BAR; CORES; CLICK: OFF, REC, PLAY) · MIDI (CLK IN: AUTO, a MIDI clock leads, or OFF; CLK OUT; CH IN; CH OUT) · TOOLS (DEMO 1, DEMO 2, CLEAR: a start from scratch, the sound kept, OCT+ yes; LOG the freezes)</dd><dt>SEE</dt><dd>each knob’s choices as buttons, the lit one the setting; the CPU: both cores, the load</dd></dl></figcaption></figure>
   </div>
@@ -480,16 +489,16 @@
     <figure class="pg"><img class="scr" src="screens/nav.png" width="240" height="240" alt="The NAV page" loading="lazy">
       <figcaption><b>NAV</b>Four banks of four oscillators, blended on an X/Y. What sounds is lit, what is silent dark, the routing drawn down to OUT; in POLY the bank the next note gets is red. A grey knob is not heard now: turn it and the screen says why.<dl><dt>ALGO</dt><dd>X/Y (X Y WIDTH ROUND) · BANK (ROUTING HARM LEVEL FINE) · TONE (XM WARP FOLD DETUNE) · COURSE (a point's X Y TIME) · TOOLS (GEN)</dd><dt>SELECT</dt><dd>the oscillator, A1 to D4; on COURSE the point</dd><dt>EDIT</dt><dd>COURSE: OFF, ON, LOOP (four points from each note; ROUND: free, or ½ to 8 bars at the tempo)</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/filter.png" width="240" height="240" alt="The FILTER page" loading="lazy">
-      <figcaption><b>FILTER</b>A lowpass on each voice; on from the start, open.<dl><dt>ALGO</dt><dd>FILTER (CUTOFF RES ENV KEY) · ENV 3 (ATTACK DECAY SUS RELEASE) · MORE (LP12 or LP24, VEL)</dd><dt>EDIT</dt><dd>on or off</dd></dl></figcaption></figure>
+      <figcaption><b>FILTER</b>A lowpass on each voice; on from the start, open.<dl><dt>ALGO</dt><dd>FILTER (CUTOFF RES ENV KEY) · ENV 3 (ATTACK DECAY SUS RELEASE) · MORE (LP12 or LP24, VEL, TRIG 3)</dd><dt>EDIT</dt><dd>on or off</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/env.png" width="240" height="240" alt="The ENV page" loading="lazy">
-      <figcaption><b>ENV</b>ENV 1, the amp: how each note rises and falls.<dl><dt>ALGO</dt><dd>ENV 1 (ATTACK DECAY SUS RELEASE) · ENV 2, the modulation envelope (red in the picture), where MOD sends it</dd></dl></figcaption></figure>
+      <figcaption><b>ENV</b>ENV 1, the amp: how each note rises and falls.<dl><dt>ALGO</dt><dd>ENV 1 (ATTACK DECAY SUS RELEASE) · ENV 2, the modulation envelope (red in the picture), where MOD sends it · MORE (TRIG 1, TRIG 2: what starts each again while a note is held: NOTE, RADAR’s 1s, 1/16, 1/8, 1/4, BAR or BLAST’s hits)</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/sub.png" width="240" height="240" alt="The SUB page" loading="lazy">
       <figcaption><b>SUB</b>An oscillator under the note (or over it), kept clean: it joins after the effects.<dl><dt>K1–K4</dt><dd>SHAPE (SINE to TRI) · OCTAVE (−3 to +3 from the note) · FOLLOWS (A, B, KEYS, ARP or ROOT: while a track plays, A and B its notes only) · LEVEL</dd><dt>SEE</dt><dd>its wave, what it follows, the note (E4 → E3)</dd><dt>EDIT</dt><dd>on or off</dd></dl></figcaption></figure>
   </div>
   <h3 class="btnh"><span class="pbtn">LFO</span>LFO 1 → LFO 2 → RADAR → MOD<span class="what">what moves the sound: the sources, then the matrix</span></h3>
   <div class="pages">
     <figure class="pg"><img class="scr" src="screens/lfo.png" width="240" height="240" alt="The LFO 1 page" loading="lazy">
-      <figcaption><b>LFO 1</b>A slow wave; MOD sends it where it goes.<dl><dt>K1–K4</dt><dd>SHAPE · RATE · CLOCK (FREE or SYNC) · CYCLE (it loops on, restarts each note, one cycle a note, or one struck by RADAR’s 1 or each bar)</dd><dt>SEE</dt><dd>the wave, and where it goes</dd></dl></figcaption></figure>
+      <figcaption><b>LFO 1</b>A slow wave; MOD sends it where it goes.<dl><dt>K1–K4</dt><dd>SHAPE · RATE · CLOCK (FREE or SYNC) · CYCLE (it loops on, restarts each note, one cycle a note, or one struck by BLAST, RADAR’s 1, each bar or each beat)</dd><dt>SEE</dt><dd>the wave, and where it goes</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/lfo2.png" width="240" height="240" alt="The LFO 2 page" loading="lazy">
       <figcaption><b>LFO 2</b>The second, the same: two at once, at their own rates.<dl><dt>K1–K4</dt><dd>as LFO 1’s</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/radar.png" width="240" height="240" alt="The RADAR page" loading="lazy">
@@ -497,14 +506,16 @@
     <figure class="pg"><img class="scr" src="screens/mod.png" width="240" height="240" alt="The MOD page" loading="lazy">
       <figcaption><b>MOD</b>Twelve slots: any source to any destination.<dl><dt>SELECT</dt><dd>the slot</dd><dt>K1–K4</dt><dd>SOURCE · DEST (a list, in the pages’ order) · AMOUNT · OFFSET (from RADAR 1 to its own: ON 1 or 0)</dd><dt>SEE</dt><dd>eight rows of the twelve at a time, each numbered, the knobs on the red row</dd></dl></figcaption></figure>
   </div>
-  <h3 class="btnh"><span class="pbtn">ARP</span>ARP → LOOPER<span class="what">the player’s tools, kept apart from the patch</span></h3>
+  <h3 class="btnh"><span class="pbtn">ARP</span>ARP → LOOPER → BLAST<span class="what">what plays beside the keys, kept apart from the patch</span></h3>
   <div class="pages">
     <figure class="pg"><img class="scr" src="screens/arp.png" width="240" height="240" alt="The ARP page" loading="lazy">
       <figcaption><b>ARP</b>The arpeggiator, on the patterns’ grid.<dl><dt>ALGO</dt><dd>ARP (MODE: UP DOWN UP-DN RND ORDER IN OUT PEDAL UPx2, RATE, OCTAVES, GATE) · TOOLS (HOLD)</dd><dt>REC</dt><dd>KEEP: what it just played becomes a pattern, in an empty SEQ track; both full, it asks which (ALGO picks, OCT+ yes)</dd><dt>EDIT</dt><dd>on or off</dd></dl></figcaption></figure>
     <figure class="pg"><img class="scr" src="screens/looper.png" width="240" height="240" alt="The LOOPER page" loading="lazy">
       <figcaption><b>LOOPER</b>Always recording what you hear; plays its last LENGTH round.<dl><dt>ALGO</dt><dd>LOOPER (LOOP LENGTH SPEED L-LEVEL) · SLICE (START GRID CHOP) · SEND (FILTER R-SEND D-SEND PAN) · TOOLS (GLIDE, REV, CLEAR, asked, TEMPO: BEATS keeps the loop's pitch at a new tempo, TAPE takes it along)</dd><dt>GLO + OCT</dt><dd>the loop an octave down or up</dd><dt>EDIT</dt><dd>arms it (5 s, the delay then up to 0.5 s); again: off, its loop KEPT</dd></dl></figcaption></figure>
+    <figure class="pg"><img class="scr" src="screens/blast.png" width="240" height="240" alt="The BLAST page" loading="lazy">
+      <figcaption><b>BLAST</b>The kick: a shot that hits the hull.<dl><dt>ALGO</dt><dd>BLAST (TUNE DECAY PUNCH BOOM) · TONE (SWEEP CLICK DRIVE SUB) · HIT (NOISE, the debris · COLOR · TAIL, a rumble after · SCATTER, each hit its own angle and point) · SEND (DIST into DISTROY, past its middle the dry fading, at 100 all of the kick through it · D-SEND into TIME · R-SEND into SPACE · PAN; all 0: dry) · FIRE (FIRE: its STEPS, 1/4, 1/8, RADAR or SEQ A’s or SEQ B’s notes · DUCK, the synth under each hit, never the kick · LEVEL · FOLLOW: OFF, ROOT A, ROOT B, NOTE A, NOTE B, its pitch with a track’s transpose or note) · STEP (the step SELECT picks: VEL, from 90 an accent · PITCH ±12 · PROB · ROLL 1–4 hits)</dd><dt>GLO + KEYS</dt><dd>its 16 steps on or off, the step picked</dd><dt>EDIT</dt><dd>on or off (or GLO + D4 on MACROS)</dd><dt>SEE</dt><dd>a gunner’s sight on the hull: the shot from the same point, its path by PUNCH and SWEEP, where it lands by TUNE, the ring by DECAY and SUB, sparks by CLICK, cracks by DRIVE, debris by NOISE, the hull glowing by TAIL; with SCATTER each hit its own angle and point, the last six marked; under it the 16 steps, each one’s VEL a red bar</dd><dt>MOD</dt><dd>BLAST and PUMP as sources; B TUNE, B DECAY, B PUNCH, B BOOM, B SWEEP, B DRIVE, B NOISE, B LEVEL as DESTs (the knobs keep it a kick, deep at the hit; B PUNCH and B SWEEP go past them: a zap, a laser)</dd></dl></figcaption></figure>
   </div>
-  <h3 class="btnh"><span class="pbtn">SEQ</span>SEQ A → SEQ B → ORBIT<span class="what">the patterns, the song</span></h3>
+  <h3 class="btnh"><span class="pbtn">SEQ</span>SEQ A → SEQ B → ORBIT<span class="what">the patterns and the song</span></h3>
   <div class="pages">
     <figure class="pg"><img class="scr" src="screens/seq.png" width="240" height="240" alt="The SEQ A page" loading="lazy">
       <figcaption><b>SEQ A</b>The melody: up to 64 steps, the keys still play.<dl><dt>SELECT</dt><dd>the step (PARTS: the part)</dd><dt>ALGO</dt><dd>what the knobs do, a button each: STEP (NOTE VEL GATE TYPE) · MORE (RATCHET, a SLIDE’s time, PROB MOVE LENGTH) · TRACK (LENGTH DIV SWING XPOSE) · PARTS (PARTS REPEAT ORDER LENGTH) · TOOLS (RANDOM UNDO CLEAR, REC: MONO, POLY or DUB)</dd><dt>KEYS</dt><dd>play; with GLO every key transposes</dd><dt>GLO</dt><dd>GLO + ALGO the scale, GLO + SELECT the root</dd><dt>EDIT</dt><dd>on or off, in at the master’s one</dd></dl></figcaption></figure>

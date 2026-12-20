@@ -5,7 +5,8 @@
 # (DRUM after it till 2026-11-23: the drums out of this version, SD_DRUMS 0). Then the pages the README had no screen of (2026-11-21, for the site's
 # every page): HOME twice, SETUP; FX round to TIME (SPACE, REACTOR, DISTROY, TIME: the delay on already); ENV round to
 # SUB (FILTER, ENV, SUB), EDIT: SUB on; LFO to LFO 2 (MOD, LFO 1, LFO 2); ARP to LOOPER, EDIT arms it; SEQ to SEQ B
-# (ORBIT, SEQ A, SEQ B), SEL: DUO (B plays). FILTER: on from the start (since 2026-11-19), CUTOFF down, RES up. Buttons: FX 2, SEL 3, ENV 4, LFO 5, EDIT 6, GLO 7, HOME 8, ARP 10,
+# (ORBIT, SEQ A, SEQ B), SEL: DUO (B plays); ARP twice to BLAST (LOOPER, BLAST), EDIT on, GLO + F3, C4, G4, C5
+# (steps 1, 5, 9, 13 on), ALGORITHM twice: HIT, NOISE, TAIL and SCATTER up: a hit as it lands. FILTER: on from the start, CUTOFF down, RES up. Buttons: FX 2, SEL 3, ENV 4, LFO 5, EDIT 6, GLO 7, HOME 8, ARP 10,
 # SEQ 11, PLAY 12; encoders 2..5 are K1..K4 (0 SELECT, 1 ALGORITHM, 6 PRESETS). The boot shows MACROS (since
 # 2026-11-15): ENV to NAV for its screen (ENV's first since 2026-11-21: NAV, FILTER, ENV, SUB), then HOME back to MACROS. (FX: REACTOR DISTROY TIME
 # SPACE since 2026-11-21: more presses, the same pages shot.)
@@ -112,9 +113,27 @@
 23150 btn 10
 23200 btn 6
 24700 shot
+24750 btn 11
 24800 btn 11
 24850 btn 11
-24900 btn 11
 24950 btn 3
 25700 shot
-25800 end
+25800 btn 10
+25850 btn 10
+25900 btn 6
+26000 btndown 7
+26050 keys 0x1
+26100 keys 0
+26250 keys 0x80
+26300 keys 0
+26350 keys 0x4000
+26400 keys 0
+26450 keys 0x80000
+26500 keys 0
+26550 btnup 7
+26650 enc 1 2
+26700 enc 2 45
+26750 enc 4 40
+26800 enc 5 60
+27200 shot
+27300 end

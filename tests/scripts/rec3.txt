@@ -1,6 +1,6 @@
 # REC3 (REC left on: SEQ's recording ends away from SEQ too): SEQ (11), REC (13) on;
-# FX (2): REACTOR; ENV (4) there: to its page, not a TIE; SEQ four times: A, B, ORBIT, DRUM; REC there: SEQ's recording off, the drums'
-# not on. Checked by tests/app_recoff_test.c.
+# FX (2): REACTOR; ENV (4) there: to its page, not a TIE; SEQ three times: A, B, ORBIT; ARP (10) three times: ARP,
+# LOOPER, BLAST; REC there: SEQ's recording off. Checked by tests/app_recoff_test.c.
 1700 btn 11
 1800 btn 13
 1850 btn 2
@@ -8,6 +8,8 @@
 2100 btn 11
 2200 btn 11
 2300 btn 11
-2400 btn 11
+2350 btn 10
+2400 btn 10
+2450 btn 10
 2500 btn 13
 2700 end

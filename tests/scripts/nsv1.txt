@@ -1,0 +1,17 @@
+# NSV1 (tests/app_nsv_test.c): SEQ (11): SEQ A, edited (the test, 1650). PRESETS (6) +1: the list; EDIT (6): asked;
+# OCT- (0): no. PRESETS +1, EDIT: asked; OCT+ (1): loaded, yours on UNDO. UNDO (the test, 3250). SEQ twice: ORBIT;
+# EDIT: asked to save first; OCT+: P02, ORBIT on. PLAY (12): the song loads P01; edited (the test, 5000): the next
+# load keeps it on UNDO.
+1800 btn 11
+2000 enc 6 1
+2050 btn 6
+2200 btn 0
+2350 enc 6 1
+2400 btn 6
+2450 btn 1
+3300 btn 11
+3350 btn 11
+3380 btn 6
+3700 btn 1
+4300 btn 12
+7600 end

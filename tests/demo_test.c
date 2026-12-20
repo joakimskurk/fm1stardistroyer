@@ -29,7 +29,9 @@ int main(int argc, char **argv)
     static SdSpaceMem sm;
     static SdRoomMem frm;
     static uint8_t lp[24576];
+#if SD_DRUMS
     static int16_t dob[2u * SD_DR_BATCH * SD_SUB];
+#endif
     static int32_t buf[2u * 256u];
     SdDemoPlay d;
     FILE *f;
@@ -49,7 +51,9 @@ int main(int argc, char **argv)
     e.sm = &sm;
     e.frm = &frm;
     sd_engine_looper_borrow(&e, lp, sizeof lp);
-    e.dr.ob = dob;                              /* (the drums' batch, as the app has it) */
+#if SD_DRUMS
+    e.dr.ob = dob;                              /* (the drums' batch, a build with them) */
+#endif
     sd_demo_begin(&d, SD_DEMO, SD_DEMO_LEN);
     for (r = 0; at < ns; r++) {
         if (sd_demo_events(&d, &e, r) && !ended) { ended = 1; end_r = r; }

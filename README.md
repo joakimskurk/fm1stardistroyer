@@ -233,6 +233,11 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
 
 **ENV and FILTER**
 - **ENV 1** shapes the level and **ENV 2** the FM amount.
+- **TRIG** (ENV's **MORE**: TRIG 1 and TRIG 2; FILTER's MORE: TRIG 3) picks what starts each envelope again while a
+  note is held: **NOTE** (only the note, as always), **RADAR** (each 1 of RADAR's pattern), **1/16**, **1/8**,
+  **1/4**, **BAR** (on the tempo, stopped too) or **BLAST** (each of its hits). It starts again from where it is, so it never clicks; let the note
+  go and it releases as always. With a low SUSTAIN each one is a new attack: ENV 1 on RADAR chops a held chord in
+  RADAR's rhythm, ENV 3 on 1/8 gives the filter a hit each eighth. Older patches have NOTE.
 - A lowpass on each voice, LP12 or LP24, with **CUTOFF**, **RES**, its own envelope (ENV 3), key and velocity. It is
   on from the start, at 12 kHz, where it is as good as open, so CUTOFF works at once; open it costs nothing (it is
   worked out only once you hear it: CUTOFF lower, or RES, ENV, KEY or VEL).
@@ -271,8 +276,8 @@ arpeggiator. 30 patches come with it, and 32 places of your own.
 - **Switches**: GLO and a key turn things on and off from MACROS, as EDIT on their own pages, all in the lowest
   keys, as the screen has them: on top the chain, FILTER, REACTOR, DISTROY, TIME and SPACE, on the black keys
   F♯3–D♯4; under it, on the white keys F3–F4, two rows: what plays the notes, in the panel's order, ARP, SEQ A,
-  SEQ B and ORBIT; then what is done to the sound, **SUB**, SPACE's **FREEZE** (the tail held, as on its FREEZE
-  layer; dark red while SPACE is off), the LOOPER and RADAR. The picture draws each as a panel button (lit red
+  SEQ B and ORBIT; then what plays beside them and is done to the sound, **SUB**, **BLAST** (the kick), the LOOPER
+  and RADAR (SPACE's **FREEZE** is on its own FREEZE layer). The picture draws each as a panel button (lit red
   on, blinking till the one, an outline off): the chain in its order as a trace to OUT (an engine off: the trace
   dotted round it; DISTROY after SPACE drawn last, and the key under its box takes it), the players in the knobs'
   columns, four a row; with GLO the keys light the same.
@@ -298,7 +303,7 @@ SELECT leaves them, each with its slot's number at the right.
   its key's root; to PITCH, SPACE's FREEZE PITCH or the looper's SPEED at 100 % it follows the notes exactly, a
   semitone a semitone (at 50 % half as far); a track switched OFF still sends the notes its steps would play, so its
   line can move the frozen tail without being heard. SOURCE turns a list as DEST does, each with where it comes from.
-- **Destinations:** 102, each named by the page its knob is on and the knob's name there, in the pages' order (and on
+- **Destinations:** 115, each named by the page its knob is on and the knob's name there, in the pages' order (and on
   each page its layers' knobs, K1–K4): every knob a modular player would patch. PITCH; NAV (XM …
   WIDTH); SUB (SHAPE, LEVEL); FILTER (CUTOFF, RES, ENV, KEY) and ENV 3; ENV 1 and ENV 2 (ATTACK, DECAY, SUSTAIN,
   RELEASE); REACTOR (POS, RES, SLEW, DRIVE, FREQ, MIX, LOW); DISTROY (DRIVE, all four bands' or each band's; each
@@ -315,7 +320,10 @@ SELECT leaves them, each with its slot's number at the right.
   100 %, so a slot at 0 % opened by the wheel is a VCA on the cable); MACROS (MUTATE, MOVE, BREAK, BODY, AIR, DROWN);
   ARP (GATE); SYNTH (VOLUME: the synth's level after its FX, down only; **PAN**: the synth's place, a full source at
   100 % to one side, the far side never under a quarter, gliding ~6 ms; before SPACE, so its echoes and reverb stay
-  where each note played: RADAR on it steps the synth from side to side and the room fills behind it). ORBIT's lanes go everywhere but the slots'
+  where each note played: RADAR on it steps the synth from side to side and the room fills behind it); BLAST (B TUNE,
+  B DECAY, B PUNCH, B BOOM, B SWEEP, B DRIVE, B NOISE, B LEVEL: B PUNCH and B SWEEP go past the knobs' kick, up to 5
+  octaves and a fall of about a second: a zap or a laser from a slot; B NOISE the debris, RADAR on it a burst on some
+  hits and not others). ORBIT's lanes go everywhere but the slots'
   AMOUNTs (the matrix has run before them). Turning DEST
   brings up the list, as PRESETS does: the page and the knob,
   the one picked in the middle. It plays as it turns and goes after 1.5 s. ORBIT's lanes use the same list. A slot
@@ -329,9 +337,9 @@ SELECT leaves them, each with its slot's number at the right.
   loop had come to, in sync). The table says ON 1 or ON 0 in OFFSET's place.
 - **Two LFOs:** SINE TRI SAW RAMP SQUARE S&H, free (0.02–40 Hz) or synced (1/16 … 4 bars, from the one at PLAY),
   restarted by a note, or ONE cycle a note, or one cycle struck by the beat: **ON RADAR 1** (an envelope RADAR
-  plays), **EACH BAR** or **EACH BEAT** (a ramp down each beat pumps without the drums). An LFO's own page is one
+  plays), **EACH BAR** or **EACH BEAT** (a ramp down each beat pumps). An LFO's own page is one
   layer: **SHAPE**, **RATE**, **CLOCK** FREE or SYNC, and **CYCLE**, when it starts: LOOPS (it runs on), NOTE
-  (restarts each note), ONCE (one cycle a note), or one cycle struck by RADAR 1 or the BAR (those synced). Where it
+  (restarts each note), ONCE (one cycle a note), or one cycle struck by BLAST, RADAR 1, the BAR or the BEAT (those synced). Where it
   goes is MOD's: a slot with SOURCE LFO 1 or 2; the picture says where the matrix sends it. An LFO never set starts
   synced, a sine a bar, not 0.02 Hz.
 
@@ -402,7 +410,8 @@ of the patch. Off until you switch it on.
   The loop keeps to the pattern's LENGTH: repeats play inside it, and when it has played its LENGTH it starts at step 1.
   SETUP's **RESYNC** brings A and B back to step 1 together (the other track at the master's one at first; OFF lets each loop its own LENGTH).
 - **TOOLS**: turn **RANDOM** for a new line in the key, a new one each detent (UNDO brings back the line before the
-  turn); **UNDO** takes back the last RANDOM, CLEAR, recording or KEEP (and again: forth); **CLEAR** asks, OCT+ empties
+  turn); **UNDO** takes back the last RANDOM, CLEAR, recording or KEEP, or gives back a pattern not saved that a load
+  or the song replaced, on its own track (and again: forth); **CLEAR** asks, OCT+ empties
   the track; **REC** says how REC writes: **MONO** (the first, kept) one note a step, a line (a key while another is
   held is the next note, legato), **POLY** (kept) chords and HOLDs (below), and **DUB** adds: a key on a step with a note joins its chord, as far as the voices allow (four notes a step), on
   an empty step it is the note, and nothing is written over.
@@ -472,11 +481,50 @@ of the patch. Off until you switch it on.
   the lanes that glide (JUMP, LANE 1, LANE 2 or BOTH), and **MACROS**, whether the macros do (jump at the step, or
   glide through it to the next). Every value is a change from where you are: 0 changes nothing. EDIT switches ORBIT on and off.
   Older songs keep everything, the pitches 0.
+- **A pattern not saved is never lost.** EDIT on ORBIT while SEQ A or B holds one the song would replace asks first:
+  OCT+ saves it into the first empty place (the screen says which), OCT− switches ORBIT on as it is. Loading a pattern
+  from PRESETS over one asks too (OCT+ loads). If the song still replaces one (edited while it plays), it goes to
+  **UNDO** (SEQ's TOOLS, K2) and the screen says so.
 - **The step you pick is the one you hear:** SELECT or a white key with GLO (or a knob turned on it) holds ORBIT on
   that step while it plays, so you hear your edit (a pattern at the next one); the same key again, or leaving ORBIT,
   lets it go on, in time, where it would have been.
-- **The drums** (SEQ's fourth page) are out of this version: on the FM-1 they took about 16 points of the first
-  core, and with SEQ A and B in POLY the sound broke up. Their code is kept: a build with `DINGHY_DEFS=-DSD_DRUMS=1` has the DRUM page, its beats, ORBIT's drum row and the matrix's KICK and SNARE again.
+- **BLAST** (ARP's third page, or GLO + D4 on HOME) is a kick: a sine that falls to its note, an octave under it and
+  a click, worked out on the first core. **EDIT** switches it on or off (kept over a restart). **ALGORITHM**'s layers:
+  **BLAST** TUNE (27.5–110 Hz, its note on the picture), DECAY (to about 4 s), PUNCH (how far the pitch falls: up to
+  3 octaves), BOOM (one knob over the rest: longer, deeper, harder) · **TONE** SWEEP (how fast it falls: within about
+  120 ms at most, so the low lands at once), CLICK, DRIVE, SUB ·
+  **HIT** NOISE (a burst of debris at the hit), COLOR (the debris dark, white or bright), TAIL (a low rumble after
+  the hit, up to about 3 s), SCATTER (each hit its own angle and point on the hull: a steep hit punches harder, a
+  glancing one scrapes; where the hull is thin it rings higher and brighter, where it is heavy deeper with more SUB
+  and TAIL; an accent comes in straight; at 0 every hit the same) · **SEND** DIST (a copy through DISTROY, and through
+  what follows DISTROY in the patch; past its middle the dry kick fades, and at 100 all of the kick goes through
+  DISTROY), D-SEND (into TIME's echoes), R-SEND (into SPACE's reverb), PAN · **FIRE** FIRE, DUCK, LEVEL, FOLLOW ·
+  **STEP** VEL, PITCH, PROB, ROLL. The sends start at 0, so BLAST is dry until you turn them up; up to DIST's middle
+  the dry kick stays whole, a send adds the patch's own sound to it (grey while its engine is off; with DISTROY off
+  the dry stays whole). **FIRE** picks what strikes it: its own **STEPS**, each **1/4**, each **1/8**, each 1 of
+  **RADAR**, or **SEQ A**'s or **SEQ B**'s notes; it plays with PLAY, on the tempo and its swing.
+- **BLAST's steps:** **GLO** + a white key switches its step on or off and picks it (SELECT picks one too, framed in
+  the row). The **STEP** layer sets the picked step, as SEQ's steps are set: **VEL** (1–100 %; from 90 an accent:
+  louder, more punch, its box lit), **PITCH** (−12 to +12 semitones from TUNE), **PROB** (how often it plays: 100 %
+  always; under 100 its box is an outline) and **ROLL** (1–4 hits in the step, on the swing: a roll into the next
+  one, its dots under the box). The STEP layer is grey while FIRE is not STEPS or the step is off.
+- **FOLLOW** (FIRE's K4) ties BLAST's pitch to a track, so a kick tuned to a bass line stays with it: **ROOT A** or
+  **ROOT B** moves it as that track is transposed (GLO + a key on SEQ, ORBIT's XPOS), **NOTE A** or **NOTE B** plays
+  the note that track plays at the hit; the octave stays nearest TUNE, and a step's PITCH adds to it. **OFF** keeps
+  TUNE.
+- **DUCK** pulls the synth down under each hit, never the kick: with DIST up it dips what goes into DISTROY before the
+  kick joins it, so a kick sent through DISTROY keeps its full hit, and the synth through the chain still makes room.
+  A knob turned or a step set while BLAST is on and does not play lets you hear one hit (off, it stays silent).
+- **The picture** is a gunner's sight on a piece of hull under a shield: the shot comes in from the same point each
+  time, its path set by PUNCH and SWEEP, where it lands by TUNE (a scale along the hull, the note at the hit), the
+  ring by DECAY and SUB, sparks by CLICK, cracks by DRIVE, debris by NOISE, a glow on the hull as long as TAIL
+  rumbles; with SCATTER each hit comes in at its own angle to its own point, the last six marked; each hit flashes
+  and shakes the hull.
+- In **MOD**: SOURCE **BLAST** (each hit, its envelope; AMOUNT − ducks what it goes to) and **PUMP** (DUCK's curve,
+  rising at each hit), DEST **B TUNE**, **B DECAY**, **B PUNCH**, **B BOOM**, **B SWEEP**, **B DRIVE**, **B NOISE** and
+  **B LEVEL** (B TUNE from RADAR plays it in the key; B PUNCH and B SWEEP past the knobs' kick: a zap or a laser from
+  a slot, the knobs keep it deep at the hit). An envelope's **TRIG** and an LFO's **CYCLE** can be BLAST: they start
+  again at each hit. (The older drums' code is kept for the tools: `DINGHY_DEFS=-DSD_DRUMS=1`.)
 - **Songs of their own:** PRESETS on ORBIT lists the songs (S01–S16), SAVE there saves one. While it plays, a song
   you load comes in at the master's one. An edit to a pattern the song plays is heard until the song moves on; SAVE
   on SEQ keeps it. (An older save kept ORBIT with SEQ A's patterns: those with something in them are your first
@@ -554,14 +602,14 @@ the keys). The CPU is on SETUP.
 
 | Control | What it does |
 | --- | --- |
-| **HOME** | MACROS (MUTATE MOVE BREAK CUTOFF; MORE: BODY AIR DROWN DARK; GLO + F♯3–D♯4 the chain's switches, GLO + F3–F4 ARP SEQ A SEQ B ORBIT, then SUB FREEZE LOOPER RADAR, drawn as those keys with their lamps) → SETUP (TEMPO, XPOSE IN KEY or CHROM, MASTER A or B, COLOUR: one knob each, kept, each knob's choices drawn as buttons under its name, the lit one the setting; MORE: **RESYNC**, when SEQ A and B go back to their step 1: OFF, MASTER (the other track at the master's one) or every 1, 2, 4 or 8 BAR (MASTER the default), CORES 2 or 1, from the next start, and **CLICK**, a metronome: OFF, REC (while SEQ records) or PLAY (whenever it plays), a tick a beat and a higher one on the bar's one, after the whole sound (never in the looper or the FX), drawn the same; **MIDI**: CLK IN AUTO or OFF, CLK OUT ON or OFF, CH IN ALL, 1–16 or OFF, CH OUT 1–16 or OFF, a lamp under each for what goes by; TOOLS: the **DEMOS**, played on the FM-1 itself (K1 DEMO 1, SINGULARITY; K2 DEMO 2, ARMADA; then OCT+; any key or knob stops it, and your sound, patterns and song come back), K3 **CLEAR**, a start from scratch: SEQ A, B and ORBIT empty, the MOD slots, RADAR, the macros and COURSE back to none, ARP, the looper and FREEZE off, OCT+ yes, the sound itself kept; the CPU in a strip of its own under them, a lamp for each core (the second red if it gave up: the reverb then the room's), the worst since the start (a mark on the gauge, **MAX** under it) and, in red, **GAP** n if the sound ever broke up (an audio interrupt past its time: a click), on MORE the battery's volts). From 90 % the top line warns: **CPU 96%** in red in the patch number's place, blinking from 100 % (time to turn something off or SAVE). Past 100 % three times in a row, the sound skips a block (every other one while it stays over) so the panel and the keys still answer, and the screen says **CPU FULL: TURN AN ENGINE OFF**. If it ever freezes (the watchdog restarts it 8 s later: wait for that before switching it off) or crashes, the start after it says **FREEZE LOGGED** and keeps it in the **freeze log**, in the flash (the last 16): **SELECT** on SETUP (or TOOLS' K4 LOG) shows them, the newest first, each the time since the start, PLAY or REC, GLO latched, the page (on SEQ its track and layer), the CPU, where the main loop stood and where it was stuck (the PCs the sound interrupted once it had stood a second), and the last 24 buttons, keys and knobs before it, the newest first: a photo of it says what stopped (`build/fm1_diag -l` reads them over USB) |
+| **HOME** | MACROS (MUTATE MOVE BREAK CUTOFF; MORE: BODY AIR DROWN DARK; GLO + F♯3–D♯4 the chain's switches, GLO + F3–F4 ARP SEQ A SEQ B ORBIT, then SUB BLAST LOOPER RADAR, drawn as those keys with their lamps) → SETUP (TEMPO, XPOSE IN KEY or CHROM, MASTER A or B, COLOUR: one knob each, kept, each knob's choices drawn as buttons under its name, the lit one the setting; MORE: **RESYNC**, when SEQ A and B go back to their step 1: OFF, MASTER (the other track at the master's one) or every 1, 2, 4 or 8 BAR (MASTER the default), CORES 2 or 1, from the next start, and **CLICK**, a metronome: OFF, REC (while SEQ records) or PLAY (whenever it plays), a tick a beat and a higher one on the bar's one, after the whole sound (never in the looper or the FX), drawn the same; **MIDI**: CLK IN AUTO or OFF, CLK OUT ON or OFF, CH IN ALL, 1–16 or OFF, CH OUT 1–16 or OFF, a lamp under each for what goes by; TOOLS: the **DEMOS**, played on the FM-1 itself (K1 DEMO 1, SINGULARITY; K2 DEMO 2, ARMADA; then OCT+; any key or knob stops it, and your sound, patterns and song come back), K3 **CLEAR**, a start from scratch: SEQ A, B and ORBIT empty, the MOD slots, RADAR, the macros and COURSE back to none, ARP, the looper and FREEZE off, OCT+ yes, the sound itself kept; the CPU in a strip of its own under them, a lamp for each core (the second red if it gave up: the reverb then the room's), the worst since the start (a mark on the gauge, **MAX** under it) and, in red, **GAP** n if the sound ever broke up (an audio interrupt past its time: a click), on MORE the battery's volts). From 90 % the top line warns: **CPU 96%** in red in the patch number's place, blinking from 100 % (time to turn something off or SAVE). Past 100 % three times in a row, the sound skips a block (every other one while it stays over) so the panel and the keys still answer, and the screen says **CPU FULL: TURN AN ENGINE OFF**. If it ever freezes (the watchdog restarts it 8 s later: wait for that before switching it off) or crashes, the start after it says **FREEZE LOGGED** and keeps it in the **freeze log**, in the flash (the last 16): **SELECT** on SETUP (or TOOLS' K4 LOG) shows them, the newest first, each the time since the start, PLAY or REC, GLO latched, the page (on SEQ its track and layer), the CPU, where the main loop stood and where it was stuck (the PCs the sound interrupted once it had stood a second), and the last 24 buttons, keys and knobs before it, the newest first: a photo of it says what stopped (`build/fm1_diag -l` reads them over USB) |
 | **FX** | REACTOR → DISTROY → TIME → SPACE: the chain in its order (the delay into the reverb); DISTROY's AFTER SPACE: REACTOR → TIME → SPACE → DISTROY |
 | **ENV** | NAV → FILTER → ENV → SUB: the voice in its order, the filter before the amp. SUB joins after the effects, clean |
 | **LFO** | LFO 1 → LFO 2 → RADAR → MOD (SELECT: SLOT 1 … 12) |
-| **ARP** | ARP → LOOPER: the arpeggiator and the looper, the player's tools (not saved in the patch) |
-| **SEQ** | SEQ A → SEQ B → ORBIT (DRUM, the fourth, out of this version) |
+| **ARP** | ARP → LOOPER → BLAST: the arpeggiator, the looper and the kick, what plays beside the keys (not saved in the patch) |
+| **SEQ** | SEQ A → SEQ B → ORBIT |
 | **K1–K4** | the four values in the row on top; on the FM-1 a fast turn goes further (slow, a step a detent; a fast spin crosses a level, an amount or the cutoff in about a turn), a list, a note or a semitone still one a detent |
-| **GLO** | what the keys do instead of playing (no knob layers), only on SEQ, ORBIT, MACROS and LOOPER (there GLO + OCT the loop's octave; elsewhere it neither latches nor lights): held, or a tap latches it (GLO lit) and a tap again, or a page button, lets it go; on SEQ, the keys transpose the track, in the master's key, the keys in it lit, OCT moves it an octave, ALGORITHM the scale, SELECT the root; on ORBIT the white keys the steps; on MACROS the switches |
+| **GLO** | what the keys do instead of playing (no knob layers), only on SEQ, ORBIT, BLAST, MACROS and LOOPER (there GLO + OCT the loop's octave; elsewhere it neither latches nor lights): held, or a tap latches it (GLO lit) and a tap again, or a page button, lets it go; on SEQ, the keys transpose the track, in the master's key, the keys in it lit, OCT moves it an octave, ALGORITHM the scale, SELECT the root; on ORBIT the white keys the steps; on MACROS the switches |
 | **ALGORITHM** | **the knobs' layer**, on every page, a row of buttons on the bottom line, the one in use lit: the first the page's main four, **MORE** the rest of its settings, **TOOLS** what acts and its switches; each page keeps its own. NAV X/Y BANK TONE COURSE TOOLS · REACTOR REACT TONE STAGE F1-F4 MORE · DISTROY BAND SHAPE MIX LOOP · TIME DELAY MODE · SPACE PLATE FREEZE MORE · FILTER FILTER ENV 3 MORE · ENV ENV 1 ENV 2 · LFO LFO MODE · ARP ARP TOOLS · LOOPER LOOPER SLICE SEND TOOLS · SEQ STEP MORE TRACK PARTS TOOLS · ORBIT SONG PITCH LANE MACRO SETUP · MACROS MACROS MACRO 4 · SETUP SETUP MORE TOOLS (SUB, RADAR and MOD have one) |
 | **EDIT** | ON / OFF of what the page shows: COURSE (OFF, ON, LOOP), REACTOR, DISTROY, SPACE, TIME, LOOPER (armed), FILTER, SUB, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one). EDIT is the switch, or GLO + its key on MACROS: no knob, macro or MOD slot turns anything on or off, and a level at 0 is on and silent. Off, the knobs are grey, still set it and show what it starts from when switched on, and the hint line says OFF where the row leaves room (not on SEQ and ORBIT, where you write a part while it is off). A factory patch or an older save with an engine at level 0 loads with it off and a level ready, sounding the same |
 | **PRESETS** | the patch (on SEQ the pattern, on ORBIT the song; the list says PATCHES, PATTERNS or SONGS): a list as it turns, the sound as it is; **EDIT** or **OCT+** loads, **OCT−** or HOME not now. One turn left of P01 is **NEW · INIT**: one sine on A1, every engine and FX off, a place to start; it shows NEW where the place is, and SAVE puts it in an empty one. A red lamp before the place (P01) means the sound has changed since it was loaded or saved. A pattern or a song loaded while it plays comes in at the one, from its step 1 (the hint line blinks P02: AT THE ONE till then) |
@@ -576,8 +624,10 @@ the keys). The CPU is on SETUP.
 **Watch the CPU.** Everything can run at once: four voices, both tracks, the arp, ORBIT, RADAR, the looper and every
 engine, and with all of it on, a big patch can reach the FM-1's limit. From 90 % the top line shows the CPU in red
 where the patch number is, blinking from 100 %. Over it, a voice is let go first, then the sound skips a little (a
-click) and the screen says **CPU FULL: TURN AN ENGINE OFF**; it never freezes. To make room, turn an engine off:
-REACTOR, DISTROY, TIME or SPACE (EDIT on its page, or GLO + its key on HOME). SETUP shows the load on both cores and
+click): the screen tears for a moment and **CORE OVERLOAD** fills the picture for 3 s with the load, a word to ease
+off and what frees the most where you are (CORES 2 if SETUP has one core, DUO for POLY, else the heaviest engine
+that is on); it never freezes. To make room, turn an engine off: REACTOR, DISTROY, TIME, SPACE or BLAST (EDIT on its
+page, or GLO + its key on HOME). SETUP shows the load on both cores and
 the worst since the start.
 
 The whole map is at the top of [`firmware/src/stardistroyer.c`](firmware/src/stardistroyer.c).
@@ -825,7 +875,14 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
   them ahead, once a block, with the plate: 79 % without them, 81 % with them; with the second core's half, 57.5 %
   and 58.8 %; with DISTROY's upper bands at twice the rate, 65.8 % and 66.9 %, SINGULARITY at worst 66 %; 68–69 %
   at worst with the drums, POLY and a chord, inside that the first core waiting up to 7–9 % for the second's halves;
-  one core left 89–90 % (DISTROY at the plain rate). ARMADA played back as the FM-1's demo
+  one core left 89–90 % (DISTROY at the plain rate). BLAST, the kick, runs in the RAM code on the first core (its
+  values from the knobs and a hit's scatter in the flash, worked out only at a hit or when one moves): at each 1/8
+  with DUCK, about 63.3 → 66.1 % (its sound about 1.9 points, DUCK 0.4, its dry 0.3, its control 0.3); with NOISE,
+  TAIL, SCATTER and every send up, 67.7 % (most of it DISTROY at work on the kick's lows through DIST). On this chip a
+  branch taken costs about six plain instructions, so the audio's per-frame loops keep the usual way straight
+  (`__builtin_expect` in the soft ceiling, a min and a max for a clamp), the plate's half-band read is written out
+  tap by tap for both sides, a ramp steps by a shift, not a division, and a buffer is cleared eight words a pass
+  (`sd_zero`): together 3 points off the first core (66.3 → 63.3 % with BLAST off). ARMADA played back as the FM-1's demo
   (`DINGHY_DEFS=-DSD_CPU_LOG=1`: the worst of each half second): 81 % at worst in its climax, 88 % for a moment as
   FREEZE comes on over its last chord (the room beside the frozen plate starts: about 10 points, each time). A real
   FM-1 read over USB as it played (`tools/fm1_diag.c`): SIGNAL in POLY, SEQ A and B and the drums 95–104 %, the sound

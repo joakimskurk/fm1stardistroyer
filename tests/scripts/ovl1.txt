@@ -1,0 +1,3 @@
+# OVL1: nothing pressed; a block held back at 2.09 s (SD_FAKE_OVERLOAD): CORE OVERLOAD. Checked by
+# tests/app_overload_test.c.
+7000 end

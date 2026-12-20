@@ -57,7 +57,7 @@ VIDEO = {ROOT / "docs" / "video" / "stardistroyer.mp4": "stardistroyer.mp4",   #
          ROOT / "docs" / "video" / "poster.jpg": "poster.jpg"}                    # fmhub.json's "video"
 CONSOLE = ("index.html", "console.js", "console.css", "frame.js")   # (web/console/, as they are; stamped below)
 SCREENS = ("splash", "nav", "macros", "reactor", "distroy", "space", "env", "filter", "lfo", "mod", "seq", "radar", "orbit",
-           "arp", "setup", "time", "sub", "lfo2", "looper", "seqb")   # (every page: CONTROLS' "The pages", 2026-11-21)
+           "arp", "setup", "time", "sub", "lfo2", "looper", "seqb", "blast")   # (every page: CONTROLS' "The pages")
 # the demos: each one FM-1 played by one person in a single take (tools/sd_play.h's rules); only SINGULARITY and RANGE
 # on the page, the others' renders stay in tests/run_sd.sh
 DEMOS = [

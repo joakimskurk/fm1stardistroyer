@@ -189,7 +189,7 @@ static void patterns(void)
 /* ---- gestures */
 static void fx_to(int to, double s0) { go_to("FX", to, s0); }
 static void home_to(int to, double s0) { go_to("HOME", to, s0); }
-static void seq_to(int to, double s0) { go_to("SEQ", to, s0); }
+static void seq_to(int to, double s0) { go_to(to == PG_BLAST ? "ARP" : "SEQ", to, s0); }   /* (BLAST: ARP's third) */
 static void arp_on(double s, uint32_t mode, uint32_t div, uint32_t octs, uint32_t gate)   /* EDIT on ARP, its knobs,
                                                    HOLD: a sixteenth each */
 {
@@ -248,7 +248,7 @@ static int score(void)
     if (at(T(9, 5))) lp_length(12);             /* K2: LENGTH 1 BAR */
     if (at(T(9, 7))) lp_glide_to(13);           /* K1: GLIDE 1 BAR */
     LP_LEVEL(80, T(9, 8), T(10, 4));            /* K4: L-LEVEL up: armed (the delay 0.5 s) */
-    seq_to(PG_DRUM, T(10, 6));                  /* (SEQ: A, B, ORBIT, DRUM) */
+    seq_to(PG_DRUM, T(10, 6));                  /* (ARP: BLAST, after LOOPER) */
     if (at(T(10, 11))) drum_beat(&PULSE, 0, "PULSE (a heartbeat, the hats, RADAR's ZAP)");
     if (at(T(10, 13))) drums_edit(1);           /* (in at the master's one: bar 11) */
     go_to("LFO", PG_MOD, T(11, 0));             /* (LFO: LFO 1, LFO 2, RADAR, MOD) */
@@ -257,7 +257,7 @@ static int score(void)
     TUR_LENGTH(8, T(11, 10), T(11, 11));        /* K2: LENGTH 8 */
     TUR_CHANGE(20, T(11, 12), T(11, 15));       /* K1: SEARCH 20 */
     if (at(T(12, 0))) tur_edit();               /* RADAR on: the ZAPs where its bit is 1 */
-    seq_to(PG_SEQA, T(12, 2));                  /* (SEQ: DRUM, SEQ A) */
+    seq_to(PG_SEQA, T(12, 2));                  /* (SEQ: SEQ A, the one it showed last) */
     if (at(T(12, 5))) pattern(0, &EMPTY, "EMPTY (A keeps the time)");   /* (in at bar 13) */
     seq_to(PG_SEQB, T(12, 7));
     if (at(T(12, 9))) pattern(1, &BASS4, "ROOTS (D Bb F C)");          /* (in at bar 13) */
@@ -265,37 +265,37 @@ static int score(void)
     if (at(BAR(13))) loop_toggle();             /* the ostinato's last bar, held */
     fx_to(PG_SPACE, T(13, 2));
     if (at(T(13, 4))) freeze_toggle();          /* AURORA's chords let go */
-    seq_to(PG_DRUM, T(13, 6));                  /* (SEQ: B, ORBIT, DRUM) */
+    seq_to(PG_DRUM, T(13, 6));                  /* (ARP: LOOPER, the one it showed last, then BLAST) */
     if (at(T(13, 9))) drum_beat(&HALF_Z, 0, "HALF (half-time, the ZAPs)");   /* (in at bar 14) */
     /* THEME: STRINGS, the theme, its roots, the drums half-time with a TOM */
-    seq_to(PG_SEQA, T(16, 0));                  /* (SEQ: DRUM, SEQ A) */
+    seq_to(PG_SEQA, T(15, 13));                 /* (SEQ: SEQ B, the one it showed last, ORBIT, SEQ A) */
     if (at(T(16, 2))) pattern(0, &THEME, "THEME");
     seq_to(PG_SEQB, T(16, 4));
     if (at(T(16, 6))) pattern(1, &BASS8, "ROOTS (D Bb F C D Bb G A)");
-    seq_to(PG_DRUM, T(16, 8));                  /* (SEQ: ORBIT, DRUM) */
+    seq_to(PG_DRUM, T(16, 8));                  /* (ARP: BLAST, the one it showed last) */
     if (at(T(16, 11))) drum_engine(SD_PC_TOM);
     if (at(T(16, 12))) drum_beat(&HALF_T, 0, "HALF (half-time, the TOM's pickup)");
     home_to(PG_MACROS, T(16, 14));
     pot(__LINE__, 2500, T(16, 0), BAR(17));
     if (at(BAR(17))) preset_user(&U03, "U03 STRINGS WET");
     /* ASCENT: VOYAGE, the counter-line, the arp on D A E, the FILTER, the drums four to the floor, the fill */
-    seq_to(PG_SEQA, T(24, 0));                  /* (SEQ: DRUM, SEQ A) */
+    seq_to(PG_SEQA, T(24, 0));                  /* (SEQ: SEQ B, the one it showed last, ORBIT, SEQ A) */
     if (at(T(24, 3))) pattern(0, &COUNTER, "COUNTER-LINE");
-    arp_to(PG_ARP, T(24, 5));                   /* (ARP: LOOPER, the one it showed last, then ARP) */
+    arp_to(PG_ARP, T(24, 5));                   /* (ARP: BLAST, the one it showed last, then ARP) */
     arp_on(T(24, 8), SD_AM_UPDN, 2, 2, 55);
     hand(PED, 3, T(24, 12), T(24, 14));
     home_to(PG_MACROS, T(24, 15));
     if (at(BAR(25))) preset_user(&U04, "U04 VOYAGE WET");
     HOME_FILTER(40, T(25, 0.5), T(25, 8));      /* K4: FILTER dipped ... */
     HOME_FILTER(60, T(25, 10), T(26, 4));       /* ... and opening */
-    seq_to(PG_DRUM, T(26, 6));                  /* (SEQ: A, B, ORBIT, DRUM) */
+    seq_to(PG_DRUM, T(26, 6));                  /* (ARP: ARP, the one it showed last, LOOPER, BLAST) */
     if (at(T(26, 11))) drum_beat(&BUILD, 0, "BUILD (four to the floor)");   /* (in at bar 27) */
     home_to(PG_MACROS, T(26, 13));
     HOME_FILTER(99, T(26, 15), T(31, 6));       /* K4: FILTER open */
     pot(__LINE__, 2900, BAR(27), BAR(32));
     seq_to(PG_DRUM, T(31, 8));
     if (at(T(31, 10))) drum_beat(&FILL, &FILL_M, "FILL (the snare rolling)");   /* (in at bar 32) */
-    seq_to(PG_SEQA, T(31, 12));                 /* (SEQ: DRUM, SEQ A) */
+    seq_to(PG_SEQA, T(31, 12));                 /* (SEQ: SEQ A, the one it showed last) */
     if (at(T(31, 14))) pattern(0, &THEME8, "THEME IN OCTAVES");             /* (in at bar 33) */
     seq_to(PG_SEQB, T(32, 0));
     if (at(T(32, 2))) pattern(1, &DRIVEB, "DRIVE (the roots in eighths)");
@@ -318,21 +318,21 @@ static int score(void)
     KNOB99(PG_MACROS, pat.mac[1], 30, T(35, 0), T(39, 0));   /* MOVE */
     KNOB99(PG_MACROS, pat.mac[2], 24, T(37, 0), T(40, 4));   /* BREAK */
     pot(__LINE__, 4092, T(40, 0), T(40, 7));
-    seq_to(PG_DRUM, T(40, 8));                  /* (SEQ: SEQ B, the one it showed last, ORBIT, DRUM) */
+    seq_to(PG_DRUM, T(40, 8));                  /* (ARP: BLAST, the one it showed last) */
     if (at(T(40, 11))) drum_beat(&LIFT, 0, "LIFT (the toms rolling)");      /* (in at bar 41) */
-    arp_to(PG_LOOP, T(40, 13));                 /* (ARP: ARP, the one it showed last, then LOOPER) */
+    arp_to(PG_LOOP, T(40, 13));                 /* (ARP: ARP, then LOOPER) */
     hand(PED2, 3, T(40, 15), T(41, 1));         /* the arp's new hand (HOLD: a new hand, a new list) */
     if (at(BAR(41))) loop_toggle();             /* the ostinato's loop out: the looper records again */
     home_to(PG_MACROS, T(41, 2));
     /* LIFT: ORBIT's second step (A and B a whole step up), MUTATE */
     KNOB99(PG_MACROS, pat.mac[0], 16, T(41, 4), T(45, 0));   /* MUTATE */
-    seq_to(PG_SEQA, T(47, 0));                  /* (SEQ: DRUM, SEQ A) */
+    seq_to(PG_SEQA, T(47, 0));                  /* (SEQ: ORBIT, the one it showed last, SEQ A) */
     if (at(T(47, 3))) pattern(0, &FINAL_A, "FINAL (E, held)");              /* (in at bar 49) */
     seq_to(PG_SEQB, T(47, 4));
     if (at(T(47, 6))) pattern(1, &FINAL_B, "FINAL (E, held)");
-    arp_to(PG_ARP, T(47, 8));                   /* (ARP: LOOPER, the one it showed last, then ARP) */
+    arp_to(PG_ARP, T(47, 8));                   /* (ARP: LOOPER, the one it showed last, BLAST, ARP) */
     if (at(T(47, 12))) { act(); e.arp_on = 0; e.arp_hold = 0; say("EDIT: ARP OFF"); }
-    seq_to(PG_DRUM, T(48, 0));                  /* (SEQ: SEQ B, ORBIT, DRUM) */
+    seq_to(PG_DRUM, T(48, 0));                  /* (ARP: LOOPER, BLAST) */
     if (at(T(48, 4))) drum_beat(&END, 0, "END (one hit)");                  /* (in at bar 49) */
     fx_to(PG_SPACE, T(48, 6));
     /* DRIFT: the final E, frozen; the drums off; the looper holding the bar, backwards, down an octave */

@@ -9,7 +9,8 @@ set -e
 cd "$(dirname "$0")/.."
 mkdir -p build/sd build/audio
 CFLAGS="-O2 -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -Ifirmware/src"
-cc $CFLAGS -DSD_DRUMS=1 -o build/sd/sd_test tests/sd_test.c -lm   # (the drums' code kept, tested: SD_DRUMS=1)
+cc $CFLAGS -o build/sd/sd_test tests/sd_test.c -lm                 # (the firmware's: BLAST, no drums)
+cc $CFLAGS -DSD_DRUMS=1 -DSD_DRUM_ONLY=1 -o build/sd/sd_drtest tests/sd_test.c -lm   # (the drums alone: FIRST CONTACT's)
 cc $CFLAGS -o build/sd/sd_render tools/sd_render.c -lm
 cc $CFLAGS -o build/sd/sd_demo tools/sd_demo.c -lm
 cc $CFLAGS -o build/sd/sd_cine tools/sd_cine.c -lm
@@ -24,10 +25,14 @@ cc $CFLAGS -o build/sd/sd_heliopause tools/sd_heliopause.c -lm
 cc $CFLAGS -o build/sd/sd_singularity tools/sd_singularity.c -lm
 cc $CFLAGS -o build/sd/sd_armada tools/sd_armada.c -lm
 build/sd/sd_test
+build/sd/sd_drtest
 if [ "${SD_ASAN:-1}" != 0 ]; then               # again with the sanitizers: overflow, a shift of a negative, memory
     cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -Wno-unused-function -Ifirmware/src \
-        -DSD_DRUMS=1 -o build/sd/sd_test_asan tests/sd_test.c -lm
+        -o build/sd/sd_test_asan tests/sd_test.c -lm
     build/sd/sd_test_asan > build/sd/sd_test_asan.txt 2>&1 || { tail -20 build/sd/sd_test_asan.txt; exit 1; }
+    cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -Wno-unused-function -Ifirmware/src \
+        -DSD_DRUMS=1 -DSD_DRUM_ONLY=1 -o build/sd/sd_drtest_asan tests/sd_test.c -lm
+    build/sd/sd_drtest_asan > build/sd/sd_drtest_asan.txt 2>&1 || { tail -20 build/sd/sd_drtest_asan.txt; exit 1; }
     echo "sd_test: clean under the sanitizers"
     cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -Wno-unused-function -Ifirmware/src \
         -o build/sd/sd_derelict_asan tools/sd_derelict.c -lm   # its patch changes, under them too (a bus out of

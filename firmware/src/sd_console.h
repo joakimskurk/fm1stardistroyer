@@ -30,7 +30,7 @@
  *        LEVEL, FREEZE PITCH (+ 64), the looper's LENGTH (14), SPEED (+ 64), its level, the LFOs' shapes, modes
  *        and rates (14), ENV 1-3's A D S R, RADAR's LENGTH, DIV, SEARCH and OFFSET (+ 100), the filter's type,
  *        CUTOFF and RES, SUB's level and what it follows, WIDTH, the key (0-11), the scale
- *        1 MOD: twelve slots: SOURCE, DEST (a matrix one, or 110 + RADAR's own: 0x80 + n), AMOUNT (14, + 8192),
+ *        1 MOD: twelve slots: SOURCE, DEST (a matrix one, or 119 + RADAR's own: 0x80 + n), AMOUNT (14, + 8192),
  *          OFFSET (14, + 100)
  *        2, 3 SEQ A, SEQ B: on, playing in, LENGTH, DIV, the bank shown (16 steps from bank x 16), the segments
  *          and where they start (5), then the bank's 16 steps: the note, the type | (VEL / 32) << 3
@@ -38,7 +38,9 @@
  *        5 ARP: its mode, OCTAVES, DIV, how many notes, the notes (8); then each bank's four oscillators: the
  *          ratio and the level (/ 512) (4 x 4 x 2)
  */
-#define SD_CON_VER 2u                          /* (2: twelve MOD slots, RADAR's own DESTs at 110, 2026-11-25) */
+#define SD_CON_VER 3u                          /* (3: RADAR's own DESTs at 119, past the matrix's) */
+#define SD_CON_OWN 119                          /* RADAR's own DESTs in a frame (nine: to 127, the matrix's under it) */
+_Static_assert(SD_MDSTS <= SD_CON_OWN, "the matrix's DESTs run into RADAR's own in the console's frame");
 #define SD_CON_MAX 180u                         /* (its bytes with F0 7D 53 44 08 and F7: 186 <= 64 packets x 3) */
 #define SD_CON_SLOWS 6u
 static uint32_t con_n;                          /* the frames made: the slow part in turn */
@@ -157,7 +159,7 @@ static uint32_t sd_con_frame(uint8_t *o0)       /* the next frame into o0 (SD_CO
         for (i = 0; i < SD_MODS; i++) {
             const SdModSlot *m = &p->mod[i];
             o = con_b(o, m->src);
-            o = con_b(o, m->dst >= 0x80u ? 110 + (m->dst - 0x80) : m->dst);
+            o = con_b(o, m->dst >= 0x80u ? SD_CON_OWN + (m->dst - 0x80) : m->dst);
             o = con_w(o, m->amt / 4 + 8192);
             o = con_w(o, p->mod_off[i] + 100);
         }

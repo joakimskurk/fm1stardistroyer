@@ -9,7 +9,7 @@
 #include "stardistroyer.c"
 enum { LK_PAGES = 20, LK_LAYS = 8 };
 static const char *const LK_NAME[LK_PAGES] = {"NAV", "REACTOR", "DISTROY", "SPACE", "", "MACROS", "SEQ", "ENV", "FILTER",
-    "ARP", "ORBIT", "TIME", "LOOPER", "SETUP", "DRUM", "SUB", "LFO 1", "LFO 2", "RADAR", "MOD"};
+    "ARP", "ORBIT", "TIME", "LOOPER", "SETUP", "BLAST", "SUB", "LFO 1", "LFO 2", "RADAR", "MOD"};
 static uint32_t first[LK_PAGES][LK_LAYS][4], moved[LK_PAGES][LK_LAYS], named[LK_PAGES][LK_LAYS], seen[LK_PAGES];
 static char nm0[LK_PAGES][LK_LAYS][4][12];
 static uint32_t lay_key(void)                   /* the page, LFO's four apart */

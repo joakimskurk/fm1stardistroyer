@@ -137,7 +137,7 @@ static void prechorus(double s0)                /* Bb Bb C C twice; BREAK and MO
     if (at(S(129.5))) scl(SD_MODE_POLY);
     if (at(S(131))) press("SEQ", PG_SEQB);      /* (SEQ: B, where it was; then round to A) */
     if (at(S(132.5))) pattern(1, &HOOK, "HOOK");
-    go_to("SEQ", PG_SEQA, S(133.5));            /* (SEQ: ORBIT, DRUM, SEQ A: DRUM SEQ's fourth since 2026-11-19) */
+    go_to("SEQ", PG_SEQA, S(133.5));            /* (SEQ: ORBIT, SEQ A) */
     if (at(S(136.5))) pattern(0, &CHORDS, "CHORDS (Dm Bb F C)");
     go_to("ENV", PG_NAV, S(137.5));               /* (NAV: ENV's first since 2026-11-21, HOME's second before; from
                                                    FILTER through SUB since then) */
@@ -259,9 +259,8 @@ static int outro(double s0)                     /* the arp over the chords (E mi
     KNOB99(PG_SPACE, pat.s_dlevel, 60, S(80), S(100));  /* TIME's K4: D-LEVEL */
     pot(__LINE__, 1500, S(64), S(150));
     KNOB99(PG_SPACE, pat.s_fb, 22, S(156), S(172));    /* the echoes let go */
-    if (at(S(118))) press("SEQ", PG_SEQB);      /* (SEQ: back to its page last seen, B; then ORBIT, DRUM, A) */
+    if (at(S(118))) press("SEQ", PG_SEQB);      /* (SEQ: back to its page last seen, B; then ORBIT, A) */
     if (at(S(120))) press("SEQ", PG_ORB);
-    if (at(S(122))) press("SEQ", PG_DRUM);
     if (at(S(124))) press("SEQ", PG_SEQA);
     if (at(S(128))) track_on(0, 0);             /* the chords stop; the arp plays on, alone (STOP would stop it too) */
     if (at(S(150))) press("FX", PG_SPACE);      /* (back to the echoes) */
