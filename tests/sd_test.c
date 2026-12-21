@@ -437,7 +437,7 @@ static void test_blast(void)
 }
 
 /* BLAST's IMPACT and SEND: SCATTER 0 every hit the same, 100 each its own angle and point (an accent straight); NOISE
- * and COLOR's brightness; TAIL longer, and still at rest after; the sends 0 the dry alone, sample for sample, each
+ * and COLOR's brightness; RING a ring at the hit, short, and still at rest after; the sends 0 the dry alone, sample for sample, each
  * send heard in its engine (DIST waking DISTROY, D-SEND and R-SEND a tail after the kick is gone); every value at its
  * top with every send through a patch with its engines on: no overflow (UBSan's run), never past full scale */
 static double bl_energy(const int32_t *x, uint32_t from, uint32_t to, int hi)   /* (hi: the first difference's) */
@@ -497,18 +497,32 @@ static void test_blast_steps(void)
         else hits1 = e1.bl.cnt;
     }
     CHECK(hits1 >= 2u && hits1 <= 6u, "PROB 50: %u hits in 8 bars (2..6)", hits1);
-    {                                           /* FOLLOW */
-        static const struct { uint8_t f; int8_t xa, xb, want; } F[] = {
-            {SD_BW_OFF, 5, 0, 0}, {SD_BW_ROOTA, 5, 0, 5}, {SD_BW_ROOTA, 7, 0, -5}, {SD_BW_ROOTA, -14, 0, -2},
-            {SD_BW_ROOTB, 5, 3, 3}, {SD_BW_ROOTB, 0, 12, 0}};
+    {                                           /* FOLLOW: the kick on the track's root (its key as it plays now) or
+                                                   its note, in tune: whole semitones, nearest TUNE, whatever BOOM and
+                                                   SCATTER do; OFF: TUNE as it is */
+        static const struct { uint8_t f; int8_t xa, xb; uint8_t ra, rb; } F[] = {
+            {SD_BW_OFF, 5, 0, 0, 0}, {SD_BW_ROOTA, 5, 0, 0, 0}, {SD_BW_ROOTA, 7, 0, 2, 0}, {SD_BW_ROOTA, -14, 0, 9, 0},
+            {SD_BW_ROOTB, 5, 3, 0, 4}, {SD_BW_ROOTB, 0, 12, 0, 11}, {SD_BW_NOTEA, 3, 0, 5, 0}, {SD_BW_NOTEB, 0, -2, 0, 7}};
         for (k = 0; k < sizeof F / sizeof F[0]; k++) {
+            uint32_t tr = (F[k].f - 1u) & 1u, want, got;
             bl_setup(&e1, &q, SD_BF_4, 0);
             e1.bl.follow = F[k].f;
+            e1.bl.v[SD_BL_BOOM] = 80;           /* (BOOM and SCATTER up: they leave a followed note) */
+            e1.bl.x[SD_BI_SCATTER] = 100;
+            e1.t[0].pat.root = (uint8_t)(SD_ROOT_SET | F[k].ra);   /* (each track its own key) */
+            e1.t[1].pat.root = (uint8_t)(SD_ROOT_SET | F[k].rb);
             e1.t[0].xpose = e1.t[0].xpose_next = F[k].xa;   /* (GLO + a key's transpose, as the main loop sets it) */
             e1.t[1].xpose = e1.t[1].xpose_next = F[k].xb;
             for (i = 0; i < SD_FS / 4u && !e1.bl.hit; i += SD_SUB) run(&e1, a, SD_SUB, SD_SUB);
-            CHECK(e1.bl.hit && e1.bl.tn == F[k].want, "FOLLOW %u, transposes %d %d: the kick at %+d (want %+d)", F[k].f,
-                  F[k].xa, F[k].xb, e1.bl.tn, F[k].want);
+            got = (uint32_t)e1.bl.bc;
+            want = !F[k].f ? (uint32_t)e1.bl.v[SD_BL_TUNE] :
+                   F[k].f >= SD_BW_NOTEA ? e1.t[tr].seq_note[0] : sd_seq_xn(&e1, &e1.t[tr], sd_pat_key(&e1.t[tr].pat));
+            if (!F[k].f) CHECK(e1.bl.hit && e1.bl.tn == 0, "FOLLOW OFF: the kick at TUNE (%+d)", e1.bl.tn);
+            else CHECK(e1.bl.hit && got % 100u == 0u && (got / 100u) % 12u == want % 12u &&
+                       (int32_t)(got / 100u) - e1.bl.v[SD_BL_TUNE] >= -6 && (int32_t)(got / 100u) - e1.bl.v[SD_BL_TUNE] <= 5,
+                       "FOLLOW %u (keys %u %u, transposes %d %d), BOOM 80, SCATTER 100: the kick at %u cents, the track "
+                       "at %u (its note class, whole, nearest TUNE %d)", F[k].f, F[k].ra, F[k].rb, F[k].xa, F[k].xb, got,
+                       want, e1.bl.v[SD_BL_TUNE]);
         }
     }
     {                                           /* DUCK with DIST: the kick alone, DUCK 0 and 100 the same */
@@ -596,8 +610,8 @@ static void test_blast_impact(void)
             }
         }
     }
-    {                                           /* NOISE, COLOR, TAIL */
-        double e0, en, ed, eb, t0, tt;
+    {                                           /* NOISE, COLOR, RING */
+        double e0, en, ed, eb, r0, rr, l0, lr;
         uint32_t len = SD_FS * 2u, rest = 0;
         for (k = 0; k < 5u; k++) {
             bl_one(&e1, &q);
@@ -605,20 +619,24 @@ static void test_blast_impact(void)
             if (k == 1u || k == 2u || k == 3u) e1.bl.x[SD_BI_NOISE] = 100;
             if (k == 2u) e1.bl.x[SD_BI_COLOR] = 0;
             if (k == 3u) e1.bl.x[SD_BI_COLOR] = 100;
-            if (k == 4u) e1.bl.x[SD_BI_TAIL] = 100;
+            if (k == 4u) e1.bl.x[SD_BI_RING] = 100;
             run(&e1, a, len, 256);
-            if (k == 0u) { e0 = bl_energy(a, 1, SD_FS / 8u, 1); t0 = bl_energy(a, SD_FS / 2u, SD_FS * 3u / 2u, 0); }
+            if (k == 0u) {
+                e0 = bl_energy(a, 1, SD_FS / 8u, 1);
+                r0 = bl_energy(a, SD_FS / 50u, SD_FS / 5u, 1);
+                l0 = bl_energy(a, SD_FS / 2u, SD_FS * 3u / 2u, 0);
+            }
             if (k == 1u) en = bl_energy(a, 1, SD_FS / 8u, 1);
             if (k == 2u) ed = bl_energy(a, 1, SD_FS / 8u, 1);
             if (k == 3u) eb = bl_energy(a, 1, SD_FS / 8u, 1);
-            if (k == 4u) tt = bl_energy(a, SD_FS / 2u, SD_FS * 3u / 2u, 0);
-            for (i = 0; i < 6u * SD_FS && e1.bl.live; i += 256u) run(&e1, b, 256, 256);   /* (TAIL's 3 s: -84 dB
-                                                   at 6) */
+            if (k == 4u) { rr = bl_energy(a, SD_FS / 50u, SD_FS / 5u, 1); lr = bl_energy(a, SD_FS / 2u, SD_FS * 3u / 2u, 0); }
+            for (i = 0; i < 6u * SD_FS && e1.bl.live; i += 256u) run(&e1, b, 256, 256);
             rest += !e1.bl.live;
         }
         CHECK(en > e0 * 4 && eb > en && ed < en, "NOISE: its debris in the top (x %.1f); COLOR 0 darker (%.2f), 100 brighter "
               "(%.2f)", e0 > 0 ? en / e0 : 0.0, en > 0 ? ed / en : 0.0, en > 0 ? eb / en : 0.0);
-        CHECK(tt > t0 * 10 && tt > 1e9, "TAIL 100: x %.0f the energy 0.5 .. 1.5 s after the hit", t0 > 0 ? tt / t0 : 0.0);
+        CHECK(rr > r0 * 4, "RING 100: x %.1f the top 20 .. 200 ms after the hit", r0 > 0 ? rr / r0 : 0.0);
+        CHECK(lr < l0 * 1.2 + 1e6, "RING 100: no tail (0.5 .. 1.5 s x %.2f)", l0 > 0 ? lr / l0 : 0.0);
         CHECK(rest == 5u, "BLAST at rest after each (%u of 5)", rest);
     }
     {                                           /* the sends: through a patch with DISTROY, TIME and SPACE on */

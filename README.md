@@ -491,12 +491,14 @@ of the patch. Off until you switch it on.
 - **BLAST** (ARP's third page, or GLO + D4 on HOME) is a kick: a sine that falls to its note, an octave under it and
   a click, worked out on the first core. **EDIT** switches it on or off (kept over a restart). **ALGORITHM**'s layers:
   **BLAST** TUNE (27.5–110 Hz, its note on the picture), DECAY (to about 4 s), PUNCH (how far the pitch falls: up to
-  3 octaves), BOOM (one knob over the rest: longer, deeper, harder) · **TONE** SWEEP (how fast it falls: within about
+  3 octaves), BOOM (one knob over the rest: longer, heavier, harder; the note stays) · **TONE** SWEEP (how fast it falls: within about
   120 ms at most, so the low lands at once), CLICK, DRIVE, SUB ·
-  **HIT** NOISE (a burst of debris at the hit), COLOR (the debris dark, white or bright), TAIL (a low rumble after
-  the hit, up to about 3 s), SCATTER (each hit its own angle and point on the hull: a steep hit punches harder, a
-  glancing one scrapes; where the hull is thin it rings higher and brighter, where it is heavy deeper with more SUB
-  and TAIL; an accent comes in straight; at 0 every hit the same) · **SEND** DIST (a copy through DISTROY, and through
+  **HIT** NOISE (a burst of debris at the hit), COLOR (the debris dark, white or bright), RING (the hull ringing
+  where it is struck, 50 to 400 ms: a metal's two tones, the first three octaves over the kick's note, so it stays in
+  tune with it, FOLLOW too; no tail: the room is R-SEND's), SCATTER (each hit its own angle and point on the hull: a
+  steep hit punches harder, a glancing one scrapes; where the hull is thin it rings higher, brighter and longer, where
+  it is heavy deeper and shorter, with more SUB (with FOLLOW on, the note stays the track's: only the colour moves);
+  an accent comes in straight; at 0 every hit the same; RING at 0 no ring wherever it strikes) · **SEND** DIST (a copy through DISTROY, and through
   what follows DISTROY in the patch; past its middle the dry kick fades, and at 100 all of the kick goes through
   DISTROY), D-SEND (into TIME's echoes), R-SEND (into SPACE's reverb), PAN · **FIRE** FIRE, DUCK, LEVEL, FOLLOW ·
   **STEP** VEL, PITCH, PROB, ROLL. The sends start at 0, so BLAST is dry until you turn them up; up to DIST's middle
@@ -508,17 +510,17 @@ of the patch. Off until you switch it on.
   louder, more punch, its box lit), **PITCH** (−12 to +12 semitones from TUNE), **PROB** (how often it plays: 100 %
   always; under 100 its box is an outline) and **ROLL** (1–4 hits in the step, on the swing: a roll into the next
   one, its dots under the box). The STEP layer is grey while FIRE is not STEPS or the step is off.
-- **FOLLOW** (FIRE's K4) ties BLAST's pitch to a track, so a kick tuned to a bass line stays with it: **ROOT A** or
-  **ROOT B** moves it as that track is transposed (GLO + a key on SEQ, ORBIT's XPOS), **NOTE A** or **NOTE B** plays
-  the note that track plays at the hit; the octave stays nearest TUNE, and a step's PITCH adds to it. **OFF** keeps
-  TUNE.
+- **FOLLOW** (FIRE's K4) ties BLAST's pitch to a track, so the kick stays in tune with a bass line: **ROOT A** or
+  **ROOT B** plays that track's root, its key as the track plays it now (transposed with GLO + a key on SEQ or
+  ORBIT's XPOS, IN KEY as its notes are), **NOTE A** or **NOTE B** the note that track plays at the hit. The octave
+  stays nearest TUNE, and a step's PITCH adds to it; BOOM and SCATTER leave the note as it is. **OFF** keeps TUNE.
 - **DUCK** pulls the synth down under each hit, never the kick: with DIST up it dips what goes into DISTROY before the
   kick joins it, so a kick sent through DISTROY keeps its full hit, and the synth through the chain still makes room.
   A knob turned or a step set while BLAST is on and does not play lets you hear one hit (off, it stays silent).
 - **The picture** is a gunner's sight on a piece of hull under a shield: the shot comes in from the same point each
   time, its path set by PUNCH and SWEEP, where it lands by TUNE (a scale along the hull, the note at the hit), the
-  ring by DECAY and SUB, sparks by CLICK, cracks by DRIVE, debris by NOISE, a glow on the hull as long as TAIL
-  rumbles; with SCATTER each hit comes in at its own angle to its own point, the last six marked; each hit flashes
+  ring by DECAY and SUB, sparks by CLICK, cracks by DRIVE, debris by NOISE, ripples through the hull from the hit
+  as long as RING rings; with SCATTER each hit comes in at its own angle to its own point, the last six marked; each hit flashes
   and shakes the hull.
 - In **MOD**: SOURCE **BLAST** (each hit, its envelope; AMOUNT − ducks what it goes to) and **PUMP** (DUCK's curve,
   rising at each hit), DEST **B TUNE**, **B DECAY**, **B PUNCH**, **B BOOM**, **B SWEEP**, **B DRIVE**, **B NOISE** and
@@ -877,8 +879,7 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
   at worst with the drums, POLY and a chord, inside that the first core waiting up to 7–9 % for the second's halves;
   one core left 89–90 % (DISTROY at the plain rate). BLAST, the kick, runs in the RAM code on the first core (its
   values from the knobs and a hit's scatter in the flash, worked out only at a hit or when one moves): at each 1/8
-  with DUCK, about 63.3 → 66.1 % (its sound about 1.9 points, DUCK 0.4, its dry 0.3, its control 0.3); with NOISE,
-  TAIL, SCATTER and every send up, 67.7 % (most of it DISTROY at work on the kick's lows through DIST). On this chip a
+  with DUCK, about 62.9 → 66.9 %; with NOISE, RING, SCATTER and every send up, 68.2 % (most of it DISTROY at work on the kick's lows through DIST). On this chip a
   branch taken costs about six plain instructions, so the audio's per-frame loops keep the usual way straight
   (`__builtin_expect` in the soft ceiling, a min and a max for a clamp), the plate's half-band read is written out
   tap by tap for both sides, a ramp steps by a shift, not a division, and a buffer is cleared eight words a pass
@@ -965,7 +966,10 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     `HOST_NO_FILES` for a long run without screens or a WAV (`tests/app_fuzz_test.c`, the button masher: random fast
     input on every page under ASan, no hang and no stuck note; three seeds in `tests/run_tests.sh`).
   - `tools/build.py`: the identity FM-1_984 (the SMK-37's SMK-37 Pro_962XY); it assembles `hal/fm1_cpu1.S`, and its check of the RAM code lets
-    the second core's loop make its one call, the job, and the audio's code in RAM (`.ram_audio`) call as any code.
+    the second core's loop make its one call, the job, the audio's code in RAM (`.ram_audio`) call as any code, and
+    the flash driver's RAM code call its own (a call into `.ram_text` never reaches the flash). It fails a build whose
+    RAM code, the audio's aside, names an address in the flash at all (a constant, a table, a branch target): that
+    code runs with the flash off, where such a read never ends.
     It fails a build whose audio code (`.ram_audio` and the flash's pinned block, `_sd_hot`) calls or takes the
     address of a function outside those two places, and reports the stacks' sizes.
   - `firmware/app.ld`: the RAM code region runs to 0x01C0B300 (was 0x01C06000), crt0's STATUS right above it, and
@@ -990,11 +994,19 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     Its loop runs from the flash, as its jobs, and its stack, mailbox and probe are in the pool: in RAM, beside the
     audio's code there (`.ram_audio`), it faulted now and then on a real FM-1 (in its own loop, its stack limit and a
     bus read) and the FM-1 crashed; with the audio's code in the flash it ran clean. The flash gate parks it in RAM
-    (`fm1_cpu1_park`, the one piece of it in `.c1_text`; `fm1_cpu1_stop.h`'s `fm1_flash_cpu1_park`, `fm1_flash.h`'s
-    `irq_restore` lets it go and waits till it has left the park, so the next flash transaction a few
+    (`fm1_cpu1_park`, the one piece of it in `.c1_text`; `fm1_cpu1_stop.h`'s `fm1_flash_cpu1_park`) and pauses it
+    there, as the chip's own firmware pauses the second core around flash work (`fm1_flash_cpu1_pause`: `C1_CON` bit
+    2, bit 4 reads paused, bit 3 resumes; a pause not seen in 100 us is counted on the USB status page); `fm1_flash.h`'s
+    `irq_restore` resumes it, lets it go and waits till it has left the park, so the next flash transaction a few
     instructions on never reads the park it is leaving and turns the flash off under it). `fm1_flash.h` also marks
-    where a transaction stands (`FL_MARK`, through a pointer the app sets: nothing in the loader) and says how the
-    gate left the second core (`fl_gate_state`), for the record of a start that stood in its freeze log's read. The debug unit's write limits watch what one writer must never touch (the first core's stacks and the RAM code for the second core and the DMA,
+    where a transaction stands (`FL_MARK`, through a pointer the app sets: nothing in the loader; the gate's steps
+    too, in `irq_save` and `irq_restore`) and says how the gate left the second core (`fl_gate_state`), for the
+    freeze log: a start that stood in its read, and a run that stood in a save, say at which step. Its waits for the
+    flash cache, the flash controller and each SPI byte give up after 2^17 reads (`fl_cache_idle`, `fl_sfc_idle`,
+    `fl_spi_wait`), so a transaction ends with the flash back on and an error the save retries, never a hang with the
+    interrupts off; the waits given up are counted (`fl_gaveup`, on the USB status page). Its entry, exit and SPI
+    byte code is one copy each in the RAM code, called (`FL_ONE`), not inlined into each transaction (the loader's
+    all as they were, byte for byte). The debug unit's write limits watch what one writer must never touch (the first core's stacks and the RAM code for the second core and the DMA,
     the second core's stacks for the first and the DMA), each core keeps its whole record at a fault (`fm1_dump`,
     `.noinit`: registers, last branches, causes, whose bus access), and `FM1_CPU1_OFF` says it was never started (the
     app's choice).

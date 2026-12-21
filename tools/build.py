@@ -246,12 +246,33 @@ def check(img, syms, dis, rt):
     def in_ra(ln):
         mm = re.match(r"\s*([0-9a-f]+):", ln)
         return bool(mm) and ra[0] <= int(mm.group(1), 16) < ra[1]
-    rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln) and not in_c1(ln) and not in_ra(ln)]
+    # a call from the flash driver's RAM code to its own RAM code (Star Distroyer: fm1_flash.h's fl_cache_idle, one copy
+    # with its time limit) stays off the flash: only a call whose target lies outside .ram_text is one into XIP
+    rt_b = (sym_of(syms, "_rt_start"), sym_of(syms, "_c1_start"))
+    def to_rt(ln):
+        mm = re.search(r"\bcall\s+-?\d+\s+<[^:>]*:\s*([0-9a-f]+)\s*>", ln)
+        return bool(mm) and rt_b[0] <= int(mm.group(1), 16) < rt_b[1]
+    rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln) and not in_c1(ln) and not in_ra(ln)
+                and not to_rt(ln)]
     c1_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln) and in_c1(ln)]
     if len(c1_calls) > 1 or any(not re.search(r"\bcall\s+r\d+\b", ln) for ln in c1_calls):
         errors.append(f".c1_text calls other than its job: {c1_calls[:3]}")
     if rt_calls:                    # RAM code runs with the flash off: no calls into XIP
         errors.append(f".ram_text contains calls: {rt_calls[:3]}")
+    # (Star Distroyer) nor does it name the flash at all: no constant, table or branch target in XIP. A jump table or
+    # a constant in .rodata read there while the flash is off is a read that never ends (the cache waits on it, the
+    # interrupts are off: the watchdog). The second core's park counts too; the audio's RAM code never runs then
+    rt_xip = []
+    for ln in rt.splitlines():
+        mm = LINE.match(ln)
+        if not mm or in_ra(ln):
+            continue
+        vals = [int(v, 16) for v in re.findall(r"<[^<>]*?: ([0-9a-f]+) >", mm.group(3))]
+        vals += [int(v) & 0xFFFFFFFF for v in re.findall(r"= (-?\d+)\b", mm.group(3))]
+        if any(0x02000000 <= v < 0x03000000 for v in vals):
+            rt_xip.append(ln.strip())
+    if rt_xip:
+        errors.append(f".ram_text (run with the flash off) names an address in the flash: {rt_xip[:3]}")
     else:
         notes.append(f".ram_text: {len([ln for ln in rt.splitlines() if LINE.match(ln) and not in_ra(ln)])} insns, no calls"
                      + (f" (the second core's loop: its job, {c1_calls[0].split(chr(9))[-1].strip()})" if c1_calls else "")

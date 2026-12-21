@@ -7,10 +7,12 @@
  * PUNCH 3 octaves at most, its fall over within ~120 ms (to -40 dB), so the low arrives at once; a fall long and high
  * (a zap, a laser) only through the matrix (B PUNCH, B SWEEP).
  * IMPACT: NOISE a burst of debris at the hit (60 .. 130 ms), COLOR its tone (dark rumble .. white .. a bright crack),
- * TAIL a low rumble after the hit (it swells in over ~25 ms, then 0.4 .. 3 s), all of it into DRIVE with the rest.
+ * RING the hull ringing where it is struck (50 .. 400 ms): two modes, the first three octaves over the kick's note (in
+ * tune with it, FOLLOW too), the second a metal's 2.76 x it dying twice as fast; all of it into DRIVE with the rest.
  * SCATTER: each hit its own angle and point on the hull (an accent comes straight). A steep hit punches harder and
  * falls sooner, a glancing one punches less and scrapes (more NOISE); near the nose (thin plating) it rings higher and
- * brighter, with more click; aft (the heavy hull) deeper, with more SUB, TAIL and DECAY. At 0 every hit the same.
+ * brighter, with more click, its RING an octave up and longer; aft (the heavy hull) deeper, with more SUB and DECAY,
+ * its RING an octave down and shorter (RING at 0: none, wherever it strikes). At 0 every hit the same.
  * SEND: DIST, D-SEND, R-SEND copies of it into DISTROY's input (and what follows DISTROY in the patch), TIME's delay,
  * SPACE's reverb. Up to DIST's middle the dry kick stays whole; past it the dry fades, and at 100 all of the kick goes
  * through DISTROY. A send does nothing while its engine is off in the patch (DISTROY off: the dry stays whole).
@@ -37,9 +39,9 @@
 enum { SD_BF_STEPS, SD_BF_4, SD_BF_8, SD_BF_RADAR, SD_BF_SEQA, SD_BF_SEQB, SD_BFS };   /* FIRE */
 enum { SD_BW_OFF, SD_BW_ROOTA, SD_BW_ROOTB, SD_BW_NOTEA, SD_BW_NOTEB, SD_BWS };   /* FOLLOW */
 enum { SD_BL_TUNE, SD_BL_DECAY, SD_BL_PUNCH, SD_BL_BOOM, SD_BL_SWEEP, SD_BL_CLICK, SD_BL_DRIVE, SD_BL_SUB };   /* v[] */
-enum { SD_BI_NOISE, SD_BI_COLOR, SD_BI_TAIL, SD_BI_SCATTER, SD_BI_DIST, SD_BI_DSEND, SD_BI_RSEND, SD_BIS };   /* x[] */
-enum { SD_BO_PUNCH, SD_BO_SWEEP, SD_BO_CENTS, SD_BO_COLOR, SD_BO_CLICK, SD_BO_SUB, SD_BO_TAIL, SD_BO_NOISE,
-       SD_BO_DECAY, SD_BOS };                   /* a hit's scatter, so[] */
+enum { SD_BI_NOISE, SD_BI_COLOR, SD_BI_RING, SD_BI_SCATTER, SD_BI_DIST, SD_BI_DSEND, SD_BI_RSEND, SD_BIS };   /* x[] */
+enum { SD_BO_PUNCH, SD_BO_SWEEP, SD_BO_CENTS, SD_BO_COLOR, SD_BO_CLICK, SD_BO_SUB, SD_BO_NOISE, SD_BO_DECAY,
+       SD_BOS };                                /* a hit's scatter, so[] */
 #define SD_BL_STEPS 16u
 #define SD_BL_STEP(st, i) ((uint32_t)((st) >> (((i) & 15u) * 2u)) & 3u)   /* a step: 0 off, 1 on (2: on, an accent
                                                    where its VEL is 0, the engine's own) */
@@ -61,7 +63,7 @@ typedef struct {
                                                    CLICK DRIVE SUB, in SD_BL_MIN .. SD_BL_MAX */
     uint32_t steps;                             /* its 16 steps, 2 bits each (SD_BL_STEP) */
     uint8_t level, duck, fire, on;              /* LEVEL 0..100; DUCK 0..100; FIRE (SD_BF_*); EDIT */
-    uint8_t x[SD_BIS];                          /* NOISE COLOR TAIL SCATTER DIST D-SEND R-SEND, 0..100 */
+    uint8_t x[SD_BIS];                          /* NOISE COLOR RING SCATTER DIST D-SEND R-SEND, 0..100 */
     uint8_t follow;                             /* FOLLOW (SD_BW_*) */
     int8_t pan;                                 /* PAN -99 .. 99 (a balance, sd_pan_gains) */
     uint8_t svel[SD_BL_STEPS], smiss[SD_BL_STEPS], srol[SD_BL_STEPS];   /* each step's VEL (1..100 %; 0: by its
@@ -89,15 +91,18 @@ typedef struct {
                                                    (modw[0], [1], [3]) */
     int16_t envq, pumpq;                        /* its envelope, PUMP (DUCK's curve): the matrix's sources (Q15) */
     int16_t panv, kd;                           /* PAN as it glides; DRIVE's gain (nrm's) */
-    uint8_t dci, swi, nix, tix;                 /* the envelopes' times (SD_ENV_MS): DECAY, SWEEP, NOISE, TAIL */
+    uint8_t dci, swi, nix, tix;                 /* the envelopes' times (SD_ENV_MS): DECAY, SWEEP, NOISE, RING */
     uint32_t ph, ph2, inc, nrnd, srnd;
     int32_t env, envs, sub, subs, cl, cls, pe;  /* the envelopes (Q30) and their steps a frame; the pitch's fall */
-    int32_t no, nos, tt, ta, tas;               /* NOISE's envelope; TAIL's target and its swell after it */
+    int32_t no, nos, tt, ta, tas;               /* NOISE's envelope; RING's (tt as it decays, ta following it a
+                                                   sub-block on: no click at a hit) */
     int32_t bc, pu;                             /* the pitch: cents, PUNCH's semitones */
     int32_t subg, clg, drv, nrm, g;             /* SUB's and CLICK's levels, DRIVE (Q8) and its make-up (Q12), the
                                                    level (Q15, LEVEL and B LEVEL) */
-    int32_t nk, nog, nf, tk, tgl, t1, t2;       /* NOISE's filter (Q14) and level (Q14), its state; TAIL's two poles
-                                                   (Q14), its level (Q15, x 8), their states */
+    int32_t nk, nog, nf, tgl;                   /* NOISE's filter (Q14) and level (Q14), its state; RING's level (Q15) */
+    int32_t rk[2], rx[2], ry[2];                /* RING's two modes: 2 sin(w / 2) (Q16) and their states (a shear each
+                                                   way: invertible whatever the rounding, so a mode neither dies nor
+                                                   grows; ry the sine) */
     int32_t gs[3];                              /* DIST, D-SEND, R-SEND: their gains at the inverse of TRIM (Q13) */
     int32_t pit;                                /* the inverse of TRIM sd_bl_params last took */
     int32_t fol;                                /* DUCK's follower */
@@ -148,8 +153,11 @@ SD_HOT static void sd_bl_params(SdEngine *e)
     b->pit = it;
     b->pmw[0] = b->modw[0]; b->pmw[1] = b->modw[1]; b->pmw[2] = b->modw[3];
     m = sd_bl_cl(b->v[SD_BL_BOOM] + b->mod[0] * 100 / 32767, -100, 100);
-    v0 = sd_bl_cl(b->v[SD_BL_TUNE] - m * 5 / 100 + b->tn, 15, 69);
-    b->bc = v0 * 100 + o[SD_BO_CENTS] * 2;      /* (the scatter: +-2 semitones at most, in cents) */
+    v0 = b->v[SD_BL_TUNE] + b->tn;              /* (the note: TUNE and the hit's; BOOM leaves it, so a kick in tune
+                                                   stays in tune; past the range, an octave in, the same note) */
+    if (v0 < 15) v0 += 12 * ((26 - v0) / 12);
+    if (v0 > 69) v0 -= 12 * ((v0 - 58) / 12);
+    b->bc = v0 * 100 + o[SD_BO_CENTS] * 2;      /* (the scatter: +-2 semitones at most, in cents; none with FOLLOW) */
     b->dci = (uint8_t)sd_bl_cl(b->v[SD_BL_DECAY] + m * 14 / 100 + b->mod[1] * 55 / 32767 + o[SD_BO_DECAY], 50, 122);
     /* PUNCH and SWEEP: the knobs, BOOM and the scatter a kick (3.3 octaves, ~150 ms at most), the matrix past it */
     b->pu = sd_bl_cl(sd_bl_cl(b->v[SD_BL_PUNCH] + m * 4 / 100 + o[SD_BO_PUNCH], 0, 40) + b->mod[2] * 48 / 32767, 0, 63);
@@ -175,15 +183,11 @@ SD_HOT static void sd_bl_params(SdEngine *e)
     b->nog = (no * 82 * (4096 + (col < 35 ? (35 - col) * (35 - col) * 10 : 0))) >> 12;   /* (Q14: half full scale at
                                                    100 %, its make-up on it) */
     b->nix = (uint8_t)sd_bl_cl(56 + no / 10 + (b->sa < 0 ? -b->sa : b->sa) / 12, 50, 80);
-    /* TAIL: two poles a half octave over the kick's note (aft lower), x 8 (a lowpassed noise is quieter), 0.4 .. 3 s */
-    tl = sd_bl_cl(b->x[SD_BI_TAIL] + o[SD_BO_TAIL], 0, 100);
-    b->tgl = tl * 327;
-    b->tix = (uint8_t)(82 + tl * 28 / 100);
-    {
-        int32_t k = (int32_t)(((sd_bl_inc(v0 * 100 + 600) >> 16) * 1608u) >> 10);   /* (2 pi f / fs, Q14) */
-        k = k * (100 - b->sp * 3 / 10) / 100;
-        b->tk = sd_bl_cl(k, 24, 1400);
-    }
+    /* RING: its level, its time 50 .. 400 ms (the nose longer); its pitch the hit's (sd_bl_hit) */
+    tl = b->x[SD_BI_RING];
+    b->tgl = tl * (200 - tl) * 49 / 50;         /* (RING 100: its first mode 0.3 of the kick's full; 40 two thirds of
+                                                   that, its time shorter: a curve, so the middle is heard) */
+    b->tix = (uint8_t)sd_bl_cl(54 + tl * 28 / 100 - b->sp / 20, 50, 90);
     /* the sends: Q13 at the inverse of TRIM (x 4 at most: a frame x it fits 32 bits) */
     {
         int32_t k;
@@ -205,10 +209,13 @@ SD_HOT static void sd_bl_hit(SdEngine *e, uint32_t v)
     int32_t q = (t * 24 + (t < 0 ? -16383 : 16383)) / 32767;   /* B TUNE: whole semitones, the master key's */
     int32_t sc = b->x[SD_BI_SCATTER], a = 0, p = 0, g, f = 0;
     int8_t *o = b->so;
-    if (b->follow && b->follow < SD_BWS) {      /* FOLLOW: SEQ A's or B's transpose, or the note it plays now (its
-                                                   step's, set before this in the tick), as a pitch class nearest TUNE */
+    if (b->follow && b->follow < SD_BWS) {      /* FOLLOW: SEQ A's or B's root as it plays now (its key, transposed
+                                                   as its notes are: IN KEY, the master's key, RADAR's NOTES), or the
+                                                   note it plays now (its step's, set before this in the tick), as a
+                                                   pitch class nearest TUNE */
         const SdSeqT *tk = &e->t[(b->follow - 1u) & 1u];
-        f = b->follow >= SD_BW_NOTEA ? (int32_t)tk->seq_note[0] - b->v[SD_BL_TUNE] : tk->xpose + tk->orb_x;
+        f = (int32_t)(b->follow >= SD_BW_NOTEA ? tk->seq_note[0] : sd_seq_xn(e, tk, sd_pat_key(&tk->pat))) -
+            b->v[SD_BL_TUNE];
         f = ((f % 12) + 18) % 12 - 6;
     }
     f += b->stp;                                /* (its step's PITCH: B TUNE's key over it) */
@@ -224,11 +231,11 @@ SD_HOT static void sd_bl_hit(SdEngine *e, uint32_t v)
     o[SD_BO_PUNCH] = (int8_t)((50 * sc / 100 - g) * 10 / 50);   /* steep: more PUNCH, sooner down; glancing: less */
     o[SD_BO_SWEEP] = (int8_t)((g - 50 * sc / 100) * 8 / 50);
     o[SD_BO_NOISE] = (int8_t)(g * 25 / 100);    /* glancing: it scrapes */
-    o[SD_BO_CENTS] = (int8_t)(-p);              /* the nose higher, aft lower (x 2 cents) */
+    o[SD_BO_CENTS] = (int8_t)(b->follow ? 0 : -p);   /* the nose higher, aft lower (x 2 cents); FOLLOW: the
+                                                   track's note, whatever the point */
     o[SD_BO_COLOR] = (int8_t)(-p / 4);          /* the nose brighter */
     o[SD_BO_CLICK] = (int8_t)(-p * 3 / 10);
     o[SD_BO_SUB] = (int8_t)(p * 3 / 10);        /* aft: the heavy hull */
-    o[SD_BO_TAIL] = (int8_t)(p * 3 / 10);
     o[SD_BO_DECAY] = (int8_t)(p / 25);
     b->env = b->sub = b->cl = b->no = b->tt = vel;
     b->pe = SD_ONE;
@@ -239,6 +246,21 @@ SD_HOT static void sd_bl_hit(SdEngine *e, uint32_t v)
     b->acc = (uint8_t)acc;
     b->cnt++;
     sd_bl_params(e);
+    if (b->x[SD_BI_RING]) {                     /* RING struck: the first mode three octaves over the kick's note as
+                                                   it strikes (the nose an octave up, aft one down; at most C8), the
+                                                   second 2.76 x it (past 8 kHz an octave down); the pitch and the
+                                                   modes' size set together, so a mode's size never drifts */
+        int32_t rc = b->bc + 3600 + (b->sp < -40 ? 1200 : b->sp > 40 ? -1200 : 0);
+        uint32_t i1, i2;
+        while (rc > 10800) rc -= 1200;
+        i1 = sd_bl_inc(rc);
+        i2 = (i1 >> 2) * 11u;                   /* (2.75: a metal's 2.76 within 7 cents) */
+        if (i2 > 779158000u) i2 >>= 1;          /* (8 kHz: 2^32 x 8000 / 44100) */
+        b->rk[0] = sd_bl_sin(i1 >> 1) << 2;     /* (2 sin(w / 2), Q16: the shear's own frequency, exact) */
+        b->rk[1] = sd_bl_sin(i2 >> 1) << 2;
+        b->rx[0] = b->rx[1] = 16384;            /* (struck: at the top of its swing, its sine from 0) */
+        b->ry[0] = b->ry[1] = 0;
+    }
 }
 
 /* a 16th begins (s): its hit's velocity (0: none). STEPS: the step's PROB (a draw), its PITCH, its ROLL (its other
@@ -339,8 +361,8 @@ SD_RAM(tick) static void sd_blast_tick(SdEngine *e)
     if (b->cl) sd_bl_env(&b->cl, &b->cls, 18); else b->cls = 0;   /* (done: no step to work out) */
     if (b->no) sd_bl_env(&b->no, &b->nos, b->nix); else b->nos = 0;
     if (b->tt) b->tt = sd_toward(b->tt, 0, SD_ENV_DEC[b->tix]);
-    b->tas = sd_step_to(b->tt - b->ta, 5) >> SD_SUB_SHIFT;   /* (TAIL: toward its target over ~25 ms) */
-    if (!b->nog) b->no = b->nos = 0;            /* (NOISE, TAIL at 0: their frames are not made, nor their envelopes
+    b->tas = sd_tz(b->tt - b->ta, SD_SUB_SHIFT);   /* (RING: to its envelope over the sub-block) */
+    if (!b->nog) b->no = b->nos = 0;            /* (NOISE, RING at 0: their frames are not made, nor their envelopes
                                                    kept: none holds it live) */
     if (!b->tgl) b->tt = b->ta = b->tas = 0;
     {                                           /* the level: LEVEL, B LEVEL (to 0 at -100 %, x 1.5 at +100 %): in the
@@ -349,7 +371,7 @@ SD_RAM(tick) static void sd_blast_tick(SdEngine *e)
         b->g = ((int32_t)(b->level > 100u ? 100u : b->level) * 327 * bus) >> 15;
     }
     if (b->env < 1024 && b->sub < 1024 && !b->cl && !b->no && (!b->tgl || (b->tt < 65536 && b->ta < 65536))) {
-                                                /* (TAIL: done at -84 dB, its noise's floor) */
+                                                /* (RING: done at -84 dB) */
         b->live = 0;
         b->env = b->sub = b->cl = b->no = b->tt = b->ta = 0;
         b->envs = b->subs = b->cls = b->nos = b->tas = 0;
@@ -359,8 +381,8 @@ SD_RAM(tick) static void sd_blast_tick(SdEngine *e)
 }
 
 /* its frames this call, mono at its LEVEL, into bb (at the call's start: the sends and the dry read them). The
-   debris and the rumble first (one noise, three poles: only while they or the click sound), then the tone, the click,
-   DRIVE and its bus */
+   debris and the ring first (one noise, its pole, RING's two modes: only while they or the click sound), then the
+   tone, the click, DRIVE and its bus */
 SD_RAM(render) static void sd_blast_run(SdEngine *e, uint32_t m)
 {
     SdBlast *b = &e->bl;
@@ -375,22 +397,24 @@ SD_RAM(render) static void sd_blast_run(SdEngine *e, uint32_t m)
     if (nz) {
         uint32_t nr = b->nrnd;
         int32_t cl = b->cl, cls = b->cls, clg = b->clg, no = b->no, nos = b->nos, ta = b->ta, tas = b->tas;
-        int32_t nf = b->nf, t1 = b->t1, t2 = b->t2, nk = b->nk, tk = b->tk, nog = b->nog, tgl = b->tgl;
+        int32_t nf = b->nf, nk = b->nk, nog = b->nog, tgl = b->tgl;
+        int32_t k0 = b->rk[0], k1 = b->rk[1], x0 = b->rx[0], y0 = b->ry[0], x1 = b->rx[1], y1 = b->ry[1];
         int32_t hm = b->nhp ? -1 : 0;           /* (COLOR's highpass: n - nf; its lowpass: nf) */
         for (i = 0; i < m; i++) {
-            int32_t n, y;
+            int32_t n, y, a = ta >> 15;
             nr = nr * 1664525u + 1013904223u;
             n = (int32_t)nr >> 16;
             nf += sd_step_to((n - nf) * nk, 14);   /* (|n - nf| < 2^16, nk <= 2^14) */
-            t1 += sd_step_to((n - t1) * tk, 14);
-            t2 += sd_step_to((t1 - t2) * tk, 14);
+            x0 -= (k0 * y0) >> 16; y0 += (k0 * x0) >> 16;   /* (|k| < 2^17, |x|, |y| < 2^15) */
+            x1 -= (k1 * y1) >> 16; y1 += (k1 * x1) >> 16;
             y = ((((n * (cl >> 15)) >> 15) * clg) >> 15) +
                 (((((n & hm) + ((nf ^ hm) - hm)) * (no >> 16)) >> 14) * nog >> 14) +
-                ((((t2 * (ta >> 15)) >> 15) * tgl) >> 12);
+                (((((y0 * a) >> 14) + ((((y1 * a) >> 15) * a) >> 15)) * tgl) >> 15);
             bb[i] = y;
             cl += cls; no += nos; ta += tas;
         }
-        b->nrnd = nr; b->nf = nf; b->t1 = t1; b->t2 = t2;
+        b->nrnd = nr; b->nf = nf;
+        b->rx[0] = x0; b->ry[0] = y0; b->rx[1] = x1; b->ry[1] = y1;
         b->cl = cl; b->no = no; b->ta = ta;
     }
     {

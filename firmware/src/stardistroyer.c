@@ -189,7 +189,7 @@
  *              none); saved as a song (S01..S16). The step picked (SELECT, a knob, GLO + a key) is held while it is
  *              edited (eng.orb_hold): 2 s after the last edit, GLO + its key again, or leaving ORBIT, on in time
  *   BLAST      the kick (sd_blast.h) on the master's grid, its SWING; EDIT on / off (kept). BLAST K1..K4 TUNE DECAY
- *              PUNCH BOOM (BOOM a macro over the rest), TONE SWEEP CLICK DRIVE SUB, HIT NOISE COLOR TAIL SCATTER,
+ *              PUNCH BOOM (BOOM a macro over the rest), TONE SWEEP CLICK DRIVE SUB, HIT NOISE COLOR RING SCATTER,
  *              SEND DIST D-SEND R-SEND PAN, FIRE: FIRE (what strikes it: its
  *              STEPS, each 1/4, each 1/8, RADAR's 1s, SEQ A's or SEQ B's notes), DUCK (the synth under each hit, 0..100
  *              %; with DIST, DISTROY's input dips before the kick joins it: never the kick), LEVEL, FOLLOW (its pitch
@@ -584,13 +584,15 @@ typedef struct {
 } LastRun;                                      /* (in a start's steps, LR_BOOT..LR_B_END, page is the step's progress,
                                                    btn the timer's last ms and pc[] the PCs the timer interrupted, a
                                                    second apart: a start that stands with the interrupts off leaves
-                                                   btn where it stopped and no PC; one stuck in the audio, its PCs) */
+                                                   btn where it stopped and no PC; one stuck in the audio, its PCs;
+                                                   after the start btn is the flash's step, fm1_flash.h's FL_MARK) */
 #if defined(DINGHY_HOST)
 static LastRun last_run;
 #else
 static LastRun last_run __attribute__((section(".noinit")));
 static volatile uint8_t lr_own __attribute__((section(".pool")));   /* 1: this run's marks (the interrupts run before
                                                    app_main has kept the last run's in boot_run: they leave it be) */
+#define FRZ_FL_MAGIC 0x464C5354u                /* "FLST": a freeze record's crash[0] is btn, the flash's step */
 #endif
 static LastRun boot_run __attribute__((unused));                      /* the last run's, as the start found it (the USB diagnosis says it) */
 static uint32_t boot_wd __attribute__((unused));                      /* 1: the watchdog made that start */
@@ -1018,7 +1020,7 @@ static struct { uint8_t oct, bpm, patch, mode, pattern, amode, adiv, aoct, agate
                                                    drums' bytes before it (a record from before loads whole: the kick
                                                    the drums had, their first row its steps): bl_fire its FIRE, bl_on
                                                    its EDIT, dkit.d[0] its sound (v, LEVEL, PAN), dkit.d[1].v[0..6]
-                                                   its IMPACT and SEND (NOISE COLOR TAIL SCATTER DIST D-SEND R-SEND),
+                                                   its IMPACT and SEND (NOISE COLOR RING SCATTER DIST D-SEND R-SEND),
                                                    dkit.duck its DUCK, dpat's first row its 16 steps; bl_mark BL_MARK
                                                    once they are BLAST's (BL_MARK1: saved before IMPACT and SEND; the
                                                    fourth drum's ENGINE before, 0..5); the rest of dkit, dpat and dmore
@@ -1857,7 +1859,8 @@ static void msg_hold(const char *t) { msg(t); msg_long = 1; }   /* a message tha
  * (FIRE DUCK LEVEL FOLLOW), STEP (the step SELECT picks: VEL PITCH PROB ROLL). GLO + a white key: its step on or off,
  * and picked. A knob turned or a step set while it is on and does not play: it sounds once (bl_hear); off, it is
  * silent */
-#define BL_MARK 0xB3u                           /* (set.bl_mark: the BLAST bytes are BLAST's) */
+#define BL_MARK 0xB4u                           /* (set.bl_mark: the BLAST bytes are BLAST's) */
+#define BL_MARK3 0xB3u                          /* (saved before RING: its byte TAIL's) */
 #define BL_MARK1 0xB1u                          /* (saved before IMPACT and SEND: their bytes the old drums') */
 #define BL_MARK2 0xB2u                          /* (saved before FOLLOW: its byte an old drum's) */
 #define BL_FOLLOW (set.dkit.d[1].v[SD_BIS])     /* FOLLOW (SD_BW_*): the byte after IMPACT's and SEND's */
@@ -1920,7 +1923,8 @@ static void bl_fix(uint32_t from)               /* the BLAST bytes as the start 
                                                    none saved, or a record from before BLAST: its first sound, no
                                                    steps, FIRE STEPS, off; 2: saved before IMPACT and SEND, theirs at
                                                    their first; 3: saved before FOLLOW and the steps' values: FOLLOW
-                                                   OFF, each step VEL 78 % (an ACCENT 100), PITCH 0, PROB 100 %, once) */
+                                                   OFF, each step VEL 78 % (an ACCENT 100), PITCH 0, PROB 100 %, once;
+                                                   4: saved before RING, TAIL's byte: RING off) */
 {
     SdDrumP *d = &set.dkit.d[0];
     int16_t *x = set.dkit.d[1].v;
@@ -1943,13 +1947,14 @@ static void bl_fix(uint32_t from)               /* the BLAST bytes as the start 
     if (set.bl_fire >= SD_BFS) set.bl_fire = 0;
     set.bl_on = set.bl_on ? 1u : 0u;
     for (k = 0; k < SD_BIS; k++) if ((from && from < 3u) || x[k] < 0 || x[k] > 100) x[k] = SD_BI_DEF[k];
-    if (from || BL_FOLLOW < 0 || BL_FOLLOW >= SD_BWS) BL_FOLLOW = SD_BW_OFF;
+    if (from >= 3u) x[SD_BI_RING] = SD_BI_DEF[SD_BI_RING];   /* (its byte TAIL's before: RING starts off) */
+    if ((from && from < 4u) || BL_FOLLOW < 0 || BL_FOLLOW >= SD_BWS) BL_FOLLOW = SD_BW_OFF;
     for (st = bl_steps(), k = 0; k < SD_BL_STEPS; k++) {   /* (a step on or off; its values) */
         uint32_t x = SD_BL_STEP(st, k);
-        if (from || BL_SVEL[k] < 1u || BL_SVEL[k] > 100u) BL_SVEL[k] = (uint8_t)(x == 2u ? 100u : SD_BL_VN);
-        if (from || BL_SPIT[k] < -12 || BL_SPIT[k] > 12) BL_SPIT[k] = 0;
-        if (from || BL_SPRB[k] > 100u) BL_SPRB[k] = 100u;
-        if (from || BL_SROL[k] < 1u || BL_SROL[k] > 4u) BL_SROL[k] = 1u;
+        if ((from && from < 4u) || BL_SVEL[k] < 1u || BL_SVEL[k] > 100u) BL_SVEL[k] = (uint8_t)(x == 2u ? 100u : SD_BL_VN);
+        if ((from && from < 4u) || BL_SPIT[k] < -12 || BL_SPIT[k] > 12) BL_SPIT[k] = 0;
+        if ((from && from < 4u) || BL_SPRB[k] > 100u) BL_SPRB[k] = 100u;
+        if ((from && from < 4u) || BL_SROL[k] < 1u || BL_SROL[k] > 4u) BL_SROL[k] = 1u;
         if (x) st = SD_BL_SET(st, k, 1u);
     }
     bl_steps_put(st);
@@ -3516,7 +3521,7 @@ static void orb_knobs(void)
 
 /* The encoders on BLAST (K1..K4; ALGORITHM the layer): BLAST TUNE DECAY PUNCH BOOM, TONE SWEEP CLICK DRIVE SUB (a
  * semitone, an envelope's time, a percent a detent, each in its range: SD_BL_MIN .. SD_BL_MAX), IMPACT NOISE COLOR
- * TAIL SCATTER and SEND DIST D-SEND R-SEND (0..100), SEND's PAN (a balance: MID a stop on the way across), FIRE its
+ * RING SCATTER and SEND DIST D-SEND R-SEND (0..100), SEND's PAN (a balance: MID a stop on the way across), FIRE its
  * FIRE, DUCK, LEVEL and FOLLOW. A turn while it is on and does not play: a hit heard */
 static void bl_knobs(void)
 {
@@ -3550,7 +3555,7 @@ static void bl_knobs(void)
         } else if (l == LB_FIRE) {              /* FOLLOW: OFF ROOT A ROOT B NOTE A NOTE B */
             BL_FOLLOW = (int16_t)step_lim((uint32_t)BL_FOLLOW % SD_BWS, e, SD_BWS);
             bl_hear(SD_BL_VN, 0, 0);
-        } else if (l == LB_IMPACT || (l == LB_SEND && k < 3u)) {   /* NOISE COLOR TAIL SCATTER, DIST D-SEND R-SEND */
+        } else if (l == LB_IMPACT || (l == LB_SEND && k < 3u)) {   /* NOISE COLOR RING SCATTER, DIST D-SEND R-SEND */
             int16_t *x = &set.dkit.d[1].v[(l == LB_SEND ? SD_BI_DIST : 0u) + k];
             int32_t a = *x + enc_far(e, 100u);
             *x = (int16_t)(a < 0 ? 0 : a > 100 ? 100 : a);
@@ -4608,11 +4613,11 @@ static void knobs_of(void)
         break;
     }
     case PAGE_BLAST: {                          /* BLAST TUNE DECAY PUNCH BOOM; TONE SWEEP CLICK DRIVE SUB; IMPACT
-                                                   NOISE COLOR TAIL SCATTER; SEND DIST D-SEND R-SEND PAN; FIRE its
+                                                   NOISE COLOR RING SCATTER; SEND DIST D-SEND R-SEND PAN; FIRE its
                                                    FIRE, DUCK, LEVEL, FOLLOW */
         static const char *const FIRE_NAME[SD_BFS] = {"STEPS", "1/4", "1/8", "RADAR", "SEQ A", "SEQ B"};
         static const char *const FOL_NAME[SD_BWS] = {"OFF", "ROOT A", "ROOT B", "NOTE A", "NOTE B"};
-        static const char *const IM_NAME[SD_BIS] = {"NOISE", "COLOR", "TAIL", "SCATTER", "DIST", "D-SEND", "R-SEND"};
+        static const char *const IM_NAME[SD_BIS] = {"NOISE", "COLOR", "RING", "SCATTER", "DIST", "D-SEND", "R-SEND"};
         static const uint8_t SEND_FX[3] = {SD_FX_DISTROY, SD_FX_TIME, SD_FX_SPACE};
         static const char *const SEND_OFF[3] = {"DISTROY OFF: EDIT ON DISTROY", "TIME OFF: EDIT ON TIME",
                                                 "SPACE OFF: EDIT ON SPACE"};
@@ -4650,8 +4655,8 @@ static void knobs_of(void)
                     kb(k, IM_NAME[i], v < 45u ? "DARK" : v > 55u ? "BRIGHT" : "WHITE", ((int32_t)v - 50) * 99 / 50);
                     continue;
                 }
-                if (i == SD_BI_TAIL && v) p = put_ms(t, 82u + v * 28u / 100u);   /* (its time to -40 dB) */
-                else if (i == SD_BI_TAIL) p = put(t, "OFF");
+                if (i == SD_BI_RING && v) p = put_ms(t, 54u + v * 28u / 100u);   /* (its time to -40 dB) */
+                else if (i == SD_BI_RING) p = put(t, "OFF");
                 else { p = put_u(t, v); *p++ = '%'; }
                 *p = 0;
                 kx(k, IM_NAME[i], t, v * 99u / 100u);
@@ -7049,8 +7054,8 @@ static void pic_orbit(void)
  * at 0), SWEEP how it bends in, TUNE where on the shield it strikes (the note there); where it came from marked on the
  * scope. Each hit: the way a red tracer, a flash on the shield, a shock ring out from it and a ripple along the shield
  * (DECAY), the hull shoved, the lamps near it dark a moment; SUB a wide slow ring, CLICK sparks, DRIVE cracks into the
- * plates under it (a scar after), NOISE debris thrown back (COLOR: dark embers to white shards), TAIL the hull glowing
- * there as long as it rumbles; an accent more of each. SCATTER: each hit its own angle and point, the last six marked
+ * plates under it (a scar after), NOISE debris thrown back (COLOR: dark embers to white shards), RING the hull
+ * quivering there, ripples out from the hit as long as it rings; an accent more of each. SCATTER: each hit its own angle and point, the last six marked
  * on the shield where they struck. Under it the rounds: its 16 steps (1/4 and 1/8 theirs), the one playing a red bar
  * under it; FIRE elsewhere, what fires it */
 static uint32_t bl_hit_ms = 0x80000000u, bl_hit_acc;
@@ -7198,13 +7203,21 @@ static void pic_blast(void)
         uint32_t age = fm1_ms - bl_mt[i];
         if (age < 3000u) cv_blend(bl_mx[i] + bl_dx, bl_my[i] + bl_dy, C_RED, 1u + (3000u - age) / 800u);
     }
-    if (ix[SD_BI_TAIL] > 0) {                   /* TAIL: the hull glows where it struck, while it rumbles */
-        int32_t tm = (int32_t)SD_ENV_MS[82u + (uint32_t)ix[SD_BI_TAIL] * 28u / 100u];
+    if (ix[SD_BI_RING] > 0) {                   /* RING: ripples out from the hit through the hull, as long as it
+                                                   rings (the nose longer, aft shorter: SCATTER's point) */
+        int32_t tx = 54 + ix[SD_BI_RING] * 28 / 100 - bl_hit_sp / 20, tm;
+        tm = (int32_t)SD_ENV_MS[tx < 50 ? 50 : tx > 90 ? 90 : tx];
         if (h < tm) {
-            int32_t gx, gy, a0 = 4 - 4 * h / tm;
-            for (gy = -5; gy <= 5; gy++) for (gx = -5; gx <= 5; gx++)
-                if (gx * gx + gy * gy <= 25 && a0 > 0 && bl_inside(hx + gx, hy + gy))
-                    cv_blend(hx + gx, hy + gy, C_RED_D, (uint32_t)a0);
+            int32_t rr;
+            for (rr = 0; rr < 3; rr++) {        /* three rings, a third of its time apart, each out to 14 px */
+                int32_t r = 4 + (int32_t)((h * 3 + rr * tm) % (tm * 3 / 2 + 1)) * 14 / (tm * 3 / 2 + 1), q;
+                uint32_t al = (uint32_t)(4 - 4 * h / tm);
+                for (q = 0; q < 24 && al; q++) {
+                    uint32_t ph = (uint32_t)q * 178956971u;   /* (2^32 / 24) */
+                    int32_t gx = hx + r * (sd_sine(ph + 0x40000000u) >> 8) / 128, gy = hy + r * (sd_sine(ph) >> 8) / 128;
+                    if (bl_inside(gx, gy)) cv_blend(gx, gy, C_ICE_D, al);
+                }
+            }
         }
     }
     for (y = 0; y < 1 + drv / 34; y++) {        /* DRIVE: the cracks into the plates, a scar after */
@@ -7254,7 +7267,8 @@ static void pic_blast(void)
         bl_at(BL_SR + 1, pth, &x, &y);
         bl_at(BL_SR + 8, pth, &x1, &y1);
         cv_line(x, y, x1, y1, C_RED);
-        p = put_note(t, (uint32_t)set.dkit.d[0].v[0]); *p = 0;
+        p = put_note(t, eng.bl.follow && eng.bl.cnt ? (uint32_t)(eng.bl.bc + 50) / 100u : (uint32_t)set.dkit.d[0].v[0]);
+        *p = 0;                                 /* (FOLLOW: the note the last hit played) */
         lx = s < 0 ? x1 + 14 : x1 - 14 - text_w(&FONT_S, t);
         lx = lx < 8 ? 8 : lx > 232 - text_w(&FONT_S, t) ? 232 - text_w(&FONT_S, t) : lx;
         cv_text(lx, y1 - 6, &FONT_S, t, C_ICE_D);
@@ -7978,10 +7992,20 @@ static void midi_in(void)
  * (fm1_cpu1.h's fm1_cpu1_watch_state, 6 words); each core's record at its last fault (fm1_dump[0], [1]: 57 words
  * each). 2026-11-18, who writes where it must not */
 #if FM1_CPU1
+#ifndef SD_FLASH_STRESS
+#define SD_FLASH_STRESS 0                       /* 1: the stress test's build (a flash read every 2 ms while it plays,
+                                                   counted on the status page), to find a rare hang in the flash's
+                                                   transactions in minutes; 2: the work's records written twice a
+                                                   second while it plays instead (their count | no room << 20) */
+#endif
+#if SD_FLASH_STRESS
+static uint32_t fs_t, fs_n, fs_full;
+static uint8_t fs_w;
+#endif
 #define SD_DIAG_MAXW 121u
 _Static_assert(1u + 6u + 2u * (sizeof(fm1_dump_t) / 4u) <= SD_DIAG_MAXW, "the second page holds both records");
 #else
-#define SD_DIAG_MAXW 100u                      /* (the status page is 99 words: a page longer than this overruns
+#define SD_DIAG_MAXW 100u                      /* (the status page is 100 words: a page longer than this overruns
                                                    v and out on the one-core builds, the SMK-37's too) */
 #endif
 #define SD_STK_MARK 0x5DA75DA7u
@@ -8118,7 +8142,8 @@ static void sd_diag_service(void)
     v[k++] = cpu_permille;
     v[k++] = eng.mode_on | (uint32_t)eng.seq_run << 8 | page << 16;
 #if FM1_CPU1
-    v[k++] = fm1_cpu1_on | (uint32_t)fm1_cpu1_gave_up << 8 | (uint32_t)fm1_flash_cpu1_cut << 16;
+    v[k++] = fm1_cpu1_on | (uint32_t)fm1_cpu1_gave_up << 8 | (uint32_t)fm1_flash_cpu1_cut << 16 |
+             (uint32_t)fm1_flash_cpu1_late << 24;   /* (late: pauses at the flash gate not seen taken) */
     v[k++] = fm1_cpu1_bar.magic;
     v[k++] = fm1_cpu1_bar.barred;
     v[k++] = fm1_cpu1_mb.request;
@@ -8194,6 +8219,10 @@ static void sd_diag_service(void)
     for (i = 0; i < 4u; i++) v[k++] = boot_run.pc[i];
     v[k++] = work_info(0);                      /* the work: records written | sectors ahead erased << 16 | ... */
     v[k++] = work_info(1);                      /* its slowest piece, us */
+    v[k++] = fl_gaveup;                         /* the flash's waits given up (fm1_flash.h) */
+#if SD_FLASH_STRESS
+    v[k++] = fs_n | fs_full << 20;              /* the stress test's reads done, or records written | no room << 20 */
+#endif
     sd_diag_send(0x02u, v, k);
 }
 #endif
@@ -8405,8 +8434,9 @@ static void app_main(void)
                                                    from before it, its pad byte 0: the default) */
     if (set.rec_poly > 1u) set.rec_poly = 0;
     if (set.song >= USONGS) set.song = 0;
-    bl_fix(!k || (set.bl_mark != BL_MARK && set.bl_mark != BL_MARK1 && set.bl_mark != BL_MARK2) ? 1u :
-           set.bl_mark == BL_MARK1 ? 2u : set.bl_mark == BL_MARK2 ? 3u : 0u);   /* BLAST's (none saved, or saved
+    bl_fix(!k || (set.bl_mark != BL_MARK && set.bl_mark != BL_MARK1 && set.bl_mark != BL_MARK2 &&
+                  set.bl_mark != BL_MARK3) ? 1u :
+           set.bl_mark == BL_MARK1 ? 2u : set.bl_mark == BL_MARK2 ? 3u : set.bl_mark == BL_MARK3 ? 4u : 0u);   /* BLAST's (none saved, or saved
                                                    before it: its first) */
     set.bl_mark = BL_MARK;
     accent_set(set.accent);
@@ -8478,7 +8508,10 @@ static void app_main(void)
         if (boot_safe != LR_B_LOG) {            /* (the log itself stood: left out this once) */
             frz_scan();
             if (boot_wd) {
-                frz_add(FRZ_FREEZE, &boot_run, 0);
+                uint32_t fl[16] = {0};
+                fl[0] = boot_run.btn;
+                fl[1] = FRZ_FL_MAGIC;
+                frz_add(FRZ_FREEZE, &boot_run, fl);
                 *put(last_said, "FREEZE LOGGED: SETUP, SELECT") = 0;
             } else if (!(fm1_boot.p3_rst & 1u) && fm1_crash.magic == FM1_CRASH_MAGIC && fm1_crash.count != crash_seen) {
                 frz_add(FRZ_CRASH, &boot_run, (const uint32_t *)(const void *)&fm1_crash);
@@ -8584,7 +8617,7 @@ static void app_main(void)
 #endif
 #ifdef SD_CPU_BLAST                             /* a measure, never shipped (DINGHY_DEFS=-DSD_CPU_BLAST=1 ./build.sh, then
                                                    tools/emu_strict.sh): the boot patch with BLAST at each 1/8, DUCK
-                                                   60 %, BOOM and DRIVE up (2: NOISE, TAIL, SCATTER and the three
+                                                   60 %, BOOM and DRIVE up (2: NOISE, RING, SCATTER and the three
                                                    sends too) */
     set.bl_on = 1;
     set.bl_fire = SD_BF_8;
@@ -8593,7 +8626,7 @@ static void app_main(void)
     set.dkit.d[0].v[SD_BL_DRIVE] = 60;
 #if SD_CPU_BLAST > 1
     set.dkit.d[1].v[SD_BI_NOISE] = 40;
-    set.dkit.d[1].v[SD_BI_TAIL] = 60;
+    set.dkit.d[1].v[SD_BI_RING] = 60;
     set.dkit.d[1].v[SD_BI_SCATTER] = 50;
     set.dkit.d[1].v[SD_BI_DIST] = 40;
     set.dkit.d[1].v[SD_BI_DSEND] = 30;
@@ -8638,6 +8671,11 @@ static void app_main(void)
 #endif
     last_run.ev_n = 0;                          /* (this run's inputs from here) */
     last_run.stop_ms = 0; last_run.play_ms = 0; last_run.btn = 0;   /* (btn: the start's timer marks, LastRun's note) */
+#if !defined(DINGHY_HOST)
+    fl_mark = &last_run.btn;                    /* (from here btn is where the last flash transaction stood: a freeze's
+                                                   record keeps it, so one that stood in a transaction says at which
+                                                   step; the buttons are in the inputs it keeps) */
+#endif
     BOOT_AT(LR_B_SPLASH);
     if (boot_safe != LR_B_SPLASH) splash();
     LR_AT(LR_END);
@@ -8856,7 +8894,6 @@ static void app_main(void)
             if (!eng.seq_run && ran) { last_run.stop_ms = fm1_ms; last_run.play_ms = fm1_ms - ran_at; }
             ran = eng.seq_run;
         }
-        if (b) last_run.btn = b;
 #if FM1_CPU1
         last_run.c1 = fm1_cpu1_on | (uint32_t)fm1_cpu1_gave_up << 8;
 #endif
@@ -9782,9 +9819,28 @@ static void app_main(void)
             if (settings_save(&set, sizeof set)) msg("SAVE FAILED");
             dirty = 0;
         }
+#if SD_FLASH_STRESS == 1
+        if (eng.seq_run && flash_ok && fm1_ms - fs_t >= 2u) {   /* the stress test's: a flash read (the second core
+                                                   parked, the flash off and back) every 2 ms while it plays */
+            static uint8_t fs_b[64];
+            fs_t = fm1_ms;
+            if (!st_read(WORK_AT + (fs_n & 31u) * 64u, fs_b, sizeof fs_b)) fs_n++;
+        }
+#endif
         if (!(store_off & 32u) && !demo_st) {   /* the work (WorkRec), kept as it goes */
             int quiet = !eng.seq_run && !save_pending && out_quiet(), r = -9;
             LR_AT(LR_WORK);
+#if SD_FLASH_STRESS == 2
+            if (eng.seq_run && flash_ok && st_mem.ok && !work_busy() && !wk.want && fm1_ms - fs_t >= 500u) {
+                fs_t = fm1_ms;                  /* the stress test's: a change record twice a second while it plays,
+                                                   its first part counted as changed (the same bytes again: the work
+                                                   as it is), written in pieces as any while it plays */
+                work_fill();
+                wk.wsum = wk_sum(work_buf(), sizeof(WorkRec));
+                st_mem.part[0] ^= 1u;
+                wk.want = 1; fs_w = 1;
+            }
+#endif
             if (work_busy() || wk.want) {       /* a record to write, or half written: at once, or a piece now */
                 if (quiet || wk_moment()) {
                     wk.want = 0;
@@ -9806,6 +9862,13 @@ static void app_main(void)
                 else if (p == 3) work_fill(), wk.wsum = wk_sum(work_buf(), sizeof(WorkRec)), wk.want = 1;
             }
             if (r == 0) wk.done = wk.wsum;      /* (written, or the same as the newest) */
+#if SD_FLASH_STRESS == 2
+            if (fs_w && r != -9 && r != 1) {    /* the stress's record done: written, or no room (till it is quiet) */
+                if (r == 0) fs_n++;
+                else { st_mem.part[0] ^= 1u; if (r == 2 && fs_full < 4095u) fs_full++; }
+                fs_w = 0;
+            }
+#endif
         }
         LR_AT(LR_END);
 #ifdef DINGHY_WEB

@@ -26,7 +26,7 @@
 
 static const char *const NAME[] = {
     "version", "build", "uptime ms", "CPU (0.1 %)", "mode | PLAY << 8 | page << 16",
-    "core 2: on | gave up << 8 | cut << 16", "core 2 bar: magic", "core 2 bar: barred",
+    "core 2: on | gave up << 8 | cut << 16 | pauses at the flash gate not seen taken << 24", "core 2 bar: magic", "core 2 bar: barred",
     "mailbox: request", "mailbox: complete", "mailbox: rejected", "mailbox: misread", "mailbox: jobs",
     "core 2 fault: count", "core 2 fault: DBG", "core 2 fault: EMU", "core 2 fault: PC", "core 2 fault: RETS",
     "core 2 stack used (B)", "core 2 job: longest (ticks)", "core 2 jobs: all (ticks)", "core 2 jobs: how many",
@@ -46,7 +46,7 @@ static const char *const NAME[] = {
     "core 2 wait: worst of the last second (0.1 %)", "core 2 wait: worst since the start (0.1 %)",
     "last run: the watchdog restarted it (1)", "last run: where the main loop stood (1 loop 2 input 21-25 a save "
     "30 settings 50 drawing 51 drawn 61-68 the start 99 end)", "last run: main loop's last pass (ms)", "last run: audio's last (ms)",
-    "last run: page (in a start's step: how far it came)", "last run: buttons (in a start's step: the timer's last ms)", "last run: CPU (0.1 %)", "last run: blocks held", "last run: core 2 (in a start's step: the log read's stage, 10-13, 20-25)",
+    "last run: page (in a start's step: how far it came)", "last run: the flash's step, FL_MARK (in a start's step: the timer's last ms)", "last run: CPU (0.1 %)", "last run: blocks held", "last run: core 2 (in a start's step: the log read's stage, 10-13, 20-25)",
     "last run: its last STOP (ms) (in a start's step: C1_CON | idle << 16 | cut << 20 | cache idle << 24)", "last run: PLAY before it (ms) (in a start's step: the gate's wait, us)",
     "OCT- at power-on: buttons", "OCT- at power-on: rows seen (OCT- col | OCT+ col << 8 | any key << 16)",
     "OCT- at power-on: frames", "OCT- at power-on: TIMER4 at it",
@@ -55,7 +55,9 @@ static const char *const NAME[] = {
     "safe start: the step left out (61 SETTINGS .. 68 SPLASH, 69 WORK; 0 none)", "last run: PCs where it stood",
     "last run: PC 1", "last run: PC 2", "last run: PC 3", "last run: PC 4",
     "the work: records written since the start | sectors ahead erased << 16 | a whole one known << 24 | one being written << 25 | the sectors its log holds << 26",
-    "the work: its slowest piece written (us)"};
+    "the work: its slowest piece written (us)",
+    "the flash: its waits given up since the start (the cache's | the controller's << 16; a save then tries again)",
+    "the flash stress test: reads done (2 ms apart while it plays), or records written | no room << 20 (2 a second)"};
 #define NNAME ((int)(sizeof NAME / sizeof NAME[0]))
 /* the second page: the watch, then each core's record (hal/fm1_cpu1.h's fm1_dump_t, 57 words) */
 static const char *const NAME2[] = {"page", "watch: CPU0's windows", "watch: core 2's windows", "watch: DMA's windows",
@@ -222,6 +224,21 @@ static void log_print(FILE *f, int k, const uint32_t *r)
     fprintf(f, run[13] ? "\n" : " none (the audio stood too, or it was not stuck)\n");
     if (r[2] == 2u) fprintf(f, "  the crash: VEC %u PC %08X RETS %08X EMU %08X DBG %08X SP %08X, %u ms up\n",
                             cr[2], cr[3], cr[4], cr[5], cr[6], cr[7], cr[10]);
+    if (r[2] != 2u && cr[1] == 0x464C5354u) {   /* (a freeze: where the last flash transaction stood, fm1_flash.h) */
+        uint32_t m = cr[0];
+        const char *w = m == 10u ? "the interrupts off, waiting for core 2 to park" :
+                        m == 11u ? "core 2 parked, before the flash went off" :
+                        m == 20u ? "waiting for the flash cache, the flash still on" :
+                        m == 21u ? "the cache idle, switching the flash off" :
+                        m == 22u ? "the flash off: writing, erasing or reading it (or its cache flushed)" :
+                        m == 23u ? "a read done, the flash still off" :
+                        m == 24u ? "the controller idle, switching the flash back on" :
+                        m == 25u ? "the flash back on, the interrupts still off" :
+                        m == 12u ? "letting core 2 go" :
+                        m == 13u ? "none: the last one ended (the freeze was elsewhere: the audio, or the main loop)" :
+                        m == 0u ? "none since the start" : "?";
+        fprintf(f, "  the flash: step %u, %s\n", m, w);
+    }
     fprintf(f, "  the last %u inputs of %u, the oldest first (seconds before):\n   ", n, cr[16]);
     for (i = 24u - n; i < 24u; i++) {
         uint32_t e = cr[17 + i], t8 = e & 0xFFFFu, kind = e >> 21 & 7u, code = e >> 16 & 31u;

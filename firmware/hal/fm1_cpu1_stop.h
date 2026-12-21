@@ -18,8 +18,9 @@
  * The gate: CPU1's loop and jobs run from the flash, and a flash transaction switches the flash off. irq_save
  * (fm1_flash.h) calls fm1_flash_cpu1_gate with CPU0's interrupts off, so no new job comes: it sets
  * fm1_flash_cpu1_park and waits for CPU1 to park in RAM (fm1_cpu1.h's fm1_cpu1_park sets fm1_flash_cpu1_idle: after the
- * job under way, an audio block's share, about a millisecond), and holds CPU1 if it has not parked in 8 ms (it
- * faulted, or hangs); irq_restore lets it go back (fm1_flash_cpu1_ungate) and waits till it has left the park, so
+ * job under way, an audio block's share, about a millisecond), pauses it there as the chip's own firmware does around
+ * flash work (fm1_flash_cpu1_pause), and holds CPU1 if it has not parked in 8 ms (it faulted, or hangs); irq_restore
+ * resumes it, lets it go back (fm1_flash_cpu1_ungate) and waits till it has left the park, so
  * the next gate never reads a park it is leaving. fm1_flash_cpu1_cut tells fm1_cpu1.h it was held there. (Star Distroyer's park, 2026-11-17: the loop was in RAM, idle there itself.) */
 #pragma once
 #include <stdint.h>
@@ -36,6 +37,11 @@ static volatile uint32_t fm1_flash_cpu1_idle;   /* CPU1: parked in RAM (fm1_cpu1
 static volatile uint8_t fm1_flash_cpu1_cut;
 static volatile uint32_t fm1_flash_cpu1_park;   /* CPU0: park in RAM, the flash goes off (Star Distroyer's,
                                                    2026-11-17: CPU1's loop runs from the flash, fm1_cpu1.h) */
+#ifndef FM1_FLASH_CPU1_PAUSE
+#define FM1_FLASH_CPU1_PAUSE 1                  /* 0: the park alone (a test's build, to compare) */
+#endif
+static volatile uint8_t fm1_flash_cpu1_paused;  /* the gate paused CPU1 in its park (C1_CON bit 2): to resume */
+static volatile uint8_t fm1_flash_cpu1_late;    /* pauses not seen taken in 100 us (their count, at most 255) */
 
 FM1_INLINE void fm1_cpu1_stop(void)
 {
@@ -70,14 +76,52 @@ FM1_INLINE int fm1_flash_cpu1_ok(void)
     return !(c & 8u) || (c & 2u) || fm1_flash_cpu1_idle == 1u;
 }
 
-/* CPU0, interrupts off, before the flash goes off (irq_save): CPU1 asked to park in RAM, and waited for */
+/* CPU1 parked in RAM: paused there as well, as the chip's own firmware pauses it around flash work (C1_CON bit 2
+ * pauses, bit 4 reads paused, bit 3 resumes), so nothing of it, not even a fetch ahead, reaches the flash while it
+ * is off. Not seen paused in 100 us: the park alone holds it, as before, and the resume comes all the same */
+FM1_INLINE void fm1_flash_cpu1_pause(void)
+{
+    uint32_t t0, c;
+    if (!FM1_FLASH_CPU1_PAUSE)
+        return;
+    __asm__ volatile("csync" ::: "memory");
+    c = *(volatile uint32_t *)0x1EEE004u;
+    if (!(c & 8u) || (c & 2u) || fm1_flash_cpu1_idle != 1u)
+        return;                                 /* never started, held, or not in its park: nothing to pause */
+    *(volatile uint32_t *)0x1EEE004u = c | 4u;
+    fm1_flash_cpu1_paused = 1;
+    __asm__ volatile("csync" ::: "memory");
+    t0 = *(volatile uint32_t *)0x10804u;                   /* TIMER4, 24 MHz */
+    while (!(*(volatile uint32_t *)0x1EEE004u & 0x10u))
+        if ((uint32_t)(*(volatile uint32_t *)0x10804u - t0) >= 100u * 24u) {
+            if (fm1_flash_cpu1_late < 255u) fm1_flash_cpu1_late++;
+            return;
+        }
+}
+FM1_INLINE void fm1_flash_cpu1_resume(void)
+{
+    uint32_t t0;
+    if (!fm1_flash_cpu1_paused)
+        return;
+    fm1_flash_cpu1_paused = 0;
+    __asm__ volatile("csync" ::: "memory");
+    *(volatile uint32_t *)0x1EEE004u |= 8u;
+    __asm__ volatile("csync" ::: "memory");
+    t0 = *(volatile uint32_t *)0x10804u;
+    while (*(volatile uint32_t *)0x1EEE004u & 0x10u)    /* (running again before its park is let go) */
+        if ((uint32_t)(*(volatile uint32_t *)0x10804u - t0) >= 100u * 24u)
+            return;
+}
+/* CPU0, interrupts off, before the flash goes off (irq_save): CPU1 asked to park in RAM, waited for, and paused */
 FM1_INLINE void fm1_flash_cpu1_gate(void)
 {
     uint32_t t0;
     fm1_flash_cpu1_park = 1;
     __asm__ volatile("csync" ::: "memory");
-    if (fm1_flash_cpu1_ok())
+    if (fm1_flash_cpu1_ok()) {
+        fm1_flash_cpu1_pause();
         return;
+    }
     t0 = *(volatile uint32_t *)0x10804u;                   /* TIMER4, 24 MHz */
     while (!fm1_flash_cpu1_ok())
         if ((uint32_t)(*(volatile uint32_t *)0x10804u - t0) >= 8000u * 24u) {
@@ -86,6 +130,7 @@ FM1_INLINE void fm1_flash_cpu1_gate(void)
             __asm__ volatile("csync" ::: "memory");
             return;
         }
+    fm1_flash_cpu1_pause();
 }
 /* CPU0, the flash back on (irq_restore): CPU1 leaves its RAM park for its loop in the flash, and CPU0 waits till it
  * has (its idle word back to 0). Else the next gate, a few instructions on (st_read's next 256 bytes), could read the
@@ -95,6 +140,7 @@ FM1_INLINE void fm1_flash_cpu1_gate(void)
 FM1_INLINE void fm1_flash_cpu1_ungate(void)
 {
     uint32_t t0, c;
+    fm1_flash_cpu1_resume();
     __asm__ volatile("csync" ::: "memory");
     fm1_flash_cpu1_park = 0;
     __asm__ volatile("csync" ::: "memory");

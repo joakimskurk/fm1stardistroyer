@@ -15,10 +15,11 @@
 #include "fm1_xip.h"
 #include "fm1_cpu1_stop.h"                  /* the second core: the gate in irq_save */
 
-/* Star Distroyer: where a transaction stands, for the app's record of a start that stood in one (it points fl_mark
- * at a word kept through a restart, for the reads it wants marked; 0: none): 20 entered, 21 the cache idle, 22 the
- * flash controller idle and switched off, 23 the SPI read done, 24 the controller idle again, 25 back on. Nothing
- * in the update loader (it stays as it was) */
+/* Star Distroyer: where a transaction stands, for the app's record of a run or a start that stood in one (it points
+ * fl_mark at a word kept through a restart; 0: none): 10 the interrupts off, the second core asked to park, 11 it
+ * parked, 20 entered, 21 the cache idle, 22 the flash controller idle and switched off, 23 the SPI read done, 24 the
+ * controller idle again, 25 back on, 12 the second core let go, 13 out
+ * (the interrupts on the next moment). Nothing in the update loader (it stays as it was) */
 #if defined(FELUCCA_LOADER) && FELUCCA_LOADER
 #define FL_MARK(v) ((void)0)
 #else
@@ -28,6 +29,11 @@ static volatile uint32_t *volatile fl_mark __attribute__((section(".pool")));
 
 #define RAMFN  __attribute__((section(".ram_text"), noinline, used))
 #define RAMINL static inline __attribute__((always_inline))
+#if defined(FELUCCA_LOADER) && FELUCCA_LOADER
+#define FL_ONE RAMINL                           /* (the update loader: inlined, as it was) */
+#else
+#define FL_ONE static RAMFN                     /* one copy in the RAM code, called: the room it keeps */
+#endif
 
 /* XIP (0x02xxxxxx) -> RAM (0x01C0xxxx) is beyond the 23-bit call range:
  * call RAM code through a pointer the compiler cannot fold back. */
@@ -53,7 +59,31 @@ static inline void *fl_far(void *p) { void *volatile q = p; return q; }
 typedef struct { uint32_t sfc_con, spi_con; } fl_saved_t;
 
 RAMINL void fl_csync(void) { __asm__ volatile("csync" ::: "memory"); }
-RAMINL void fl_cache_idle(void) { while (!(CACHE_CON & 0x4000u)) ; }
+/* the cache idle, the flash controller idle; 2^17 reads without (a few ms: a fetch that cannot end while the flash is
+ * off): given up on, -1, so a transaction that waits for it ends with the flash back on, an error, never a hang with
+ * the interrupts off till the watchdog (the update loader: as it was, a wait without end) */
+#if defined(FELUCCA_LOADER) && FELUCCA_LOADER
+RAMINL int fl_cache_idle(void) { while (!(CACHE_CON & 0x4000u)) ; return 0; }
+RAMINL int fl_sfc_idle(void) { fl_csync(); while ((int32_t)SFC_CON < 0) ; return 0; }
+#else
+static volatile uint32_t fl_gaveup;             /* the waits given up since the start: the cache's | the controller's
+                                                   << 16 (the USB status page) */
+static RAMFN int fl_sfc_idle(void)
+{
+    uint32_t n = 1u << 17;
+    fl_csync();
+    while ((int32_t)SFC_CON < 0)
+        if (!--n) { fl_gaveup += 1u << 16; return -1; }
+    return 0;
+}
+static RAMFN int fl_cache_idle(void)
+{
+    uint32_t n = 1u << 17;
+    while (!(CACHE_CON & 0x4000u))
+        if (!--n) { fl_gaveup++; return -1; }
+    return 0;
+}
+#endif
 RAMINL void fl_delay(uint32_t n) { volatile uint32_t i = n; while (i--) ; }
 
 RAMINL void fl_cs(int high)
@@ -62,22 +92,27 @@ RAMINL void fl_cs(int high)
     if (high) PORTD_OUT |= 1u; else PORTD_OUT &= ~1u;
     fl_delay(10);
 }
-RAMINL int fl_spi_wait(void)
+#if defined(FELUCCA_LOADER) && FELUCCA_LOADER
+#define FL_SPI_SPIN 50000000u                   /* (the loader's, as it was) */
+#else
+#define FL_SPI_SPIN (1u << 17)                  /* (a byte takes well under a microsecond: a few ms is a hang) */
+#endif
+FL_ONE int fl_spi_wait(void)
 {
-    uint32_t n = 50000000u;
+    uint32_t n = FL_SPI_SPIN;
     fl_csync();
     while (!(SPI0_CON & 0x8000u))
         if (--n == 0) break;
     SPI0_CON |= 0x4000u;
     return n ? 0 : -1;
 }
-RAMINL void fl_tx(uint8_t b)
+FL_ONE void fl_tx(uint8_t b)
 {
     SPI0_CON |= 8u; SPI0_CON &= ~0x1000u;
     SPI0_BUF = b; fl_spi_wait();
     SPI0_CON &= ~8u;
 }
-RAMINL uint8_t fl_rx(void)
+FL_ONE uint8_t fl_rx(void)
 {
     uint8_t v;
     SPI0_CON |= 8u; SPI0_CON |= 0x1000u;
@@ -90,19 +125,18 @@ RAMINL void fl_addr(uint32_t a) { fl_tx((uint8_t)(a >> 16)); fl_tx((uint8_t)(a >
 RAMINL uint8_t fl_rdsr(uint8_t cmd) { uint8_t v; fl_cs(0); fl_tx(cmd); v = fl_rx(); fl_cs(1); return v; }
 RAMINL void fl_wren(void) { fl_cs(0); fl_tx(0x06); fl_cs(1); }
 
-RAMINL int fl_enter(fl_saved_t *s)
+FL_ONE int fl_enter(fl_saved_t *s)
 {
     uint32_t mode;
     FL_MARK(20u);
-    fl_cache_idle();
+    if (fl_cache_idle()) return -2;
     FL_MARK(21u);
     s->sfc_con = SFC_CON;
     s->spi_con = SPI0_CON;
     mode = (s->sfc_con >> 8) & 0xFu;
     if (mode == 6u || mode == 7u)                 /* continuous-read XIP: not handled here */
         return -1;
-    fl_csync();
-    while ((int32_t)SFC_CON < 0) ;                /* SFC idle */
+    if (fl_sfc_idle()) return -2;                 /* SFC idle (given up: nothing changed yet) */
     SFC_CON = 0;                                  /* XIP OFF from here on */
     IOMAP_CON0 &= ~0x20u;                         /* pins -> SPI0 / GPIO */
     SPI0_CON = 0;
@@ -111,12 +145,11 @@ RAMINL int fl_enter(fl_saved_t *s)
     FL_MARK(22u);
     return 0;
 }
-RAMINL void fl_exit(const fl_saved_t *s)
+FL_ONE void fl_exit(const fl_saved_t *s)
 {
     SPI0_CON = s->spi_con;
     IOMAP_CON0 |= 0x20u;
-    fl_csync();
-    while ((int32_t)SFC_CON < 0) ;
+    fl_sfc_idle();                                /* (given up: XIP back on all the same) */
     FL_MARK(24u);
     SFC_CON = s->sfc_con;                         /* XIP back on */
     fl_csync();
@@ -125,12 +158,12 @@ RAMINL void fl_exit(const fl_saved_t *s)
 RAMINL void fl_inval(uint32_t off, uint32_t len)
 {
     uint32_t a = FL_XIP(off) & ~31u, e = FL_XIP(off) + len;
-    fl_cache_idle();
+    if (fl_cache_idle()) return;                  /* (given up: lines left as they were, the read back finds it) */
     for (; a < e; a += 32u) {
         fl_csync();
         __asm__ volatile("flushinv [%0]" :: "r"(a) : "memory");
         fl_csync();
-        fl_cache_idle();
+        if (fl_cache_idle()) return;
     }
 }
 RAMINL int fl_wait_ready(uint32_t max_us, uint32_t *took_us)
@@ -238,8 +271,22 @@ static inline uint32_t fl_gate_state(void)
            (fm1_flash_cpu1_idle == 1u ? 1u << 16 : 0u) | (*(volatile uint32_t *)0x1EEE004u & 0xFFFFu);
 }
 #endif
-static inline uint32_t irq_save(void) { __asm__ volatile("cli" ::: "memory"); fm1_flash_cpu1_gate(); return 0; }
-static inline void irq_restore(uint32_t f) { (void)f; fm1_flash_cpu1_ungate(); __asm__ volatile("csync\n\tsti" ::: "memory"); }
+static inline uint32_t irq_save(void)
+{
+    __asm__ volatile("cli" ::: "memory");
+    FL_MARK(10u);
+    fm1_flash_cpu1_gate();
+    FL_MARK(11u);
+    return 0;
+}
+static inline void irq_restore(uint32_t f)
+{
+    (void)f;
+    FL_MARK(12u);
+    fm1_flash_cpu1_ungate();
+    FL_MARK(13u);
+    __asm__ volatile("csync\n\tsti" ::: "memory");
+}
 
 static int fl_erase4k(uint32_t off, uint32_t *took_us)
 {

@@ -42,10 +42,10 @@ __attribute__((destructor)) static void blast_check(void)
         set.bl_on = 1;
         bl_fix(1);
         ok_fix = ok_fix && !set.bl_on && !bl_steps();
-        set.dkit.d[1].v[SD_BI_TAIL] = 300;      /* (out of range: its first) */
+        set.dkit.d[1].v[SD_BI_RING] = 300;      /* (out of range: its first) */
         set.dkit.d[1].v[SD_BI_NOISE] = 40;
         bl_fix(0);
-        ok_fix = ok_fix && set.dkit.d[1].v[SD_BI_TAIL] == SD_BI_DEF[SD_BI_TAIL] && set.dkit.d[1].v[SD_BI_NOISE] == 40;
+        ok_fix = ok_fix && set.dkit.d[1].v[SD_BI_RING] == SD_BI_DEF[SD_BI_RING] && set.dkit.d[1].v[SD_BI_NOISE] == 40;
         set.dkit.d[1].v[SD_BI_COLOR] = 7;       /* (saved before HIT: the old drums' bytes) */
         set.bl_on = 1;
         bl_fix(2);
@@ -56,11 +56,16 @@ __attribute__((destructor)) static void blast_check(void)
         bl_fix(3);
         ok_fix = ok_fix && SD_BL_STEP(bl_steps(), 2) == 1u && BL_SVEL[2] == 100u && BL_SVEL[6] == SD_BL_VN &&
                  BL_SPRB[6] == 100u && BL_SROL[6] == 1u && !BL_SPIT[6];
+        set.dkit.d[1].v[SD_BI_RING] = 55;       /* (saved before RING: TAIL's byte; the rest kept) */
+        BL_SVEL[2] = 40; BL_FOLLOW = SD_BW_ROOTB;
+        bl_fix(4);
+        ok_fix = ok_fix && !set.dkit.d[1].v[SD_BI_RING] && BL_SVEL[2] == 40u && BL_FOLLOW == SD_BW_ROOTB &&
+                 set.dkit.d[1].v[SD_BI_NOISE] == 0;
         set = keep;
     }
     const int16_t *x = set.dkit.d[1].v;
     uint32_t ok_x = x[SD_BI_NOISE] > 0 && x[SD_BI_NOISE] <= 100 && x[SD_BI_SCATTER] > 0 && x[SD_BI_DIST] > 0 &&
-                    !x[SD_BI_TAIL] && eng.bl.x[SD_BI_NOISE] == x[SD_BI_NOISE] && eng.bl.x[SD_BI_DIST] == x[SD_BI_DIST];
+                    !x[SD_BI_RING] && eng.bl.x[SD_BI_NOISE] == x[SD_BI_NOISE] && eng.bl.x[SD_BI_DIST] == x[SD_BI_DIST];
     if (page != PAGE_BLAST || !set.bl_on || !eng.bl.on || lays != 63u || pg_lay[PAGE_BLAST] != LB_SOUND || !ok_x ||
         set.dkit.d[0].v[SD_BL_TUNE] != SD_BL_DEF[SD_BL_TUNE] + 3 || set.bl_fire != SD_BF_STEPS || n_q < 4u || n_q > 5u ||
         st != (1u | 1u << 8) || BL_SVEL[4] != 100u || BL_SPIT[4] != 7 || BL_SROL[4] != 2u || BL_SPRB[0] ||
