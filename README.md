@@ -1006,7 +1006,9 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     `fl_spi_wait`), so a transaction ends with the flash back on and an error the save retries, never a hang with the
     interrupts off; the waits given up are counted (`fl_gaveup`, on the USB status page). Its entry, exit and SPI
     byte code is one copy each in the RAM code, called (`FL_ONE`), not inlined into each transaction (the loader's
-    all as they were, byte for byte). The debug unit's write limits watch what one writer must never touch (the first core's stacks and the RAM code for the second core and the DMA,
+    all as they were, byte for byte). Each transaction times how long it holds the interrupts off (`fl_off_us`,
+    TIMER4 from `irq_save` to `irq_restore`; nothing in the loader): the work log's pieces while it plays go only
+    where that time fits before the audio's next block is due. The debug unit's write limits watch what one writer must never touch (the first core's stacks and the RAM code for the second core and the DMA,
     the second core's stacks for the first and the DMA), each core keeps its whole record at a fault (`fm1_dump`,
     `.noinit`: registers, last branches, causes, whose bus access), and `FM1_CPU1_OFF` says it was never started (the
     app's choice).

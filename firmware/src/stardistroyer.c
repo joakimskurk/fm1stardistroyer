@@ -417,6 +417,12 @@ SD_HOT static uint32_t sd_ticks(void) { return fm1_ticks(); }
  * where the engine already is (the steps had taken the press as it reached them: up to ~16 ms late, more for the
  * drums, a block ahead on the second core). In a browser: the frames its ring holds and the page's own latency */
 static volatile uint32_t aud_at;                /* the last audio interrupt's start (ticks) */
+#ifndef DINGHY_HOST
+static volatile uint32_t aud_late;              /* how late it came, ticks (a flash transaction held it) */
+static uint8_t aud_h0;                          /* the half it writes (fm1_audio_free_half at its start) */
+static uint32_t aud_prev, aud_late_max, aud_late_n;   /* the one before's start; while it plays: the latest start, us,
+                                                   and the blocks finished past the speaker's need (a click) */
+#endif
 #if defined(DINGHY_HOST) && (defined(__APPLE__) || defined(DINGHY_WEB))
 static volatile uint32_t aud_f0;
 #else
@@ -665,6 +671,16 @@ SD_HOT static void app_audio(int32_t *out, uint32_t n)
     aud_at = t0;                                /* (REC: where the speaker is, rec_ahead) */
     aud_f0 = eng.frames;                        /* (and the MIDI clock out's, co_due) */
 #ifndef DINGHY_HOST
+    {                                           /* how late it came: its start against the one before's and the
+                                                   period, 8 us a block given for the clocks' small difference; a whole
+                                                   period or more late, a half went by unwritten, and the next half is
+                                                   the one it writes */
+        uint32_t per = n * (10000u * SD_TICKS_PER_US) / 441u, l = aud_late + (t0 - aud_prev);
+        aud_late = aud_prev && l > per + 8u * SD_TICKS_PER_US ? l - per - 8u * SD_TICKS_PER_US : 0u;
+        if (aud_late >= per) aud_late %= per;
+        aud_prev = t0;
+        aud_h0 = (uint8_t)fm1_audio_free_half();
+    }
     if (aud_over_n >= 3u) {                     /* (out is silence: the platform cleared it) */
         aud_over_n = 2u;
         aud_held++;
@@ -697,6 +713,19 @@ SD_HOT static void app_audio(int32_t *out, uint32_t n)
     if (con_until) con_peak(out, n);            /* (the console's output level, only while its frames run) */
     dt = sd_ticks() - t0;
     if (dt > cpu_worst) cpu_worst = dt;
+#ifndef DINGHY_HOST
+    {                                           /* done after the speaker needed it: the half it plays changed
+                                                   meanwhile (a click). Else it was in time, and its start at most a
+                                                   period less this render late: the estimate above held to that */
+        uint32_t per = n * (10000u * SD_TICKS_PER_US) / 441u, late = fm1_audio_free_half() != aud_h0;
+        if (!late && aud_late + dt > per) aud_late = per > dt ? per - dt : 0u;
+        if (eng.seq_run && !demo_st) {          /* while it plays: how late at worst, and the late blocks */
+            uint32_t l = aud_late / SD_TICKS_PER_US;
+            if (l > aud_late_max) aud_late_max = l;
+            aud_late_n += late;
+        }
+    }
+#endif
 #if !defined(DINGHY_HOST) && FM1_CPU1
     if (c1_wait > wait_worst) wait_worst = c1_wait;
     c1_wait = 0;
@@ -2793,16 +2822,80 @@ static uint32_t wk_sum(const uint8_t *p, uint32_t n)   /* (FNV-1a: has it change
     while (n--) h = (h ^ *p++) * 16777619u;
     return h;
 }
-static int wk_moment(void)                      /* while it plays: now, a piece of the work between the audio's blocks
-                                                   (the second core at no job, a millisecond or more to the next) */
+#ifndef DINGHY_HOST
+/* A piece of the work while it plays holds the interrupts off (the flash off) for its time: the audio interrupt due
+ * meanwhile starts late, and its block must still be done before the speaker needs it (one period after it was due).
+ * So a piece goes only when its time, the longest of its kind lately, fits in what is left to the next interrupt
+ * plus that interrupt's own slack (the period less the worst interrupt of the last second) */
+static uint16_t wk_off[2][8] = { { 400, 400, 400, 400, 400, 400, 400, 400 },   /* the last eight pieces' times with
+                                                   the interrupts off, us: [0] a read back, [1] a write */
+                                 { 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500 } };
+static uint16_t wk_off_max[2];                  /* the longest seen (the status page) */
+static uint8_t wk_off_i[2];
+static uint32_t wk_wait_t;                      /* since when a piece waits for its room (fm1_ms | 1; 0: none) */
+static uint32_t wk_try_t;                       /* the last look right after an interrupt that found too little room:
+                                                   the next 20 ms later (the main loop is not held in the wait) */
+static void wk_off_note(uint32_t j)             /* the piece just done: its time (fm1_flash.h's) */
+{
+    uint32_t v = fl_off_us > 65535u ? 65535u : fl_off_us;
+    wk_off[j][wk_off_i[j]++ & 7u] = (uint16_t)v;
+    if (v > wk_off_max[j]) wk_off_max[j] = (uint16_t)v;
+}
+static uint32_t wk_slack(uint32_t per)          /* the next interrupt's slack, ticks */
+{
+    uint32_t r = cpu_permille == 0xFFFFFFFFu ? per : cpu_permille * per / 1000u;
+    if (cpu_worst > r) r = cpu_worst;
+    return r < per ? per - r : 0u;
+}
+static uint32_t wk_room(uint32_t per)           /* a piece's room now, ticks: to the next interrupt's due, and its slack */
+{
+    uint32_t el = sd_ticks() - aud_at + aud_late;
+    return (el < per ? per - el : 0u) + wk_slack(per);
+}
+#endif
+static int wk_moment(void)                      /* while it plays: now, a piece of the work between the audio's blocks:
+                                                   the second core at no job, the piece's time in its room (above);
+                                                   else, if it fits at this load at all, right after the next interrupt
+                                                   (the most room). One that waited 5 s goes then all the same. 1: go,
+                                                   the interrupts off from the last look on (an interrupt between it and
+                                                   the piece would give the second core a job, which the flash's gate
+                                                   then waits out with the sound held): the piece's own end, or the
+                                                   caller, switches them on */
 {
 #ifdef DINGHY_HOST
     return 1;
 #else
+    uint32_t k = work_next(), per = HALF_FRAMES * (10000u * SD_TICKS_PER_US) / 441u, t0 = sd_ticks(), need, i, j, a0;
+    if (!k) return 1;                           /* (no flash: a new record placed) */
+    for (need = 0, j = 0; j < 8u; j++) if (wk_off[k - 1u][j] > need) need = wk_off[k - 1u][j];
+    need = (need + 400u) * SD_TICKS_PER_US;     /* (400 us for the timer's interrupts and the like) */
+    if (!wk_wait_t) wk_wait_t = fm1_ms | 1u;
+    if (fm1_ms - wk_try_t < 20u && fm1_ms - wk_wait_t < 5000u) return 0;
+    for (i = 0;; i++) {
 #if FM1_CPU1
-    if (fm1_cpu1_on && fm1_cpu1_mb.request != fm1_cpu1_mb.complete) return 0;
+        while (fm1_cpu1_on && fm1_cpu1_mb.request != fm1_cpu1_mb.complete)
+            if (sd_ticks() - t0 > 2u * per) return 0;
 #endif
-    return sd_ticks() - aud_at + 1000u * SD_TICKS_PER_US < HALF_FRAMES * 10000u / 441u * SD_TICKS_PER_US;
+        fm1_irq_off();
+#if FM1_CPU1
+        if (!fm1_cpu1_on || fm1_cpu1_mb.request == fm1_cpu1_mb.complete)
+#endif
+        {
+            if (wk_room(per) >= need) break;
+            if (i && fm1_ms - wk_wait_t >= 5000u) break;
+        }
+        fm1_irq_on();
+        if (i) {                                /* right after an interrupt and still too little */
+            wk_try_t = fm1_ms;
+            return 0;
+        }
+        if (need > 2u * wk_slack(per) && fm1_ms - wk_wait_t < 5000u) return 0;   /* never at this load: later */
+        a0 = aud_at;
+        while (aud_at == a0)
+            if (sd_ticks() - t0 > 2u * per) return 0;
+    }
+    wk_wait_t = 0;
+    return 1;
 #endif
 }
 static uint32_t key_has(uint32_t n)             /* note n in the key (CHROM: every note) */
@@ -8220,6 +8313,11 @@ static void sd_diag_service(void)
     v[k++] = work_info(0);                      /* the work: records written | sectors ahead erased << 16 | ... */
     v[k++] = work_info(1);                      /* its slowest piece, us */
     v[k++] = fl_gaveup;                         /* the flash's waits given up (fm1_flash.h) */
+    v[k++] = wk_off_max[1] | (uint32_t)wk_off_max[0] << 16;   /* the work's pieces while it plays, the interrupts off:
+                                                   the longest write | read back << 16, us */
+    v[k++] = (aud_late_max > 65535u ? 65535u : aud_late_max) | (aud_late_n > 65535u ? 65535u : aud_late_n) << 16;
+                                                /* while it plays: the audio's latest start, us | the blocks done late
+                                                   << 16 */
 #if SD_FLASH_STRESS
     v[k++] = fs_n | fs_full << 20;              /* the stress test's reads done, or records written | no room << 20 */
 #endif
@@ -9843,8 +9941,16 @@ static void app_main(void)
 #endif
             if (work_busy() || wk.want) {       /* a record to write, or half written: at once, or a piece now */
                 if (quiet || wk_moment()) {
+#ifndef DINGHY_HOST
+                    uint32_t k = quiet ? 0u : work_next();
+#endif
                     wk.want = 0;
                     r = work_put(sizeof(WorkRec), quiet);
+#ifndef DINGHY_HOST
+                    fm1_irq_on();               /* (wk_moment's off, if the piece had no flash after all) */
+                    if (quiet) wk_wait_t = 0;   /* (a wait from before the stop: over) */
+                    if (k) wk_off_note(k - 1u);
+#endif
                 }
             } else if (fm1_ms - wk.chk >= 1000u) {   /* once a second: has it changed; settled 2 s, to write */
                 uint32_t sum;

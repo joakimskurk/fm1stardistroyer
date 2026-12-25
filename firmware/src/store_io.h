@@ -185,6 +185,11 @@ static int slot_save(uint32_t i, const void *p, uint32_t n)
 #define WK_WHOLE 1u
 #define WK_CHANGE 2u
 static uint8_t *work_buf(void) { return st_mem.b; }
+static uint32_t work_next(void)                 /* what work_put's next piece does: 0 no flash (none, or a new record
+                                                   placed), 1 a read back, 2 a write */
+{
+    return !st_mem.len ? 0u : st_mem.stage < 3u ? 2u : 1u;
+}
 static int work_busy(void) { return st_mem.len != 0u; }
 static uint32_t work_sec(uint32_t s) { return WORK_AT + s * 0x1000u; }
 static uint32_t work_psize(uint32_t i, uint32_t n)   /* part i's bytes in a record of n */

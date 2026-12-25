@@ -270,10 +270,19 @@ static inline uint32_t fl_gate_state(void)
     return (CACHE_CON & 0x4000u ? 1u << 24 : 0u) | (fm1_flash_cpu1_cut ? 1u << 20 : 0u) |
            (fm1_flash_cpu1_idle == 1u ? 1u << 16 : 0u) | (*(volatile uint32_t *)0x1EEE004u & 0xFFFFu);
 }
+/* (Star Distroyer) how long the last transaction held the interrupts off, us: the gate's wait, the flash's work and
+ * the way back (the app times a piece of its saves by it, so a save while it plays leaves the sound its room) */
+static volatile uint32_t fl_off_t0, fl_off_us;
+#define FL_OFF_START() (fl_off_t0 = T4_CNT)
+#define FL_OFF_END() (fl_off_us = (T4_CNT - fl_off_t0) / 24u)
+#else
+#define FL_OFF_START() ((void)0)
+#define FL_OFF_END() ((void)0)
 #endif
 static inline uint32_t irq_save(void)
 {
     __asm__ volatile("cli" ::: "memory");
+    FL_OFF_START();
     FL_MARK(10u);
     fm1_flash_cpu1_gate();
     FL_MARK(11u);
@@ -285,6 +294,7 @@ static inline void irq_restore(uint32_t f)
     FL_MARK(12u);
     fm1_flash_cpu1_ungate();
     FL_MARK(13u);
+    FL_OFF_END();
     __asm__ volatile("csync\n\tsti" ::: "memory");
 }
 

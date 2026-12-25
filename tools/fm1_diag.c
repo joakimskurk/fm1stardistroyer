@@ -57,6 +57,8 @@ static const char *const NAME[] = {
     "the work: records written since the start | sectors ahead erased << 16 | a whole one known << 24 | one being written << 25 | the sectors its log holds << 26",
     "the work: its slowest piece written (us)",
     "the flash: its waits given up since the start (the cache's | the controller's << 16; a save then tries again)",
+    "the work's pieces while it plays, the interrupts off: the longest write | read back << 16 (us)",
+    "while it plays: the audio interrupt's latest start (us) | the blocks done after the speaker needed them << 16",
     "the flash stress test: reads done (2 ms apart while it plays), or records written | no room << 20 (2 a second)"};
 #define NNAME ((int)(sizeof NAME / sizeof NAME[0]))
 /* the second page: the watch, then each core's record (hal/fm1_cpu1.h's fm1_dump_t, 57 words) */
