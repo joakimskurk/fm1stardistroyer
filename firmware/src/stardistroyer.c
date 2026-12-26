@@ -8236,7 +8236,7 @@ static void sd_diag_service(void)
     v[k++] = eng.mode_on | (uint32_t)eng.seq_run << 8 | page << 16;
 #if FM1_CPU1
     v[k++] = fm1_cpu1_on | (uint32_t)fm1_cpu1_gave_up << 8 | (uint32_t)fm1_flash_cpu1_cut << 16 |
-             (uint32_t)fm1_flash_cpu1_late << 24;   /* (late: pauses at the flash gate not seen taken) */
+             (uint32_t)fm1_flash_cpu1_waits << 24;   /* (waits: the flash gates that waited for its park) */
     v[k++] = fm1_cpu1_bar.magic;
     v[k++] = fm1_cpu1_bar.barred;
     v[k++] = fm1_cpu1_mb.request;

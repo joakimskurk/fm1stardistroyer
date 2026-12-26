@@ -994,10 +994,10 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
     Its loop runs from the flash, as its jobs, and its stack, mailbox and probe are in the pool: in RAM, beside the
     audio's code there (`.ram_audio`), it faulted now and then on a real FM-1 (in its own loop, its stack limit and a
     bus read) and the FM-1 crashed; with the audio's code in the flash it ran clean. The flash gate parks it in RAM
-    (`fm1_cpu1_park`, the one piece of it in `.c1_text`; `fm1_cpu1_stop.h`'s `fm1_flash_cpu1_park`) and pauses it
-    there, as the chip's own firmware pauses the second core around flash work (`fm1_flash_cpu1_pause`: `C1_CON` bit
-    2, bit 4 reads paused, bit 3 resumes; a pause not seen in 100 us is counted on the USB status page); `fm1_flash.h`'s
-    `irq_restore` resumes it, lets it go and waits till it has left the park, so the next flash transaction a few
+    (`fm1_cpu1_park`, the one piece of it in `.c1_text`; `fm1_cpu1_stop.h`'s `fm1_flash_cpu1_park`; whether it
+    runs is `C1_CON` bit 1, as felucca-bsp's gate reads it since its #58: bit 3 always reads 0 on an FM-1; the gates
+    that waited for it are counted on the USB status page); `fm1_flash.h`'s
+    `irq_restore` lets it go and waits till it has left the park, so the next flash transaction a few
     instructions on never reads the park it is leaving and turns the flash off under it). `fm1_flash.h` also marks
     where a transaction stands (`FL_MARK`, through a pointer the app sets: nothing in the loader; the gate's steps
     too, in `irq_save` and `irq_restore`) and says how the gate left the second core (`fl_gate_state`), for the

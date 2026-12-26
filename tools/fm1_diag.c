@@ -26,7 +26,7 @@
 
 static const char *const NAME[] = {
     "version", "build", "uptime ms", "CPU (0.1 %)", "mode | PLAY << 8 | page << 16",
-    "core 2: on | gave up << 8 | cut << 16 | pauses at the flash gate not seen taken << 24", "core 2 bar: magic", "core 2 bar: barred",
+    "core 2: on | gave up << 8 | cut << 16 | the flash gates that waited for it << 24", "core 2 bar: magic", "core 2 bar: barred",
     "mailbox: request", "mailbox: complete", "mailbox: rejected", "mailbox: misread", "mailbox: jobs",
     "core 2 fault: count", "core 2 fault: DBG", "core 2 fault: EMU", "core 2 fault: PC", "core 2 fault: RETS",
     "core 2 stack used (B)", "core 2 job: longest (ticks)", "core 2 jobs: all (ticks)", "core 2 jobs: how many",
