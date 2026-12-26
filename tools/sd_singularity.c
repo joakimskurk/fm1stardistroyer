@@ -158,8 +158,8 @@ static void arp_on(double s, uint32_t mode, uint32_t div, uint32_t octs, uint32_
 }
 static void arp_off(double s)
 {
-    go_every("ARP", PG_ARP, s - 0.34, 0.66);   /* (from LOOPER's side: BLAST, ARP; from elsewhere LOOPER first, quick) */
-    if (at(s + 1.6)) { act(); e.arp_on = 0; e.arp_hold = 0; say("EDIT: ARP OFF"); }
+    if (at(s - 0.34)) press("HOME", PG_MACROS);   /* (its switch there: one press, not ARP's pages round) */
+    if (at(s + 1.6)) home_arp_off();
 }
 static void hand(const uint8_t *n, uint32_t k, double down, double up)   /* keys pressed and let go together */
 {
@@ -257,12 +257,13 @@ static int score(void)
     if (at(BAR(16) + 14)) track_on(1, 0);
     home_to(PG_MACROS, BAR(17) + 4);
     if (at(BAR(17) + 5)) preset_user(&U03, "U03 DISTROY WET");
+    arp_to(PG_ARP, BAR(17) + 7);                /* (ARP: LOOPER, the one it showed last, round to ARP: one press then) */
     seq_to(PG_SEQB, BAR(17) + 14);
     if (at(BAR(18) + 1)) track_on(1, 1);
     seq_to(PG_ORB, BAR(18) + 2);
     if (at(BAR(18) + 2.6)) orbit_load(&ORB);
     if (at(BAR(18) + 3.2)) orbit_edit(1);
-    go_every("ARP", PG_ARP, BAR(18) + 3.8, 0.6);   /* (ARP: LOOPER, the one it showed last; BLAST, ARP, quick) */
+    arp_to(PG_ARP, BAR(18) + 3.8);
     arp_on(BAR(18) + 5.6, SD_AM_RND, 2, 2, 35);
     seq_to(PG_SEQA, BAR(18) + 12);
     pot(__LINE__, 4092, BAR(18), BAR(19));

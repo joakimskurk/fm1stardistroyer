@@ -1,0 +1,50 @@
+# NS1 (NOISE, ARP's fourth page): ARP (10) four times: ARP, LOOPER, BLAST, NOISE; K1 (2) DECAY up while it is off: no
+# hit; EDIT (6) on; GLO (7) held: G#.. the white keys 3, 5 and 13 (its steps on; 5 and 13 the snares), GLO up; ALGORITHM
+# (1) three times: STEP (13 picked): K1 VEL to 100, K2 DECAY +20, K3 (4) COLOR -40; SELECT (0) back to 5, K4 (5) ROLL x2;
+# PLAY (12): 4 s, BLAST off all the while; ALGORITHM +1: NOISE, K4 (FIRE) +1: 1/8, 2 s; FIRE back to LINK: 1 s, silent
+# (BLAST off); ARP four times to BLAST (ARP, LOOPER, BLAST), EDIT: its steps none; ALGORITHM four times: TRACK, K3 +1:
+# FIRE 1/4: 2 s, the noise with each kick; ARP: NOISE, EDIT: off; PLAY: stop; ALGORITHM twice:
+# TRACK, K1 LENGTH -4, K2 DIV +3 (1/8): its own (BLAST's as it was). Checked by tests/app_noise_test.c.
+1700 btn 10
+1800 btn 10
+1900 btn 10
+2000 btn 10
+2050 enc 2 4
+2300 btn 6
+2400 btndown 7
+2450 keys 0x10
+2480 keys 0
+2550 keys 0x80
+2580 keys 0
+2650 keys 0x200000
+2680 keys 0
+2750 btnup 7
+2850 enc 1 1
+2900 enc 1 1
+2920 enc 1 1
+2950 enc 2 22
+3000 enc 3 20
+3050 enc 4 -40
+3100 enc 0 -8
+3150 enc 5 1
+3400 btn 12
+7500 enc 1 1
+7600 enc 5 1
+9700 enc 5 -2
+10800 btn 10
+10850 btn 10
+10900 btn 10
+10950 btn 6
+11000 enc 1 1
+11050 enc 1 1
+11100 enc 1 1
+11150 enc 1 1
+11200 enc 4 1
+13300 btn 10
+13400 btn 6
+13900 btn 12
+14000 enc 1 1
+14050 enc 1 1
+14100 enc 2 -4
+14150 enc 3 3
+14300 end

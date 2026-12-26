@@ -200,8 +200,8 @@ static int reading_st(MIDIEndpointRef dst, int ms, uint32_t at)   /* 256 bytes o
 }
 /* a record (stardistroyer.c's FrzRec, 67 words, sent in two halves): magic seq kind crc, ver (4), LastRun (magic ms isr_ms page btn cpu
    held c1 at stop_ms play_ms st ev_n pc_n pc[4]), crash (16), ev_n, ev (24: t8 | kind << 21 | code << 16 | val << 24) */
-static const char *const PG[16] = {"NAV", "REACTOR", "DISTROY", "SPACE", "LFO", "MACROS", "SEQ", "ENV", "FILTER", "ARP",
-                                   "ORBIT", "TIME", "LOOPER", "SETUP", "DRUM", "SUB"};
+static const char *const PG[17] = {"NAV", "REACTOR", "DISTROY", "SPACE", "LFO", "MACROS", "SEQ", "ENV", "FILTER", "ARP",
+                                   "ORBIT", "TIME", "LOOPER", "SETUP", "BLAST", "SUB", "NOISE"};
 static const char *const BT[14] = {"OCT-", "OCT+", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ",
                                    "PLAY", "REC"};
 static const char *const EN[7] = {"SELECT", "ALGORITHM", "K1", "K2", "K3", "K4", "PRESETS"};
@@ -215,7 +215,7 @@ static void log_print(FILE *f, int k, const uint32_t *r)
     fprintf(f, "#%d (%u): a %s, firmware %s, %u:%02u:%02u after the start\n", k + 1, r[1], r[2] == 2u ? "CRASH" : "FREEZE",
             ver, run[1] / 3600000u, run[1] / 60000u % 60u, run[1] / 1000u % 60u);
     fprintf(f, "  page %s%s%s, %s%s%s, voices %u, ARP %s, looper %s, CPU %.1f %%, the brake's blocks %u, core 2 %u\n",
-            PG[run[3] & 15u], run[3] == 6u ? (st >> 6 & 1u ? " B " : " A ") : "", run[3] == 6u ? LAYER[(st >> 8 & 7u) % 5u] : "",
+            PG[run[3] < 17u ? run[3] : 5u], run[3] == 6u ? (st >> 6 & 1u ? " B " : " A ") : "", run[3] == 6u ? LAYER[(st >> 8 & 7u) % 5u] : "",
             st & 1u ? "PLAY" : "STOP", st & 2u ? " REC" : "", st & 4u ? " GLO latched" : "", (st >> 4 & 3u) + 1u,
             st >> 13 & 1u ? "on" : "off", st >> 14 & 1u ? "armed" : "off", run[5] / 10.0, run[6], run[7] & 1u);
     fprintf(f, "  the main loop stood at %u (2 input, 20-25 a save, 30 settings, 50 drawing, 51 drawn, 61-68 the start: settings patches patterns songs beats sound log splash, 99 end), its last pass "

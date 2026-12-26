@@ -42,11 +42,11 @@ static int32_t master = 4092;                   /* the MASTER pot, Q12 (platform
 
 /* ---- the pages (only the page shown takes K1..K4, ALGORITHM, EDIT) */
 enum { PG_NAV, PG_MACROS, PG_REACTOR, PG_DISTROY, PG_SPACE, PG_ENV, PG_FILTER, PG_ARP, PG_LFO1, PG_LFO2, PG_RADAR,
-       PG_MOD, PG_TIME, PG_LOOP, PG_SETUP, PG_SUB, PG_DRUM, PG_SEQA, PG_SEQB, PG_ORB };   /* (SEQ last: page >= PG_SEQA is SEQ,
+       PG_MOD, PG_TIME, PG_LOOP, PG_SETUP, PG_SUB, PG_DRUM, PG_NOISE, PG_SEQA, PG_SEQB, PG_ORB };   /* (SEQ last: page >= PG_SEQA is SEQ,
                                                    ORBIT its third) */
 static const char *const PG_NAME[] = {"NAV", "MACROS", "REACTOR", "DISTROY", "SPACE", "ENV", "FILTER", "ARP", "LFO 1",
-                                      "LFO 2", "RADAR", "MOD", "TIME", "LOOPER", "SETUP", "SUB", "BLAST", "SEQ A", "SEQ B",
-                                      "ORBIT"};
+                                      "LFO 2", "RADAR", "MOD", "TIME", "LOOPER", "SETUP", "SUB", "BLAST", "NOISE", "SEQ A",
+                                      "SEQ B", "ORBIT"};
 #define PG_BLAST PG_DRUM                        /* (ARP's third: BLAST, the kick; the drums' calls kept for the takes
                                                    made with them) */
 static int page = PG_NAV;
@@ -84,14 +84,14 @@ static int button_page(const char *b)
                                                    since 2026-11-19) */
     if (!strcmp(b, "SEQ")) return page == PG_SEQA ? PG_SEQB : page == PG_SEQB ? PG_ORB : page == PG_ORB ? PG_SEQA :
                                   seq_last;
-    if (!strcmp(b, "ARP")) return page == PG_ARP ? PG_LOOP : page == PG_LOOP ? PG_DRUM : page == PG_DRUM ? PG_ARP :
-                                  arp_last;
+    if (!strcmp(b, "ARP")) return page == PG_ARP ? PG_LOOP : page == PG_LOOP ? PG_DRUM : page == PG_DRUM ? PG_NOISE :
+                                  page == PG_NOISE ? PG_ARP : arp_last;
     return page;
 }
 static void remember(void)                      /* the page buttons' memory, as the app keeps it */
 {
     if (page == PG_REACTOR || page == PG_DISTROY || page == PG_SPACE || page == PG_TIME) fx_last = page;
-    if (page == PG_ARP || page == PG_LOOP || page == PG_DRUM) arp_last = page;
+    if (page == PG_ARP || page == PG_LOOP || page == PG_DRUM || page == PG_NOISE) arp_last = page;
     if (page == PG_NAV || page == PG_ENV || page == PG_FILTER || page == PG_SUB) env_last = page;
     if (page == PG_LFO1 || page == PG_LFO2 || page == PG_RADAR || page == PG_MOD) lfo_last = page;
     if (page >= PG_SEQA) seq_last = page;
@@ -113,6 +113,14 @@ static void press(const char *button, int to)
     page = to;
     remember();
     say(button);
+}
+static void home_arp_off(void)                  /* HOME's switches: GLO + F3, ARP off (its HOLD with it) */
+{
+    on_page(PG_MACROS, "HOME's switches off MACROS");
+    act();
+    e.arp_on = 0;
+    e.arp_hold = 0;
+    say("GLO + F3: ARP OFF");
 }
 static void next_page(const char *button) { press(button, button_page(button)); }   /* a page button, where it leads */
 /* a page button 'step' sixteenths apart from s0 till the page is 'to' (the app's way there: from another page first
@@ -467,14 +475,15 @@ static void drum_engine(uint32_t pc)            /* KIT's K4 on DRUM: the fourth'
                                                    K1..K4, a percent a detent) */
 
 /* BLAST (ARP's third page), the kick: its knobs, steps, FIRE and DUCK are the player's, kept across patches (the
-   app's settings): blast_ready, the preparation, as saved. On its page: EDIT (blast_edit), ALGORITHM its layers BLAST
-   TONE HIT SEND FIRE STEP (blast_layer: one turn), FIRE's K1 (blast_fire), GLO + a white key a step on or off
-   (blast_step), the knobs on their layer (BL_V: TUNE .. SUB a unit a detent, BL_X: NOISE .. R-SEND, BL_LEVEL,
-   BL_DUCK: a percent a detent). A knob turned or a step set while it is on and does not play is heard: one hit (the
+   app's settings): blast_ready, the preparation, as saved. On its page: EDIT (blast_edit), ALGORITHM its layers BODY
+   TONE HIT SEND TRACK STEP (blast_layer: one turn), TRACK's K3 (blast_fire), GLO + a white key a step on or off
+   (blast_step), the knobs on their layer (BL_V: TUNE .. SUB a unit a detent, BL_X: RING .. R-SEND, and NOISE, COLOR
+   on NOISE's page, linked to the kick as a start has it, BL_LEVEL,
+   BL_DUCK on HIT: a percent a detent). A knob turned or a step set while it is on and does not play is heard: one hit (the
    app's bl_hear, a hit each 90 ms at most) */
 typedef struct { int16_t v[8]; uint8_t x[SD_BIS]; uint8_t level, duck, fire; int8_t pan; uint32_t steps; } PlBlast;
-enum { BLY_BLAST, BLY_TONE, BLY_HIT, BLY_SEND, BLY_FIRE, BLY_STEP, BLYS };
-static const char *const BLY_NAME[BLYS] = {"BLAST", "TONE", "HIT", "SEND", "FIRE", "STEP"};
+enum { BLY_BLAST, BLY_TONE, BLY_HIT, BLY_SEND, BLY_TRACK, BLY_STEP, BLYS };
+static const char *const BLY_NAME[BLYS] = {"BODY", "TONE", "HIT", "SEND", "TRACK", "STEP"};
 static int bl_lay;
 static uint32_t bl_heard_at;
 static void blast_ready(const PlBlast *b)       /* (each value one its knob reaches, or the take fails) */
@@ -518,10 +527,10 @@ static void blast_fire(uint32_t f)
     static const char *const N[SD_BFS] = {"STEPS", "1/4", "1/8", "RADAR", "SEQ A", "SEQ B"};
     char t[32];
     on_page(PG_BLAST, "FIRE off BLAST");
-    if (bl_lay != BLY_FIRE) fail("FIRE off its layer");
+    if (bl_lay != BLY_TRACK) fail("FIRE off its layer");
     act();
     e.bl.fire = (uint8_t)(f % SD_BFS);
-    snprintf(t, sizeof t, "K1: FIRE %s", N[f % SD_BFS]);
+    snprintf(t, sizeof t, "K3: FIRE %s", N[f % SD_BFS]);
     say(t);
 }
 static void blast_step(uint32_t i)              /* GLO + the i-th white key: the step on or off (its VEL as set: 78 %
@@ -544,12 +553,13 @@ static void bl_on_layer(int lay, double s0, double s1)
 #define BL_V(i, to, s0, s1) do { int32_t v_; bl_on_layer((i) < 4 ? BLY_BLAST : BLY_TONE, s0, s1); \
     if ((to) < SD_BL_MIN[i] || (to) > SD_BL_MAX[i]) fail("a BLAST knob turned past its end"); \
     if (ramp(__LINE__, e.bl.v[i], to, s0, s1, &v_)) { e.bl.v[i] = (int16_t)v_; e.bl.pend = 1; bl_hear(0); } } while (0)
-#define BL_X(i, to, s0, s1) do { int32_t v_; bl_on_layer((i) < SD_BI_DIST ? BLY_HIT : BLY_SEND, s0, s1); \
+#define BL_X(i, to, s0, s1) do { int32_t v_; \
+    if ((i) < SD_BI_RING) on_ramp_page(PG_NOISE, s0, s1); else bl_on_layer((i) < SD_BI_DIST ? BLY_HIT : BLY_SEND, s0, s1); \
     if ((to) < 0 || (to) > 100) fail("a BLAST knob turned past its end"); \
     if (ramp(__LINE__, e.bl.x[i], to, s0, s1, &v_)) { e.bl.x[i] = (uint8_t)v_; e.bl.pend = 1; bl_hear(0); } } while (0)
-#define BL_LEVEL(to, s0, s1) do { int32_t v_; bl_on_layer(BLY_FIRE, s0, s1); \
+#define BL_LEVEL(to, s0, s1) do { int32_t v_; bl_on_layer(BLY_HIT, s0, s1); \
     if (ramp(__LINE__, e.bl.level, to, s0, s1, &v_)) { e.bl.level = (uint8_t)v_; bl_hear(0); } } while (0)
-#define BL_DUCK(to, s0, s1) do { int32_t v_; bl_on_layer(BLY_FIRE, s0, s1); \
+#define BL_DUCK(to, s0, s1) do { int32_t v_; bl_on_layer(BLY_HIT, s0, s1); \
     if (ramp(__LINE__, e.bl.duck, to, s0, s1, &v_)) e.bl.duck = (uint8_t)v_; } while (0)
 
 /* The looper (2026-11-11; its own page, LOOPER, since 2026-11-14; ARP's second since 2026-11-15), the player's as the app's: LOOP

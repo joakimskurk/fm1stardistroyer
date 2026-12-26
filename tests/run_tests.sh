@@ -41,6 +41,8 @@ $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen
 run "ALGORITHM's layers: every page's every layer shown, every knob there does something" "$OUT/app_layers_test" "$OUT/app_layers_test" tests/scripts/lay1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_blast_test" tests/app_blast_test.c
 run "BLAST: silent off, EDIT, its layers, FIRE 1/4, its steps and their values; a start's old bytes" "$OUT/app_blast_test" "$OUT/app_blast_test" tests/scripts/bl1.txt
+$CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_noise_test" tests/app_noise_test.c
+run "NOISE: its own steps without the kick, LINK with it, FIRE, silent off, its steps' values; MOD's three; kept" "$OUT/app_noise_test" "$OUT/app_noise_test" tests/scripts/ns1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_overload_test" tests/app_overload_test.c
 run "CORE OVERLOAD: a held block, its screen 3 s, what eases it" "$OUT/app_overload_test" "$OUT/app_overload_test" tests/scripts/ovl1.txt
 $CC -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$OUT/app_recoff_test" tests/app_recoff_test.c

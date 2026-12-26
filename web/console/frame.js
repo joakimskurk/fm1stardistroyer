@@ -17,7 +17,7 @@ export const DST_NAME = ["OFF", "PITCH", "XM", "WARP", "FOLD", "DETUNE", "NAV X"
   "PAN HM", "PAN TOP", "ALT LOW", "ALT LM", "ALT HM", "ALT TOP", "DYN ALL", "BDY ALL", "F KEY", "SUB LVL", "SUB SHP",
   "SEARCH", "RDR OFS", "MUTATE", "MOVE", "BREAK", "M BODY", "M AIR", "DROWN", "GATE", "AMT 1", "AMT 2", "AMT 3",
   "AMT 4", "AMT 5", "AMT 6", "AMT 7", "AMT 8", "AMT 9", "AMT 10", "AMT 11", "AMT 12",
-  "D-LOCUT", "R-LOCUT", "L-START", "PAN", "L PAN", "B SWEEP", "B NOISE"];
+  "D-LOCUT", "R-LOCUT", "L-START", "PAN", "L PAN", "B SWEEP", "N LEVEL", "N DECAY", "N COLOR"];
 export const OWN_DST = ["NOTES", "-", "-", "RESTART", "R NEXT", "SEQ A", "SEQ B", "ARP", "REPEAT"];   // 0x80 + (119 + in a frame)
 export const LSHAPE = ["SINE", "TRI", "SAW", "RAMP", "SQUARE", "S&H"];
 export const SCALE = ["MINOR", "MAJOR", "DORIAN", "PHRYG", "PENTA-", "PENTA+", "CHROM", "LYDIAN", "MIXO", "HMINOR",
@@ -33,7 +33,7 @@ export const STYPE = ["NOTE", "SLIDE", "TIE", "REST", "SKIP"];
 export const AMODE = ["UP", "DOWN", "UP-DN", "RND", "ORDER", "IN", "OUT", "PEDAL", "UPx2"];
 // the FM-1's pages (stardistroyer.c's page): where the console lights a panel
 export const PAGE = ["NAV", "REACTOR", "DISTROY", "SPACE", "MOD", "MACROS", "SEQ", "ENV", "FILTER", "ARP", "ORBIT", "TIME",
-  "LOOPER", "SETUP", "BLAST", "SUB"];
+  "LOOPER", "SETUP", "BLAST", "SUB", "NOISE"];
 export const MODS = 12;
 export const OWN = 119;                  // RADAR's own DESTs in a frame (VER 2's at 110: read as these)
 export const dstName = (d) => d >= OWN ? OWN_DST[d - OWN] || "?" : DST_NAME[d] || "?";

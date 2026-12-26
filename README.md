@@ -303,7 +303,7 @@ SELECT leaves them, each with its slot's number at the right.
   its key's root; to PITCH, SPACE's FREEZE PITCH or the looper's SPEED at 100 % it follows the notes exactly, a
   semitone a semitone (at 50 % half as far); a track switched OFF still sends the notes its steps would play, so its
   line can move the frozen tail without being heard. SOURCE turns a list as DEST does, each with where it comes from.
-- **Destinations:** 115, each named by the page its knob is on and the knob's name there, in the pages' order (and on
+- **Destinations:** 117, each named by the page its knob is on and the knob's name there, in the pages' order (and on
   each page its layers' knobs, K1–K4): every knob a modular player would patch. PITCH; NAV (XM …
   WIDTH); SUB (SHAPE, LEVEL); FILTER (CUTOFF, RES, ENV, KEY) and ENV 3; ENV 1 and ENV 2 (ATTACK, DECAY, SUSTAIN,
   RELEASE); REACTOR (POS, RES, SLEW, DRIVE, FREQ, MIX, LOW); DISTROY (DRIVE, all four bands' or each band's; each
@@ -321,9 +321,9 @@ SELECT leaves them, each with its slot's number at the right.
   ARP (GATE); SYNTH (VOLUME: the synth's level after its FX, down only; **PAN**: the synth's place, a full source at
   100 % to one side, the far side never under a quarter, gliding ~6 ms; before SPACE, so its echoes and reverb stay
   where each note played: RADAR on it steps the synth from side to side and the room fills behind it); BLAST (B TUNE,
-  B DECAY, B PUNCH, B BOOM, B SWEEP, B DRIVE, B NOISE, B LEVEL: B PUNCH and B SWEEP go past the knobs' kick, up to 5
-  octaves and a fall of about a second: a zap or a laser from a slot; B NOISE the debris, RADAR on it a burst on some
-  hits and not others). ORBIT's lanes go everywhere but the slots'
+  B DECAY, B PUNCH, B BOOM, B SWEEP, B DRIVE, B LEVEL: B PUNCH and B SWEEP go past the knobs' kick, up to 5
+  octaves and a fall of about a second: a zap or a laser from a slot); NOISE (N DECAY, N COLOR, N LEVEL: RADAR on
+  N DECAY opens some hats and not others). ORBIT's lanes go everywhere but the slots'
   AMOUNTs (the matrix has run before them). Turning DEST
   brings up the list, as PRESETS does: the page and the knob,
   the one picked in the middle. It plays as it turns and goes after 1.5 s. ORBIT's lanes use the same list. A slot
@@ -455,7 +455,8 @@ of the patch. Off until you switch it on.
   the bar line). Step 1 is the pattern's beginning, part A with PARTS. A track at the start of a step goes on from
   step 1 as at its loop's end (a TIE, SLIDE or HOLD into step 1 holds on); in the middle of a step, its notes end
   there. The master sent back is at its one: ORBIT counts a loop, and a pattern or song step waiting for the one comes
-  in. ARP, RADAR and the looper stay on the grid from START. Kept when switched off; the demos play with OFF.
+  in. At the bars BLAST's and NOISE's rows go back with them; at MASTER they keep their own round. ARP, RADAR and the
+  looper stay on the grid from START. Kept when switched off; the demos play with OFF.
 
 </td>
 </tr>
@@ -490,41 +491,60 @@ of the patch. Off until you switch it on.
   lets it go on, in time, where it would have been.
 - **BLAST** (ARP's third page, or GLO + D4 on HOME) is a kick: a sine that falls to its note, an octave under it and
   a click, worked out on the first core. **EDIT** switches it on or off (kept over a restart). **ALGORITHM**'s layers:
-  **BLAST** TUNE (27.5–110 Hz, its note on the picture), DECAY (to about 4 s), PUNCH (how far the pitch falls: up to
+  **BODY** TUNE (27.5–110 Hz), DECAY (to about 4 s), PUNCH (how far the pitch falls: up to
   3 octaves), BOOM (one knob over the rest: longer, heavier, harder; the note stays) · **TONE** SWEEP (how fast it falls: within about
   120 ms at most, so the low lands at once), CLICK, DRIVE, SUB ·
-  **HIT** NOISE (a burst of debris at the hit), COLOR (the debris dark, white or bright), RING (the hull ringing
+  **HIT** RING (the hull ringing
   where it is struck, 50 to 400 ms: a metal's two tones, the first three octaves over the kick's note, so it stays in
   tune with it, FOLLOW too; no tail: the room is R-SEND's), SCATTER (each hit its own angle and point on the hull: a
   steep hit punches harder, a glancing one scrapes; where the hull is thin it rings higher, brighter and longer, where
   it is heavy deeper and shorter, with more SUB (with FOLLOW on, the note stays the track's: only the colour moves);
-  an accent comes in straight; at 0 every hit the same; RING at 0 no ring wherever it strikes) · **SEND** DIST (a copy through DISTROY, and through
+  an accent comes in straight; at 0 every hit the same; RING at 0 no ring wherever it strikes), DUCK, LEVEL ·
+  **SEND** DIST (a copy through DISTROY, and through
   what follows DISTROY in the patch; past its middle the dry kick fades, and at 100 all of the kick goes through
-  DISTROY), D-SEND (into TIME's echoes), R-SEND (into SPACE's reverb), PAN · **FIRE** FIRE, DUCK, LEVEL, FOLLOW ·
+  DISTROY), D-SEND (into TIME's echoes), R-SEND (into SPACE's reverb), PAN · **TRACK** LENGTH, DIV, FIRE, FOLLOW ·
   **STEP** VEL, PITCH, PROB, ROLL. The sends start at 0, so BLAST is dry until you turn them up; up to DIST's middle
   the dry kick stays whole, a send adds the patch's own sound to it (grey while its engine is off; with DISTROY off
   the dry stays whole). **FIRE** picks what strikes it: its own **STEPS**, each **1/4**, each **1/8**, each 1 of
   **RADAR**, or **SEQ A**'s or **SEQ B**'s notes; it plays with PLAY, on the tempo and its swing.
+- **LENGTH** and **DIV** (TRACK's K1 and K2, on BLAST and on NOISE, each its own) work as SEQ's do: how many of the 16
+  steps play before the row starts again (1–16), and how long a step is (1/64 to 1/2, with triplets and dotted ones). A
+  row of 5 or 12 runs against the bar from PLAY on, so the beat keeps shifting; **RESYNC** at 1–8 BAR (SETUP) takes it
+  back to step 1 on the bar line, with SEQ A and B. Both are grey while FIRE is not STEPS (1/4, 1/8 and 1/16 stay on
+  the bar) and on a linked NOISE.
 - **BLAST's steps:** **GLO** + a white key switches its step on or off and picks it (SELECT picks one too, framed in
   the row). The **STEP** layer sets the picked step, as SEQ's steps are set: **VEL** (1–100 %; from 90 an accent:
-  louder, more punch, its box lit), **PITCH** (−12 to +12 semitones from TUNE), **PROB** (how often it plays: 100 %
+  louder, more punch; VEL is how high its red bar stands in the row), **PITCH** (−12 to +12 semitones from TUNE), **PROB** (how often it plays: 100 %
   always; under 100 its box is an outline) and **ROLL** (1–4 hits in the step, on the swing: a roll into the next
-  one, its dots under the box). The STEP layer is grey while FIRE is not STEPS or the step is off.
-- **FOLLOW** (FIRE's K4) ties BLAST's pitch to a track, so the kick stays in tune with a bass line: **ROOT A** or
+  one, its bar cut in as many). The STEP layer is grey while FIRE is not STEPS or the step is off.
+- **FOLLOW** (TRACK's K4) ties BLAST's pitch to a track, so the kick stays in tune with a bass line: **ROOT A** or
   **ROOT B** plays that track's root, its key as the track plays it now (transposed with GLO + a key on SEQ or
   ORBIT's XPOS, IN KEY as its notes are), **NOTE A** or **NOTE B** the note that track plays at the hit. The octave
   stays nearest TUNE, and a step's PITCH adds to it; BOOM and SCATTER leave the note as it is. **OFF** keeps TUNE.
-- **DUCK** pulls the synth down under each hit, never the kick: with DIST up it dips what goes into DISTROY before the
+- **DUCK** (HIT's K3) pulls the synth down under each hit, never the kick: with DIST up it dips what goes into DISTROY before the
   kick joins it, so a kick sent through DISTROY keeps its full hit, and the synth through the chain still makes room.
   A knob turned or a step set while BLAST is on and does not play lets you hear one hit (off, it stays silent).
-- **The picture** is a gunner's sight on a piece of hull under a shield: the shot comes in from the same point each
-  time, its path set by PUNCH and SWEEP, where it lands by TUNE (a scale along the hull, the note at the hit), the
-  ring by DECAY and SUB, sparks by CLICK, cracks by DRIVE, debris by NOISE, ripples through the hull from the hit
-  as long as RING rings; with SCATTER each hit comes in at its own angle to its own point, the last six marked; each hit flashes
-  and shakes the hull.
+- **NOISE** (ARP's fourth page) is a burst of noise that plays hat and snare beside the kick, or the kick's own debris.
+  **EDIT** switches it on or off (kept over a restart); it plays with BLAST off too. **NOISE** DECAY (8 ms to 0.8 s),
+  COLOR (dark, white at the middle, bright), LEVEL, FIRE: short and bright is a hat, longer and darker a snare.
+  **FIRE** picks what strikes it: **LINK** (with each of BLAST's hits, through BLAST's sends and PAN, longer where a
+  hit scrapes), its own **STEPS**, each **1/8**, each **1/16**, each 1 of **RADAR**, or **SEQ A**'s or **SEQ B**'s
+  notes. **SEND** DIST, D-SEND, R-SEND, PAN are its own: a snare in SPACE's reverb while the kick stays dry (grey on
+  LINK), and so are **TRACK** LENGTH and DIV. **STEP** sets the step SELECT picks: VEL, DECAY and COLOR (added to the knobs'), ROLL (1–4 hits), so a row
+  holds both hats and snares; **GLO** + a white key switches a step on or off. It is one voice: a snare cuts an open
+  hat still ringing. DUCK follows BLAST alone. A knob turned while nothing plays lets you hear one hit. A sound made
+  when the debris was on BLAST's HIT layer starts linked and plays as it did.
+- **The picture**, the same on BLAST and NOISE, is the shield seen face on, a grid of cells with one column over each step
+  of the rows below. At rest it is a map of the beat: a red cell for each of the kick's steps, higher for a higher
+  PITCH, an outlined cell for each of NOISE's, higher for a brighter COLOR. As a step plays, its own cell is struck: the
+  kick a shot from the top and a ring of red cells spreading from where it lands, further and longer with VEL and DECAY,
+  its rim lit while RING rings; NOISE a flash of the cell's outline, a snare the cells around it too. SCATTER, FOLLOW
+  and B TUNE move where the kick lands. Under it both rows of steps, **B** and **N**: a red bar is a step's VEL, cut in
+  as many as its ROLL; past LENGTH a short line; the red line under a row is the step it plays. A row that RADAR or a
+  track strikes is hollow, filled where it struck.
 - In **MOD**: SOURCE **BLAST** (each hit, its envelope; AMOUNT − ducks what it goes to) and **PUMP** (DUCK's curve,
-  rising at each hit), DEST **B TUNE**, **B DECAY**, **B PUNCH**, **B BOOM**, **B SWEEP**, **B DRIVE**, **B NOISE** and
-  **B LEVEL** (B TUNE from RADAR plays it in the key; B PUNCH and B SWEEP past the knobs' kick: a zap or a laser from
+  rising at each hit), DEST **B TUNE**, **B DECAY**, **B PUNCH**, **B BOOM**, **B SWEEP**, **B DRIVE** and
+  **B LEVEL**, **N DECAY**, **N COLOR** and **N LEVEL** (B TUNE from RADAR plays it in the key; B PUNCH and B SWEEP past the knobs' kick: a zap or a laser from
   a slot, the knobs keep it deep at the hit). An envelope's **TRIG** and an LFO's **CYCLE** can be BLAST: they start
   again at each hit. (The older drums' code is kept for the tools: `DINGHY_DEFS=-DSD_DRUMS=1`.)
 - **Songs of their own:** PRESETS on ORBIT lists the songs (S01–S16), SAVE there saves one. While it plays, a song
@@ -608,10 +628,10 @@ the keys). The CPU is on SETUP.
 | **FX** | REACTOR → DISTROY → TIME → SPACE: the chain in its order (the delay into the reverb); DISTROY's AFTER SPACE: REACTOR → TIME → SPACE → DISTROY |
 | **ENV** | NAV → FILTER → ENV → SUB: the voice in its order, the filter before the amp. SUB joins after the effects, clean |
 | **LFO** | LFO 1 → LFO 2 → RADAR → MOD (SELECT: SLOT 1 … 12) |
-| **ARP** | ARP → LOOPER → BLAST: the arpeggiator, the looper and the kick, what plays beside the keys (not saved in the patch) |
+| **ARP** | ARP → LOOPER → BLAST → NOISE: the arpeggiator, the looper, the kick and the hats, what plays beside the keys (not saved in the patch) |
 | **SEQ** | SEQ A → SEQ B → ORBIT |
 | **K1–K4** | the four values in the row on top; on the FM-1 a fast turn goes further (slow, a step a detent; a fast spin crosses a level, an amount or the cutoff in about a turn), a list, a note or a semitone still one a detent |
-| **GLO** | what the keys do instead of playing (no knob layers), only on SEQ, ORBIT, BLAST, MACROS and LOOPER (there GLO + OCT the loop's octave; elsewhere it neither latches nor lights): held, or a tap latches it (GLO lit) and a tap again, or a page button, lets it go; on SEQ, the keys transpose the track, in the master's key, the keys in it lit, OCT moves it an octave, ALGORITHM the scale, SELECT the root; on ORBIT the white keys the steps; on MACROS the switches |
+| **GLO** | what the keys do instead of playing (no knob layers), only on SEQ, ORBIT, BLAST, NOISE, MACROS and LOOPER (there GLO + OCT the loop's octave; elsewhere it neither latches nor lights): held, or a tap latches it (GLO lit) and a tap again, or a page button, lets it go; on SEQ, the keys transpose the track, in the master's key, the keys in it lit, OCT moves it an octave, ALGORITHM the scale, SELECT the root; on ORBIT, BLAST and NOISE the white keys the steps; on MACROS the switches |
 | **ALGORITHM** | **the knobs' layer**, on every page, a row of buttons on the bottom line, the one in use lit: the first the page's main four, **MORE** the rest of its settings, **TOOLS** what acts and its switches; each page keeps its own. NAV X/Y BANK TONE COURSE TOOLS · REACTOR REACT TONE STAGE F1-F4 MORE · DISTROY BAND SHAPE MIX LOOP · TIME DELAY MODE · SPACE PLATE FREEZE MORE · FILTER FILTER ENV 3 MORE · ENV ENV 1 ENV 2 · LFO LFO MODE · ARP ARP TOOLS · LOOPER LOOPER SLICE SEND TOOLS · SEQ STEP MORE TRACK PARTS TOOLS · ORBIT SONG PITCH LANE MACRO SETUP · MACROS MACROS MACRO 4 · SETUP SETUP MORE TOOLS (SUB, RADAR and MOD have one) |
 | **EDIT** | ON / OFF of what the page shows: COURSE (OFF, ON, LOOP), REACTOR, DISTROY, SPACE, TIME, LOOPER (armed), FILTER, SUB, ARP, a track, ORBIT, RADAR (a track or ORBIT, while the master plays: in at its one). EDIT is the switch, or GLO + its key on MACROS: no knob, macro or MOD slot turns anything on or off, and a level at 0 is on and silent. Off, the knobs are grey, still set it and show what it starts from when switched on, and the hint line says OFF where the row leaves room (not on SEQ and ORBIT, where you write a part while it is off). A factory patch or an older save with an engine at level 0 loads with it off and a level ready, sounding the same |
 | **PRESETS** | the patch (on SEQ the pattern, on ORBIT the song; the list says PATCHES, PATTERNS or SONGS): a list as it turns, the sound as it is; **EDIT** or **OCT+** loads, **OCT−** or HOME not now. One turn left of P01 is **NEW · INIT**: one sine on A1, every engine and FX off, a place to start; it shows NEW where the place is, and SAVE puts it in an empty one. A red lamp before the place (P01) means the sound has changed since it was loaded or saved. A pattern or a song loaded while it plays comes in at the one, from its step 1 (the hint line blinks P02: AT THE ONE till then) |
@@ -879,7 +899,8 @@ Screens and banner: `tools/make_readme_art.sh`. The logo comes only from `tools/
   at worst with the drums, POLY and a chord, inside that the first core waiting up to 7–9 % for the second's halves;
   one core left 89–90 % (DISTROY at the plain rate). BLAST, the kick, runs in the RAM code on the first core (its
   values from the knobs and a hit's scatter in the flash, worked out only at a hit or when one moves): at each 1/8
-  with DUCK, about 62.9 → 66.9 %; with NOISE, RING, SCATTER and every send up, 68.2 % (most of it DISTROY at work on the kick's lows through DIST). On this chip a
+  with DUCK, about 63.7 → 67.5 %; with RING, SCATTER, a linked NOISE and every send up, 69.4 % (most of it DISTROY at work on the kick's lows through
+  DIST); with NOISE its own voice at each 1/16, its three sends up, 71.3 %. On this chip a
   branch taken costs about six plain instructions, so the audio's per-frame loops keep the usual way straight
   (`__builtin_expect` in the soft ceiling, a min and a max for a clamp), the plate's half-band read is written out
   tap by tap for both sides, a ramp steps by a shift, not a division, and a buffer is cleared eight words a pass

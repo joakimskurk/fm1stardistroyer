@@ -5,8 +5,9 @@
 # (DRUM after it till 2026-11-23: the drums out of this version, SD_DRUMS 0). Then the pages the README had no screen of (2026-11-21, for the site's
 # every page): HOME twice, SETUP; FX round to TIME (SPACE, REACTOR, DISTROY, TIME: the delay on already); ENV round to
 # SUB (FILTER, ENV, SUB), EDIT: SUB on; LFO to LFO 2 (MOD, LFO 1, LFO 2); ARP to LOOPER, EDIT arms it; SEQ to SEQ B
-# (ORBIT, SEQ A, SEQ B), SEL: DUO (B plays); ARP twice to BLAST (LOOPER, BLAST), EDIT on, GLO + F3, C4, G4, C5
-# (steps 1, 5, 9, 13 on), ALGORITHM twice: HIT, NOISE, TAIL and SCATTER up: a hit as it lands. FILTER: on from the start, CUTOFF down, RES up. Buttons: FX 2, SEL 3, ENV 4, LFO 5, EDIT 6, GLO 7, HOME 8, ARP 10,
+# (ORBIT, SEQ A, SEQ B), SEL: DUO (B plays); ARP twice to BLAST (LOOPER, BLAST), EDIT on, GLO + F3, C4, G4, D5
+# (steps 1, 5, 9, 13 on), ALGORITHM twice: HIT, RING and SCATTER up; ARP to NOISE, EDIT on, GLO + six keys (steps 3, 7, 11,
+# 15, and 5, 13 the snares: STEP's LENGTH up, COLOR down), a hit as it lands; ARP round to BLAST, its first layer, the same there. FILTER: on from the start, CUTOFF down, RES up. Buttons: FX 2, SEL 3, ENV 4, LFO 5, EDIT 6, GLO 7, HOME 8, ARP 10,
 # SEQ 11, PLAY 12; encoders 2..5 are K1..K4 (0 SELECT, 1 ALGORITHM, 6 PRESETS). The boot shows MACROS (since
 # 2026-11-15): ENV to NAV for its screen (ENV's first since 2026-11-21: NAV, FILTER, ENV, SUB), then HOME back to MACROS. (FX: REACTOR DISTROY TIME
 # SPACE since 2026-11-21: more presses, the same pages shot.)
@@ -128,12 +129,40 @@
 26300 keys 0
 26350 keys 0x4000
 26400 keys 0
-26450 keys 0x80000
+26450 keys 0x200000
 26500 keys 0
 26550 btnup 7
 26650 enc 1 2
-26700 enc 2 45
-26750 enc 4 40
-26800 enc 5 60
-27200 shot
-27300 end
+26700 enc 2 40
+26750 enc 3 60
+26850 btn 10
+26900 btn 6
+26950 btndown 7
+27000 keys 0x10
+27020 keys 0
+27040 keys 0x800
+27060 keys 0
+27080 keys 0x40000
+27100 keys 0
+27120 keys 0x1000000
+27140 keys 0
+27160 keys 0x80
+27180 keys 0
+27200 btnup 7
+27230 enc 1 3
+27260 enc 3 20
+27290 enc 4 -45
+27320 btndown 7
+27340 keys 0x200000
+27360 keys 0
+27380 btnup 7
+27410 enc 3 20
+27440 enc 4 -45
+27470 enc 1 1
+29400 shot
+31450 btn 10
+31500 btn 10
+31550 btn 10
+31650 enc 1 -2
+34400 shot
+35450 end

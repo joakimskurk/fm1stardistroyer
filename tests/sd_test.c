@@ -675,7 +675,7 @@ static void test_blast_impact(void)
                 e2.bl.x[SD_BI_DIST] = D[k];
                 e2.d.on = (uint8_t)(k < 4u);
                 memset(o, 0, sizeof o);
-                sd_blast_mix(&e2, o, SD_SUB);
+                sd_blast_mix(&e2, o, SD_SUB, e2.bl.bb, e2.bl.panv, e2.bl.x[SD_BI_DIST]);
                 g[k] = o[0];
             }
             CHECK(g[0] > 1000 && g[1] == g[0] && g[2] * 2 >= g[0] - g[0] / 50 && g[2] * 2 <= g[0] + g[0] / 50 && g[3] == 0 &&
@@ -725,6 +725,284 @@ static void test_blast_impact(void)
             if (m > mm) mm = m;
         }
         CHECK(mm < -13.0 && mm > -16.0, "BLAST at 1/4, its first LEVEL: its loudest 400 ms %.1f LUFS (the factory's -11)", mm);
+    }
+}
+/* NOISE (sd_blast.h): linked, the kick's debris, struck with it and never without; a voice of its own: its steps at
+ * their 16ths, the same in any chunks, whether BLAST is on or not, FIRE's others counted, the kick as it was beside it;
+ * each step its VEL, LENGTH, COLOR and ROLL; the N LENGTH, N COLOR and N LEVEL destinations; off: nothing; it never
+ * ducks a held note nor moves BLAST, PUMP, TRIG or ONE CYCLE; its own sends and PAN; every value at its top with the
+ * matrix full: no overflow (UBSan's run), never past full scale; then at rest */
+static void ns_setup(SdEngine *e, const SdPatch *p, uint32_t fire, uint32_t steps, uint32_t kick)
+{
+    bl_setup(e, p, fire == SD_NF_SEQA ? SD_BF_SEQA : SD_BF_STEPS, kick ? bl_quarters() : 0u);   /* (SEQ A's notes kept) */
+    e->bl.on = (uint8_t)kick;
+    e->bl.non = 1;
+    e->bl.nfire = (uint8_t)fire;
+    e->bl.nst = (uint16_t)steps;
+    e->bl.x[SD_BI_NOISE] = 50;
+    e->bl.x[SD_BI_COLOR] = 90;
+    e->bl.nlen = 48;
+}
+static uint32_t ns_ms(const int32_t *x, uint32_t from, uint32_t n)   /* how long a hit at from lasts, to 1 % of its top, ms */
+{
+    int32_t pk = 0, v;
+    uint32_t i, last = 0;
+    for (i = 0; i < n; i++) { v = x[2u * (from + i)]; v = v < 0 ? -v : v; if (v > pk) pk = v; }
+    for (i = 0; i < n; i++) { v = x[2u * (from + i)]; v = v < 0 ? -v : v; if (v * 100 > pk) last = i; }
+    return last * 1000u / SD_FS;
+}
+/* TRACK's LENGTH and DIV: a row's step is SEQ's at every sub-block, SEQ A the master at the same LENGTH, DIV and SWING, its
+ * steps heard or not, RESYNC off and at its bars; the other row by a LENGTH of its own; each step begins once; ROLL
+ * inside its step. FIRE other than STEPS: the bar's 16 16ths whatever TRACK says. A DIV or a LENGTH turned while it plays:
+ * no hit late in a step, and the row where it would have been from PLAY */
+static SdPattern bl_track_pat(uint32_t len, uint32_t div, uint32_t swing)
+{
+    SdPattern p;
+    sd_pattern_empty(&p);
+    p.len = (uint8_t)len; p.div = (uint8_t)div; p.swing = (uint8_t)swing; p.seg_count = 1;
+    return p;
+}
+static void test_bl_track(void)
+{
+    static const uint8_t LEN[] = {1, 3, 5, 7, 12, 16}, SW[] = {50, 62, 75}, RS[] = {SD_RS_OFF, SD_RS_BAR1, SD_RS_BAR2};
+    SdPatch q = SD_PATCH[0];
+    uint32_t d, l, c = 0, i, off = 0, trips = 0, began = 0, steps = 0, late = 0;
+    q.fx_off = 0xFFu;
+    for (d = 0; d < SD_SDIVS; d++)
+        for (l = 0; l < sizeof LEN; l++, c++) {
+            SdPattern p = bl_track_pat(LEN[l], d, SW[c % 3u]);
+            uint32_t r = c / 2u % 2u, rs = RS[c / 3u % 3u], was = 0xFFFFFFFFu, row = 0xFFFFFFFFu, n = SD_FS * 5u, lag = 0;
+            bl_setup(&e1, &q, SD_BF_STEPS, 0);
+            sd_engine_pattern(&e1, &p);
+            e1.rs_mode = (uint8_t)rs;
+            e1.bpm = (uint8_t)(90u + c % 7u * 20u);
+            e1.bl.non = 1; e1.bl.nfire = SD_NF_STEPS;
+            e1.bl.rlen[r] = LEN[l]; e1.bl.rdiv[r] = (uint8_t)(d + 1u);
+            e1.bl.rlen[r ^ 1u] = 11; e1.bl.rdiv[r ^ 1u] = 3;
+            for (i = 0; i < n; i += SD_SUB) {
+                uint32_t s;
+                run(&e1, a, SD_SUB, SD_SUB);
+                s = r ? e1.bl.nstep : e1.bl.step;
+                if (e1.t[0].seq_count != was) { was = e1.t[0].seq_count; steps++; }
+                if (e1.bl.row[r].n != row) { row = e1.bl.row[r].n; began++; }
+                lag = s != e1.t[0].seq_shown || row != was ? lag + 1u : 0u;
+                if (lag > 2u) off++;            /* (a sub-block or two: each rounds its own way) */
+            }
+            trips++;
+        }
+    CHECK(!off && steps + 2u * trips > began && began + 2u * trips > steps, "TRACK: a row off SEQ's step for %u sub-blocks of "
+          "%u runs (its steps %u, SEQ's %u)", off, trips, began, steps);
+    for (c = 0; c < 2u; c++) {                  /* FIRE 1/4, 1/8: the bar's, whatever TRACK says; STEPS: LENGTH 5's */
+        bl_setup(&e1, &q, c ? SD_BF_STEPS : SD_BF_4, 1u);
+        e1.bl.rlen[0] = 5; e1.bl.rdiv[0] = c ? 3 : 6;
+        e1.bl.non = 1; e1.bl.nfire = c ? SD_NF_STEPS : SD_NF_8; e1.bl.nst = 1; e1.bl.x[SD_BI_NOISE] = 50; e1.bl.nlen = 40;
+        e1.bl.rlen[1] = 3; e1.bl.rdiv[1] = c ? 5 : 1;
+        e1.bl.srol[0] = 4;
+        run(&e1, a, SD_FS * 3u, 256);           /* (24 16ths: five and four rolled, six; three eighths four, twelve) */
+        CHECK(c ? e1.bl.cnt == 20u && e1.bl.ncnt == 4u : e1.bl.cnt == 6u && e1.bl.ncnt == 12u,
+              "TRACK, FIRE %s: %u kicks, %u noises in 3 s", c ? "STEPS" : "1/4 and 1/8", e1.bl.cnt, e1.bl.ncnt);
+    }
+    bl_setup(&e1, &q, SD_BF_STEPS, 0x55555555u);   /* turned as it plays, every 0.11 s: a hit only as a step begins */
+    for (i = 0, l = 0, c = 0; i < SD_FS * 8u; i += SD_SUB) {
+        if (i % 4864u == 0u) { l++; e1.bl.rdiv[0] = (uint8_t)(1u + l * 5u % SD_SDIVS); e1.bl.rlen[0] = (uint8_t)(1u + l * 7u % 16u); e1.bl.row[0].len = 0; }
+        run(&e1, a, SD_SUB, SD_SUB);
+        if (e1.bl.cnt == c) continue;
+        c = e1.bl.cnt;
+        late += e1.grid_q8 - e1.bl.row[0].lo > e1.bl.row[0].w / 4u + 256u * SD_SUB;
+        late += e1.bl.step != e1.bl.row[0].n % e1.bl.rlen[0];
+    }
+    CHECK(!late && c > 20u, "TRACK turned as it plays: %u of %u hits late in a step or off it", late, c);
+}
+
+static void test_noise(void)
+{
+    static const uint32_t CH[] = {1, 7, 33, 256};
+    SdPatch q = SD_PATCH[0], fx = SD_PATCH[0];
+    uint32_t c, i, k, n, last;
+    int32_t pk;
+    q.fx_off = 0xFFu;
+    ns_setup(&e1, &q, SD_NF_STEPS, 0x4444u, 0);   /* its steps, BLAST off: the eighths between the quarters */
+    run(&e1, a, N, 256);
+    for (pk = 0, i = 0; i < 2u * N; i++) { int32_t v = a[i] < 0 ? -a[i] : a[i]; if (v > pk) pk = v; }
+    CHECK(pk > 3000 && pk < 26000 && e1.bl.ncnt == 8u && !e1.bl.cnt, "NOISE alone: %u hits in 4 s (want 8), BLAST's %u, "
+          "the peak %d", e1.bl.ncnt, e1.bl.cnt, pk);
+    for (c = 0; c < sizeof CH / sizeof CH[0]; c++) {
+        ns_setup(&e2, &q, SD_NF_STEPS, 0x4444u, 0);
+        run(&e2, b, N, CH[c]);
+        for (i = 0; i < 2u * N && a[i] == b[i]; i++) {}
+        CHECK(i == 2u * N, "NOISE in chunks of %u: frame %u differs", CH[c], i / 2u);
+    }
+    ns_setup(&e2, &q, SD_NF_STEPS, 0x4444u, 0);   /* (each at its 16th: 5512.5 frames apart, to a sub-block) */
+    for (n = 0, last = 0, k = 0, i = 0; i < N; i += SD_SUB) {
+        run(&e2, b, SD_SUB, SD_SUB);
+        if (e2.bl.ncnt == last) continue;
+        last = e2.bl.ncnt;
+        k++;
+        n += (i + SD_FS / 4u) % (SD_FS / 2u) >= 2u * SD_SUB || e2.bl.nstep % 4u != 2u;
+    }
+    CHECK(!n && k == 8u, "NOISE: %u of %u hits off their 16th", n, k);
+    e2.bl.non = 0;                              /* off: silent, and at rest */
+    run(&e2, b, SD_FS, 256);
+    run(&e2, b, SD_FS, 256);
+    for (n = 0, i = 0; i < 2u * SD_FS; i++) n += b[i] != b[i & 1u] || b[i] > 2 || b[i] < -2;   /* (the DC blocker's last
+                                                   step or two of 32767, standing still, as after the kick) */
+    CHECK(!n && !e2.bl.nlive && !e2.bl.nfeed, "NOISE off: %u of a second's samples not at rest", n);
+    {                                           /* FIRE's others, 2 s at 120 BPM */
+        static const uint8_t F[4] = {SD_NF_8, SD_NF_16, SD_NF_SEQA, SD_NF_SEQB}, W[4] = {8, 16, 0, 0};
+        for (k = 0; k < 4u; k++) {
+            ns_setup(&e1, &q, F[k], 0, 0);
+            run(&e1, a, 2u * SD_FS, 256);
+            n = e1.bl.ncnt;
+            CHECK(k == 2u ? n >= 4u : n == W[k], "NOISE FIRE %u: %u hits in 2 s (want %u; SEQ A some)", F[k], n, W[k]);
+        }
+        {
+            SdPatch r = q;
+            uint32_t ones = 0;
+            r.tur_set = 0x80u; r.tur_ld = 5u;
+            ns_setup(&e1, &r, SD_NF_RADAR, 0, 0);
+            for (i = 0, last = e1.tur_count; i < 2u * SD_FS; i += SD_SUB) {
+                run(&e1, a, SD_SUB, SD_SUB);
+                if (e1.tur_count != last) { last = e1.tur_count; ones += e1.tur_reg & 1u; }
+            }
+            CHECK(ones > 2u && e1.bl.ncnt + 1u >= ones && e1.bl.ncnt <= ones + 1u, "NOISE FIRE RADAR: %u hits, %u ones",
+                  e1.bl.ncnt, ones);
+        }
+    }
+    {                                           /* LINK: with the kick, never without; the kick beside a voice of its own */
+        double k0, k1, k2;
+        ns_setup(&e1, &q, SD_NF_LINK, 0xFFFFu, 1);
+        run(&e1, a, N, 256);
+        CHECK(e1.bl.cnt == 8u && !e1.bl.ncnt && !e1.bl.nlive, "NOISE linked: the kick's %u hits, no voice of its own (%u)",
+              e1.bl.cnt, e1.bl.ncnt);
+        k1 = bl_energy(a, SD_FS / 2u, SD_FS / 2u + SD_FS / 50u, 1);
+        e1.bl.x[SD_BI_NOISE] = 0;
+        ns_setup(&e2, &q, SD_NF_LINK, 0xFFFFu, 1);
+        e2.bl.on = 0;
+        run(&e2, b, SD_FS, 256);
+        for (pk = 0, i = 0; i < 2u * SD_FS; i++) pk |= b[i];
+        CHECK(!pk, "NOISE linked, BLAST off: silent (%d)", pk);
+        ns_setup(&e2, &q, SD_NF_STEPS, 0, 1);   /* (own, no steps: the kick alone) */
+        run(&e2, b, N, 256);
+        k0 = bl_energy(b, SD_FS / 2u, SD_FS / 2u + SD_FS / 50u, 1);
+        CHECK(k1 > k0 * 2, "NOISE linked: heard in the kick's top (x %.1f)", k0 > 0 ? k1 / k0 : 0.0);
+        ns_setup(&e1, &q, SD_NF_STEPS, 0x4444u, 0);
+        run(&e1, a, N, 256);                    /* (the noise alone, the kick alone (b), both: their sum) */
+        ns_setup(&e2, &q, SD_NF_STEPS, 0x4444u, 1);
+        for (k2 = 0, i = 0; i < N; i += 256u) {
+            uint32_t j, m = N - i < 256u ? N - i : 256u;
+            int32_t o[512];
+            run(&e2, o, m, 256);
+            for (j = 0; j < 2u * m; j++) { double d = o[j] - a[2u * i + j] - b[2u * i + j]; d = d < 0 ? -d : d; if (d > k2) k2 = d; }
+        }
+        CHECK(k2 <= 4.0, "NOISE beside BLAST: the two's sum, the kick as it was (off by %.0f at most)", k2);
+    }
+    {                                           /* each step its own; the destinations */
+        uint32_t ms[4], g = SD_FS / 2u;
+        double hi[2], lo[2];
+        ns_setup(&e1, &q, SD_NF_STEPS, 0x1111u, 0);
+        e1.bl.x[SD_BI_COLOR] = 60;
+        e1.bl.nsl[4] = 24; e1.bl.nsc[4] = -30; e1.bl.nvel[8] = 40; e1.bl.nsl[12] = -20;
+        run(&e1, a, 2u * SD_FS, 256);
+        for (k = 0; k < 4u; k++) ms[k] = ns_ms(a, k * g, g - 512u);
+        CHECK(ms[0] >= 25u && ms[0] <= 45u && ms[1] >= 160u && ms[1] <= 230u && ms[3] <= 20u, "STEP LENGTH: as set %u ms, "
+              "+24 %u, -20 %u", ms[0], ms[1], ms[3]);
+        for (k = 0; k < 2u; k++) { hi[k] = bl_energy(a, k * g + 1u, k * g + 1500u, 1); lo[k] = bl_energy(a, k * g + 1u, k * g + 1500u, 0); }
+        CHECK(hi[1] / lo[1] < hi[0] / lo[0] * 0.8, "STEP COLOR -30: darker (%.2f under %.2f)", hi[1] / lo[1], hi[0] / lo[0]);
+        CHECK(bl_energy(a, 2u * g + 1u, 2u * g + 1500u, 0) < lo[0] * 0.6, "STEP VEL 40 under 78");
+        ns_setup(&e1, &q, SD_NF_STEPS, 1u, 0);
+        e1.bl.nroll = 3u;
+        run(&e1, a, SD_FS / 8u, 256);
+        CHECK(e1.bl.ncnt == 4u, "STEP ROLL 4: %u hits in its 16th", e1.bl.ncnt);
+        for (k = 0; k < 3u; k++) {              /* N LENGTH, N COLOR, N LEVEL, the wheel up */
+            SdPatch p = q;
+            uint32_t j;
+            double e[2], h[2];
+            p.mod[0].src = SD_MS_WHEEL; p.mod[0].amt = (int16_t)(k == 0u ? 16384 : -16384);
+            p.mod[0].dst = (uint8_t)(k == 0u ? SD_MD_NLEN : k == 1u ? SD_MD_NCOL : SD_MD_BNOISE);
+            for (j = 0; j < 2u; j++) {
+                ns_setup(&e1, &p, SD_NF_STEPS, 0x10u, 0);
+                e1.wheel = j ? 127u : 0u;
+                run(&e1, a, SD_FS, 256);
+                ms[j] = ns_ms(a, g, g - 512u);
+                e[j] = bl_energy(a, g + 1u, g + 1500u, 0);
+                h[j] = bl_energy(a, g + 1u, g + 1500u, 1) / (e[j] + 1);
+            }
+            if (k == 0u) CHECK(ms[1] > 3u * ms[0], "N LENGTH +50 %%: %u ms from %u", ms[1], ms[0]);
+            if (k == 1u) CHECK(h[1] < h[0] * 0.8, "N COLOR -50 %%: darker (%.2f under %.2f)", h[1], h[0]);
+            if (k == 2u) CHECK(e[1] < e[0] * 0.05, "N LEVEL -50 %% on LEVEL 50: %.3f of it", e[1] / e[0]);
+        }
+    }
+    {                                           /* a note held: as loud under NOISE's hits, DUCK full */
+        SdPatch p = SD_PATCH[0];
+        uint32_t moved = 0;
+        p.fx_off = 0xFFu;
+        for (k = 0; k < 2u; k++) {
+            SdEngine *e = k ? &e2 : &e1;
+            ns_setup(e, &p, SD_NF_16, 0, 0);
+            e->t[0].mute = 1;
+            e->bl.non = (uint8_t)k;
+            e->bl.x[SD_BI_NOISE] = 0;           /* (unheard: the synth alone) */
+            e->bl.duck = 100;
+            sd_engine_note(e, 57, 110);
+            for (i = 0; i < SD_FS; i += SD_SUB) {
+                run(e, (k ? b : a) + 2u * i, SD_SUB, SD_SUB);
+                moved |= e->bl.hit | (uint32_t)(e->bl.pumpq | e->bl.envq);
+            }
+        }
+        for (i = 0; i < 2u * (SD_FS - SD_SUB) && a[i] == b[i]; i++) {}
+        CHECK(i == 2u * (SD_FS - SD_SUB) && e2.bl.ncnt == 8u && !moved, "NOISE under DUCK 100: the synth as it was "
+              "(frame %u differs), %u hits, none BLAST's", i / 2u, e2.bl.ncnt);
+    }
+    {                                           /* its sends: each heard in its engine after it is gone; PAN */
+        double tail[4];
+        int32_t pl = 0, pr = 0;
+        fx.fx_off = 0;
+        if (!fx.d_mix) fx.d_mix = 40000;
+        if (!fx.s_dlevel) fx.s_dlevel = 30000;
+        if (!fx.s_rlevel) fx.s_rlevel = 30000;
+        for (k = 0; k < 4u; k++) {
+            uint32_t woke = 1;
+            bl_one(&e1, &fx);
+            e1.bl.req = 0;
+            e1.bl.nfire = SD_NF_STEPS;
+            e1.bl.nlen = 70;
+            e1.bl.x[SD_BI_NOISE] = 100;
+            if (k) e1.bl.nsx[k - 1u] = 100;
+            e1.bl.nreq = 100;
+            for (i = 0; i < SD_FS; i += SD_SUB) {
+                run(&e1, a, SD_SUB, SD_SUB);
+                if (k == 1u && e1.bl.nlive && e1.d.rest) woke = 0;
+            }
+            run(&e1, a, SD_FS, 256);
+            tail[k] = bl_energy(a, 0, SD_FS, 0);
+            CHECK(woke && !e1.bl.nlive && !e1.bl.nfeed && e1.bl.ncnt == 1u, "NOISE's send %u: gone after 1 s", k);
+        }
+        CHECK(tail[0] < 1e6 && tail[2] > 1e7 && tail[3] > 1e7, "NOISE's D-SEND, R-SEND: a tail after it (%.0f %.0f; none "
+              "%.0f)", tail[2], tail[3], tail[0]);
+        ns_setup(&e1, &q, SD_NF_16, 0, 0);
+        e1.bl.npan = 99;
+        run(&e1, a, SD_FS, 256);
+        for (i = 0; i < SD_FS; i++) { if (a[2u * i] > pl) pl = a[2u * i]; if (a[2u * i + 1u] > pr) pr = a[2u * i + 1u]; }
+        CHECK(pr > pl * 2 && pl * 6 > pr, "NOISE PAN R99: L %d R %d", pl, pr);
+    }
+    for (k = 0; k < 4u; k++) {                  /* every value at its top (COLOR at each end), the matrix full */
+        SdPatch p = fx;
+        p.mod[0].src = SD_MS_LFO1; p.mod[0].dst = SD_MD_NLEN; p.mod[0].amt = 32767;
+        p.mod[1].src = SD_MS_LFO1; p.mod[1].dst = SD_MD_NCOL; p.mod[1].amt = (int16_t)(k & 1u ? 32767 : 0);
+        p.mod[2].src = SD_MS_LFO1; p.mod[2].dst = SD_MD_BNOISE; p.mod[2].amt = 32767;
+        p.lfo_shape[0] = SD_LS_SQR; p.lfo_rate[0] = 30000;
+        ns_setup(&e1, &p, SD_NF_STEPS, 0xFFFFu, 1);
+        for (i = 0; i < 16u; i++) { e1.bl.nvel[i] = 100; e1.bl.nsl[i] = i & 1u ? 31 : -32; e1.bl.nsc[i] = (int8_t)(i & 2u ? 100 : -100); }
+        e1.bl.nroll = 0xFFFFFFFFu;
+        e1.bl.x[SD_BI_NOISE] = 100;
+        e1.bl.x[SD_BI_COLOR] = (uint8_t)(k & 2u ? 100 : 0);
+        e1.bl.nlen = SD_NL_MAX;
+        e1.bl.nsx[0] = e1.bl.nsx[1] = e1.bl.nsx[2] = 100;
+        e1.bl.npan = (int8_t)(k & 1u ? 99 : -99);
+        e1.bl.level = 100; e1.bl.duck = 100; e1.bl.x[SD_BI_DIST] = 100;
+        run(&e1, a, 2u * SD_FS, 256);
+        for (pk = 0, i = 0; i < 4u * SD_FS; i++) { int32_t v = a[i] < 0 ? -a[i] : a[i]; if (v > pk) pk = v; }
+        CHECK(pk <= 32767 && pk > 4000, "NOISE all at its tops (%u): the peak %d", k, pk);
     }
 }
 #endif
@@ -7413,6 +7691,8 @@ int main(void)
     test_blast_impact();
     test_blast_kick();
     test_blast_steps();
+    test_noise();
+    test_bl_track();
 #endif
     printf(fails ? "sd_test: %d FAILED\n" : "sd_test: all passed\n", fails);
     return fails ? 1 : 0;

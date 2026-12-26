@@ -430,8 +430,8 @@ enum { SD_MD_OFF, SD_MD_PITCH, SD_MD_XM, SD_MD_WARP, SD_MD_FOLD, SD_MD_DT, SD_MD
        SD_MD_PAN, SD_MD_LPAN,
        /* B SWEEP: BLAST's fall longer (its knob's past a kick: a zap, a laser) or shorter, from the next hit */
        SD_MD_BSWEEP,
-       /* B NOISE: BLAST's debris (IMPACT's NOISE), more or less of it */
-       SD_MD_BNOISE,
+       /* N LEVEL: NOISE's LEVEL (BLAST's debris while linked), more or less of it; N DECAY, N COLOR its DECAY and COLOR */
+       SD_MD_BNOISE, SD_MD_NLEN, SD_MD_NCOL,
        SD_MDSTS };                                                      /* (D HIGH: the top band's gain; D SPLIT: the upper crossover) */
 #define SD_MD_IS_AMT(d) ((d) >= SD_MD_AMT1 && (d) < SD_MD_AMT1 + SD_MODS)
 #define SD_MD_BBOOM SD_MD_KBOOM                 /* (BLAST's six: the drums' places, SD_DRUMS 0) */
@@ -462,13 +462,14 @@ static const uint8_t SD_MD_ORDER[SD_MDSTS] = {
     SD_MD_MMUT, SD_MD_MMOVE, SD_MD_MBRK, SD_MD_MBODY, SD_MD_MAIR, SD_MD_MDRN, SD_MD_AGATE,
     SD_MD_VOL, SD_MD_PAN,
 #if SD_DRUMS
-    SD_MD_KBOOM, SD_MD_SNSIZE, SD_MD_HAIR, SD_MD_CCROWD, SD_MD_DRLVL, SD_MD_PTUNE, SD_MD_BSWEEP, SD_MD_BNOISE
+    SD_MD_KBOOM, SD_MD_SNSIZE, SD_MD_HAIR, SD_MD_CCROWD, SD_MD_DRLVL, SD_MD_PTUNE, SD_MD_BSWEEP, SD_MD_BNOISE, SD_MD_NLEN, SD_MD_NCOL
 #else
-    SD_MD_BTUNE, SD_MD_BDECAY, SD_MD_BPUNCH, SD_MD_BBOOM, SD_MD_BSWEEP, SD_MD_BDRIVE, SD_MD_BNOISE, SD_MD_BLVL
+    SD_MD_BTUNE, SD_MD_BDECAY, SD_MD_BPUNCH, SD_MD_BBOOM, SD_MD_BSWEEP, SD_MD_BDRIVE, SD_MD_BLVL,
+    SD_MD_NLEN, SD_MD_NCOL, SD_MD_BNOISE
 #endif
     };   /* (SUB with the voice; the looper after TIME; the slots' AMOUNTs after the LFOs and RADAR; the macros, ARP,
-    VOLUME, PAN, then BLAST's eight as its page has them: TUNE DECAY PUNCH BOOM, SWEEP, DRIVE, NOISE, LEVEL; or the
-    drums') */
+    VOLUME, PAN, then BLAST's seven as its page has them: TUNE DECAY PUNCH BOOM, SWEEP, DRIVE, LEVEL, and NOISE's
+    LENGTH COLOR LEVEL; or the drums') */
 typedef struct {
     uint8_t src, dst;                           /* SD_MS_*, SD_MD_* */
     int16_t amt;                                /* -32767..32767 = -100 .. +100 %: at a full source, the
@@ -1282,6 +1283,7 @@ typedef struct {
        it; stopped, ARP runs from the key as before */
     uint32_t grid_to;                           /* the master's pair start: the grid's place there (sd_seq_track) */
     uint8_t grid_set;                           /* (taken by sd_arp_tick: the grid set to grid_to) */
+    uint32_t grid_lap;                          /* the grid's rounds since PLAY (BLAST's and NOISE's rows) */
     uint32_t grid_q8, grid_adv, arp_ph;         /* the grid now (this sub-block's start); the last sub-block's clock
                                                    time, added at the next; ARP's place in its step there */
     uint32_t arp_rng;
@@ -1671,9 +1673,12 @@ static void sd_engine_init(SdEngine *e)
 #endif
     for (i = 0; i < 8u; i++) e->bl.v[i] = SD_BL_DEF[i];   /* BLAST: its first sound, off, no steps */
     e->bl.level = SD_BL_LEVEL0;
-    e->bl.step = 0xFFu;
+    e->bl.step = e->bl.nstep = 0xFFu;
     e->bl.nrnd = 0x2545F491u;
     e->bl.srnd = 0x9E3779B9u;
+    e->bl.nrnd2 = 0x6C078965u;
+    e->bl.non = 1; e->bl.nlen = SD_NL_DEF;      /* (NOISE linked, at 0) */
+    e->bl.nrqs = 0xFFu;
     for (i = 0; i < SD_BIS; i++) e->bl.x[i] = SD_BI_DEF[i];
     e->vol_g0 = e->vol_g1 = 32768;
     e->pan_g0[0] = e->pan_g0[1] = e->pan_g1[0] = e->pan_g1[1] = 32768u;   /* (PANs in the middle: no pass) */
@@ -4380,9 +4385,9 @@ SD_RAM(tick) static void sd_mod_tick(SdEngine *e)
         q = (acc[SD_MD_TOFF] * 100) >> 15; e->tur_mo = (int8_t)(q < -100 ? -100 : q > 100 ? 100 : q);
         q = (acc[SD_MD_AGATE] * 99) >> 15; e->arp_mg = (int8_t)(q < -99 ? -99 : q > 99 ? 99 : q);
     }
-    for (k = 0; k < (SD_DRUMS ? 6u : 8u); k++) {   /* the drums' (theirs to read, not the patch's): the macros, the
+    for (k = 0; k < (SD_DRUMS ? 6u : 10u); k++) {   /* the drums' (theirs to read, not the patch's): the macros, the
                                                    level, PERC TUNE; or BLAST's: B BOOM DECAY PUNCH DRIVE LEVEL TUNE
-                                                   SWEEP NOISE */
+                                                   SWEEP, N LEVEL LENGTH COLOR */
         uint32_t di = k < 5u ? SD_MD_KBOOM + k : k == 5u ? SD_MD_PTUNE : SD_MD_BSWEEP + (k - 6u);
         int32_t a = acc[di];
 #if SD_DRUMS
@@ -4393,7 +4398,7 @@ SD_RAM(tick) static void sd_mod_tick(SdEngine *e)
         acc[di] = 0;
     }
 #if SD_DRUMS
-    acc[SD_MD_BSWEEP] = acc[SD_MD_BNOISE] = 0;  /* (BLAST's, no drum's) */
+    acc[SD_MD_BSWEEP] = acc[SD_MD_BNOISE] = acc[SD_MD_NLEN] = acc[SD_MD_NCOL] = 0;  /* (BLAST's, no drum's) */
 #endif
     {                                           /* VOLUME: the render's, a ramp over the sub-block to it */
         int32_t a = 32768 + acc[SD_MD_VOL];
@@ -4771,12 +4776,17 @@ SD_HOT SD_NOINLINE static void sd_arp_tick(SdEngine *e)            /* once a sub
     uint32_t n = e->arp_n, oct = e->arp_oct < 1u ? 1u : e->arp_oct > 4u ? 4u : e->arp_oct, len, k, i, stop;
     uint32_t span = e->seq_len_q8 * 48u;        /* (<= 48 x 4.3 M at 40 BPM: fits) */
     uint8_t s[8], v[8];
-    if (e->seq_started) e->grid_q8 = 0;         /* the master started this sub-block: the grid's one */
-    else if (e->grid_set) {                     /* the master's pair start: where its steps say (no drift) */
-        e->grid_q8 = span ? e->grid_to % span : e->grid_to;
-    } else {
-        e->grid_q8 += e->grid_adv;
-        if (span && e->grid_q8 >= span) e->grid_q8 %= span;
+    if (e->seq_started) e->grid_q8 = e->grid_lap = 0;   /* the master started this sub-block: the grid's one */
+    else {
+        uint32_t was = e->grid_q8;
+        if (e->grid_set) e->grid_q8 = span ? e->grid_to % span : e->grid_to;   /* the master's pair start: where its
+                                                   steps say (no drift) */
+        else {
+            e->grid_q8 += e->grid_adv;
+            if (span && e->grid_q8 >= span) e->grid_q8 %= span;
+        }
+        if (e->grid_q8 + span / 2u < was) e->grid_lap++;   /* (its next round, or a hair back into the last) */
+        else if (was + span / 2u < e->grid_q8 && e->grid_lap) e->grid_lap--;
     }
     e->grid_set = 0;
     e->grid_adv = e->clk_adv;
@@ -5120,6 +5130,7 @@ SD_RAM(tick) static void sd_control_tick(SdEngine *e)  /* once a sub-block, befo
     sd_mod_snap(e);
     if (e->bl.live) SD_FAR(sd_blast_tick)(e);   /* (BLAST's sound: after the matrix) */
     else e->bl.panv = (int16_t)SD_BL_PANV(e->bl.pan);
+    if (e->bl.nlive) SD_FAR(sd_ns_tick)(e);     /* (NOISE's own voice) */
     if (p->fx_off) {                            /* EDIT's OFF: after the matrix and the macros, so none reopens it */
         SdPatch *q = &e->patch;
         if (q->fx_off & SD_FX_REACTOR) q->r_mix = 0;
@@ -5184,7 +5195,8 @@ SD_RAM(tick) static void sd_control_tick(SdEngine *e)  /* once a sub-block, befo
     if (p->d_mix) {
         SD_FAR(sd_distroy_params)(e);
         e->d.rest = 0;
-        if (sd_engine_silent(e) && (!e->r.on || e->r.rest) && (!e->d.last || !e->sp.on || e->sp.rest) && !e->bl.feed) {
+        if (sd_engine_silent(e) && (!e->r.on || e->r.rest) && (!e->d.last || !e->sp.on || e->sp.rest) &&
+            !(e->bl.feed | e->bl.nfeed)) {
                                                 /* nothing comes in: rest once the blockers and the crossover have
                                                    settled (last, once SPACE rests: its tails are this one's input) */
             int32_t big = 0;
@@ -5216,7 +5228,7 @@ SD_RAM(tick) static void sd_control_tick(SdEngine *e)  /* once a sub-block, befo
         SD_FAR(sd_space_params)(e);
         e->sp.rest = 0;
         if (sd_engine_silent(e) && (!e->r.on || e->r.rest) && (!e->d.on || e->d.rest || e->d.last) && !e->sp.lact &&
-            !e->sp.pon && !e->bl.feed) {
+            !e->sp.pon && !(e->bl.feed | e->bl.nfeed)) {
                                                 /* (never while the looper records or plays: resting, its tape stood
                                                    still, and a loop taken after held two moments, out of time) */   /* nothing comes in:
                                                    rest once the tails have stayed under the floor for 2 s */
@@ -6638,7 +6650,9 @@ SD_INLINE void sd_space_loop(SdEngine *e, const int32_t *in, int32_t *out, uint3
     int16_t *dl = mem->dl;
     uint32_t dmax = s->dmax == SD_SP_DHALF ? SD_SP_DHALF : SD_SP_DMAX;
     int32_t dg = s->dfade, dsw = s->dsw;
-    const int32_t *bb = e->bl.bb;               /* BLAST's D-SEND into the delay, R-SEND into the reverb (mono, Q13) */
+    const int32_t *bb = e->bl.bb, *nb = e->bl.nb;   /* BLAST's and NOISE's D-SEND into the delay, R-SEND into the reverb
+                                                   (mono, Q13) */
+    int32_t nds = e->bl.nlive ? e->bl.ngs[1] : 0, nrs = e->bl.nlive ? e->bl.ngs[2] : 0;
     int32_t bds = e->bl.live ? e->bl.gs[1] : 0, brs = e->bl.live ? e->bl.gs[2] : 0;
     SdLpMem L;
     int lp;
@@ -6650,7 +6664,7 @@ SD_INLINE void sd_space_loop(SdEngine *e, const int32_t *in, int32_t *out, uint3
                                                    block) */
     ml = s->qn - 1u;
     for (i = 0; i < m; i++) {                   /* the delay; the looper's and the reverb's way in */
-        int32_t xl = in[2u * i], xr = in[2u * i + 1u], el, er, br = (bb[i] * brs) >> 12;   /* (br: BLAST's R-SEND, as
+        int32_t xl = in[2u * i], xr = in[2u * i + 1u], el, er, br = ((bb[i] * brs) >> 12) + ((nb[i] * nrs) >> 12);   /* (br: BLAST's R-SEND, as
                                                    the two sides of a mono synth there) */
         /* the input without its DC (a warp toward pulse has some): the delay's feedback and the reverb's lines
            multiply a DC up to 20 .. 100 x (C1: DROWN on VOYAGE built a rumble). The dry, below, keeps it */
@@ -6678,7 +6692,7 @@ SD_INLINE void sd_space_loop(SdEngine *e, const int32_t *in, int32_t *out, uint3
                                                    to change: its echoes out) */
         {
             int32_t wl = xl, wr = xr;
-            if (bds) { int32_t q = (bb[i] * bds) >> 13; wl += q; wr += q; }   /* (BLAST's D-SEND) */
+            if (bds | nds) { int32_t q = ((bb[i] * bds) >> 13) + ((nb[i] * nds) >> 13); wl += q; wr += q; }   /* (their D-SEND) */
             if (s->lds) {                       /* the looper into the delay (its D-SEND), a call late */
                 int32_t q = 0;
                 if (s->lsr != s->lsw) { q = s->lsend[s->lsr & 31u] * 2; s->lsr++; }
@@ -6949,13 +6963,16 @@ SD_RAM(render) static void sd_engine_render(SdEngine *e, int32_t *out, uint32_t 
     while (n) {
         uint32_t m, pos, i;
         int32_t *dst;
-        int dl, pn, bl;                         /* DISTROY after SPACE (both on); PAN off the middle; BLAST sounds */
+        int dl, pn, bl, nl;                         /* DISTROY after SPACE (both on); PAN off the middle; BLAST sounds */
         if (!e->sub_left) { SD_FAR(sd_control_tick)(e); sd_lim_block(e); e->sub_left = SD_SUB; }
         dl = e->d.on && e->d.last && e->sp.on;
         m = n < e->sub_left ? n : e->sub_left;
         pos = SD_SUB - e->sub_left;             /* where in the sub-block this call starts: ramps continue */
         bl = e->bl.live;
         if (bl) sd_blast_run(e, m);             /* BLAST's frames first: its sends go in below, its dry after VOLUME */
+        nl = e->bl.nlive;                       /* (NOISE's own voice the same) */
+        if (nl) sd_ns_run(&e->bl, m);
+        nl = nl && e->bl.ngs[0];                /* (its DIST) */
         {                                       /* voice -> (Reactor) -> (DISTROY) -> (SPACE) -> out; DISTROY last:
                                                    voice -> (Reactor) -> SPACE -> DISTROY -> out */
             int32_t *last = e->sp.on ? e->sbuf : out, *post = e->d.on ? e->dbuf : last;
@@ -6992,7 +7009,7 @@ SD_RAM(render) static void sd_engine_render(SdEngine *e, int32_t *out, uint32_t 
             if (pn) sd_pan_run(e, e->sbuf, m, pos);
             if (!e->sp.rest) sd_space_run(e, e->sbuf, e->dbuf, m, pos);
             if (!e->d.rest) {
-                if (bl && e->bl.gs[0]) sd_blast_dist(e, e->dbuf, m, pos);   /* (BLAST's DIST) */
+                if ((bl && e->bl.gs[0]) || nl) sd_blast_dist(e, e->dbuf, m, pos);   /* (BLAST's DIST) */
                 sd_distroy_run(e, e->dbuf, out, m, pos);
             }
             if (e->sp.pdue) {                   /* the plate's block, held for it (one boundary a sub-block: the
@@ -7002,7 +7019,7 @@ SD_RAM(render) static void sd_engine_render(SdEngine *e, int32_t *out, uint32_t 
             }
         } else {
             if (e->d.on && !e->d.rest) {
-                if (bl && e->bl.gs[0]) sd_blast_dist(e, e->dbuf, m, pos);   /* (BLAST's DIST) */
+                if ((bl && e->bl.gs[0]) || nl) sd_blast_dist(e, e->dbuf, m, pos);   /* (BLAST's DIST) */
                 sd_distroy_run(e, e->dbuf, e->sp.on ? e->sbuf : out, m, pos);
             }
             if (pn) sd_pan_run(e, e->sp.on ? e->sbuf : out, m, pos);
@@ -7030,7 +7047,9 @@ SD_RAM(render) static void sd_engine_render(SdEngine *e, int32_t *out, uint32_t 
                 for (i = 0; i < 2u * m; i++) out[i] += (int32_t)(((int64_t)dp[i] * e->itrim_q) >> 15);
         }
 #endif
-        if (bl) sd_blast_mix(e, out, m);        /* BLAST's dry, after every engine (and the synth's VOLUME) */
+        if (bl) sd_blast_mix(e, out, m, e->bl.bb, e->bl.panv, e->bl.x[SD_BI_DIST]);   /* BLAST's dry, after every
+                                                   engine (and the synth's VOLUME); NOISE's */
+        if (e->bl.nlive) sd_blast_mix(e, out, m, e->bl.nb, e->bl.npanv, e->bl.nsx[0]);
         {                                       /* the output's DC blocker, ~7 Hz (y - y[-1] + (1 - 2^-10) out[-1], x 256,
                                                    toward zero): what the FX leave of DC (DISTROY's BIAS, the feedbacks)
                                                    takes no headroom from the limiter; the lows untouched (-0.1 dB at
