@@ -3,7 +3,8 @@
 # Copyright (C) 2026 Joakim (joakimskurk)
 """Writes firmware/src/sd_logo.h: the Star Distroyer logo as 4-bit masks for the 240 x 240 screen; and
 docs/readme/banner.png, the README's banner, docs/readme/slash.png, its "///" for the headings, and
-docs/readme/logo_line.png, the banner's line alone on nothing (the page's, web/: its stars move).
+docs/readme/logo_line.png, the banner's line alone on nothing (the page's, web/: its stars move), and
+docs/readme/logo_stack.png, the splash's two lines the same way (the page's first view).
 
 The logo is "/// STAR DISTROYER": the letters set in Orbitron Black (assets/fonts, SIL OFL 1.1: chosen over a
 tracing of the first mockup, whose letters kept the picture's pixel errors), leaning 10 degrees
@@ -31,6 +32,7 @@ OUT = os.path.join(HERE, "..", "firmware", "src", "sd_logo.h")
 BANNER = os.path.join(HERE, "..", "docs", "readme", "banner.png")
 SLASH = os.path.join(HERE, "..", "docs", "readme", "slash.png")
 LOGO_LINE = os.path.join(HERE, "..", "docs", "readme", "logo_line.png")
+LOGO_STACK = os.path.join(HERE, "..", "docs", "readme", "logo_stack.png")
 PREVIEW = os.path.join(HERE, "..", "build", "logo_preview.png")
 WEIGHT = 900                            # Orbitron's axis: Black
 SLANT = 0.175                           # across a row, the letters leaning right (10 degrees)
@@ -42,6 +44,7 @@ SL_W, SL_LEAN, SL_STEP, SL_TEXT = 0.40, 0.75, 0.66, 2.42
 SPLASH = (20, 1.0)                      # the splash's two lines
 HEADER = (10, 0.92)                     # the main screen's top left: 8 % narrower, so it clears P03
 BANNER_CAP = (64, 1.0)                  # 2x: shown 880 x 220
+STACK_CAP = (112, 1.0)                  # 2x: the page's first view, shown about 540 wide
 SLASH_CAP = (28, 1.0)                   # 2x: shown 14 px tall, a heading's mark
 BANNER_SIZE = (1760, 440)
 BG, ICE, ICE_D, RED = (6, 8, 12), (205, 230, 240), (84, 104, 116), (235, 28, 28)   # C_BG C_ICE C_ICE_D C_RED
@@ -145,6 +148,14 @@ def banner(cw, cr):
     Image.fromarray(np.clip(np.rint(img), 0, 255).astype(np.uint8)).save(BANNER, optimize=True)
 
 
+def on_nothing(cw, cr):
+    """a line alone: ice and red at their coverage, transparent round it"""
+    a = np.clip(cw + cr, 0, 1)
+    rgb = (np.array(ICE, np.float64) * cw[..., None] + np.array(RED, np.float64) * cr[..., None]) / \
+        np.maximum(cw + cr, 1e-9)[..., None]
+    return np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(255 * a)]).astype(np.uint8)
+
+
 def preview(logos):
     """the three on the screen's background in its colours, 3x: build/logo_preview.png"""
     wmax = max(m[0] for m in logos) + 8
@@ -177,11 +188,13 @@ def main():
     preview([header, star, distroyer])
     cw, cr = line("STAR DISTROYER", BANNER_CAP, True)
     banner(cw, cr)
-    a = np.clip(cw + cr, 0, 1)                  # the line alone: ice and red at their coverage, on nothing
-    rgb = (np.array(ICE, np.float64) * cw[..., None] + np.array(RED, np.float64) * cr[..., None]) / \
-        np.maximum(cw + cr, 1e-9)[..., None]
-    out = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(255 * a)]).astype(np.uint8)
-    Image.fromarray(out, "RGBA").save(LOGO_LINE, optimize=True)
+    Image.fromarray(on_nothing(cw, cr), "RGBA").save(LOGO_LINE, optimize=True)
+    top, foot = on_nothing(*line("STAR", STACK_CAP, True)), on_nothing(*line("DISTROYER", STACK_CAP, False))
+    gap = round(STACK_CAP[0] * 0.55)            # the two lines, flush left, as the splash has them
+    stack = np.zeros((2 * STACK_CAP[0] + gap, max(top.shape[1], foot.shape[1]), 4), np.uint8)
+    stack[:top.shape[0], :top.shape[1]] = top
+    stack[-foot.shape[0]:, :foot.shape[1]] = foot
+    Image.fromarray(stack, "RGBA").save(LOGO_STACK, optimize=True)
     sw, sr = line("", SLASH_CAP, True)          # the slashes alone, red on nothing (GitHub's light or dark page)
     rgba = np.zeros(sr.shape + (4,), np.uint8)
     rgba[..., :3] = RED

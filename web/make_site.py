@@ -15,6 +15,7 @@ in the browser, the firmware, the demos.
                                    the player under it (the app's files from ../app/)
   app/                             the player: the firmware as WebAssembly (web/app/build.sh: build/web/stardistroyer.wasm),
                                    its audio thread (worklet.js), its panel (player.js), the logo's font for the panel (and its licence)
+  loops/                           the FM-1's pages as they play (web/loops/*.webp, from tools/make_loops.py)
   screens/                         the pictures (docs/readme: the logo's line, the screens, the signal flow; web/og.png
                                    and web/icon.png from web/make_og.py)
   .nojekyll                        (served as it is)
@@ -47,7 +48,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 BLOCKS, BLK, KEEP = 20, 0x30, 0x2F
 ART = ROOT / "docs" / "readme"
-PICTURES = {ART / "logo_line.png": "logo.png", ART / "slash.png": "slash.png", ART / "chain.svg": "chain.svg",
+PICTURES = {ART / "logo_line.png": "logo.png", ART / "logo_stack.png": "logo_stack.png", ART / "slash.png": "slash.png", ART / "chain.svg": "chain.svg",
             HERE / "og.png": "og.png", HERE / "icon.png": "icon.png"}
 PLAYER = {ROOT / "build" / "web" / "stardistroyer.wasm": "stardistroyer.wasm", HERE / "app" / "worklet.js": "worklet.js",
           HERE / "app" / "player.js": "player.js", HERE / "app" / "player.css": "player.css",
@@ -134,6 +135,15 @@ def encode(wav, m4a):
     subprocess.run(cmd, check=True)
 
 
+def whole_names(html):
+    """Names with a hyphen (FM-1, R-LEVEL, 1-16) kept on one line: a span around each, in the page's text only."""
+    parts = re.split(r"(<(script|style|title)\b.*?</\2>|<[^>]*>)", html, flags=re.S)   # text, tag, (its name), text...
+    name = re.compile(r"\b[A-Z0-9][A-Z0-9]{0,3}[-–][A-Za-z0-9]+\b")
+    for i in range(0, len(parts), 3):
+        parts[i] = name.sub(r'<span class="nw">\g<0></span>', parts[i])
+    return "".join(p for i, p in enumerate(parts) if i % 3 != 2)
+
+
 def lab_html(out):
     """The lab as one file to open from the disk: its page with the player's style, the font and the two pictures
     inlined, and one script holding the lab's modules, the player, the worklet (a data: URL) and the firmware
@@ -217,7 +227,7 @@ def main(pkg, version, out):
     name = f"stardistroyer-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
     if out.exists():
         shutil.rmtree(out)
-    for sub in ("firmware", "screens", "audio", "app", "console", "video"):
+    for sub in ("firmware", "screens", "loops", "audio", "app", "console", "video"):
         (out / sub).mkdir(parents=True)
     for f in CONSOLE:
         shutil.copy(HERE / "console" / f, out / "console" / f)
@@ -228,6 +238,8 @@ def main(pkg, version, out):
         shutil.copy(src, out / "video" / dst)
     for src, dst in PLAYER.items():
         shutil.copy(src, out / "app" / dst)
+    for src in sorted((HERE / "loops").glob("*.webp")):
+        shutil.copy(src, out / "loops" / src.name)
     for s in SCREENS:
         shutil.copy(ART / f"screen_{s}.png", out / "screens" / f"{s}.png")
     demos = []
@@ -253,8 +265,8 @@ def main(pkg, version, out):
     for mark in ("/*LIB*/", "/*META*/", "/*DEMOS*/"):
         if html.count(mark) != 1:
             raise SystemExit(f"web/index.html must hold {mark} once")
-    html = html.replace("/*LIB*/", lib).replace("/*META*/", meta).replace("/*DEMOS*/", json.dumps(demos))
-    html, n = re.subn(r'((?:src|href|poster)="(?:screens|app|video)/[^"?]+)"', lambda m: m.group(1) + stamp + '"', html)
+    html = whole_names(html).replace("/*LIB*/", lib).replace("/*META*/", meta).replace("/*DEMOS*/", json.dumps(demos))
+    html, n = re.subn(r'((?:src|href|poster|srcset)="(?:screens|loops|app|video)/[^"?]+)"', lambda m: m.group(1) + stamp + '"', html)
     if not re.search(r'src="app/player\.js\?v=', html):
         raise SystemExit("web/index.html: the player's script not stamped")
     og = "?v=" + hashlib.sha256((HERE / "og.png").read_bytes()).hexdigest()[:10]   # the link preview by its own hash:

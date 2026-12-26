@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 404" width="880" height="404" role="img" aria-label="Star Distroyer's signal chain: notes from the keys, MIDI, two sequencer tracks and the arpeggiator play the voices; VOICE, REACTOR, DISTROY, and TIME and SPACE (a delay and a looper into a plate) in series to the stereo out; the modulation matrix with RADAR and four macros reach every engine">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 404" width="880" height="404" role="img" aria-label="Star Distroyer's signal chain: notes from the keys, MIDI, two sequencer tracks and the arpeggiator play the voices; VOICE, REACTOR, DISTROY, and TIME and SPACE (a delay and a looper into a plate) in series to the stereo out; SUB, BLAST and NOISE join at the out, dry or sent into the chain; the modulation matrix with RADAR and six macros reach every engine">
   <!-- SPDX-License-Identifier: GPL-3.0-only. Star Distroyer's signal chain, in the screen's colours (C_BG, C_ICE, C_ICE_D, C_RED). -->
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -33,11 +33,16 @@
   <text x="303" y="84" class="d" text-anchor="middle">64 steps · segments · chords</text>
   <rect x="432" y="48" width="130" height="46" rx="6" class="src"/>
   <text x="497" y="68" class="b" text-anchor="middle">ARP</text>
-  <text x="497" y="84" class="d" text-anchor="middle">5 modes · 1–4 oct</text>
+  <text x="497" y="84" class="d" text-anchor="middle">9 modes · 1–4 oct</text>
   <path d="M99 94 V120 M303 94 V120 M497 94 V120 M99 120 H497" class="ln"/>
   <path d="M109 120 V150" class="ln" marker-end="url(#a)"/>
-  <text x="580" y="66" class="d">the voices: MONO 1 · DUO 2 · POLY 4,</text>
-  <text x="580" y="82" class="d">shared by rules, no note cut</text>
+  <text x="512" y="124" class="d">the voices: MONO 1 · DUO 2 · POLY 4</text>
+
+  <!-- what joins after the chain, kept clean -->
+  <rect x="612" y="48" width="170" height="46" rx="6" class="src"/>
+  <text x="697" y="68" class="b" text-anchor="middle">SUB · BLAST · NOISE</text>
+  <text x="697" y="84" class="d" text-anchor="middle">dry, or sent into it</text>
+  <path d="M782 71 H836 V180" class="ln" marker-end="url(#a)"/>
 
   <!-- the chain -->
   <rect x="24" y="152" width="170" height="104" rx="8" class="box"/>
@@ -88,9 +93,9 @@
 
   <rect x="24" y="298" width="536" height="88" rx="8" fill="#0B1017" stroke="#EB1C1C" stroke-width="1.5"/>
   <text x="40" y="320" class="h"><tspan fill="#EB1C1C">MOD</tspan> MATRIX</text>
-  <text x="40" y="340" class="b">8 slots · ENV 1–3 · LFO 1 · LFO 2 · RADAR</text>
+  <text x="40" y="340" class="b">12 slots · ENV 1–3 · LFO 1 · LFO 2 · RADAR</text>
   <text x="40" y="358" class="b">NAV X · NAV Y · VEL · KEY · WHEEL · AFTER · RAND</text>
-  <text x="40" y="376" class="d">and the engines': STEP · SEGMENT · D LOW · D TOP · R STAGE · ECHO</text>
+  <text x="40" y="376" class="d">and the engines': STEP · SEGMENT · D LOW · D TOP · R STAGE · ECHO · BLAST</text>
 
   <rect x="576" y="298" width="206" height="88" rx="8" fill="#0B1017" stroke="#EB1C1C" stroke-width="1.5"/>
   <text x="592" y="320" class="h"><tspan fill="#EB1C1C">MACROS</tspan></text>

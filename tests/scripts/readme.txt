@@ -24,7 +24,7 @@
 3700 btn 2
 4400 shot
 4500 btn 2
-5200 shot
+5040 shot
 5300 btn 2
 5350 btn 2
 6000 shot
